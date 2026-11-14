@@ -1,4 +1,4 @@
-/* JARVIS dock — the clickable control bar. Each button calls into Python
+/* SHALINI dock — the clickable control bar. Each button calls into Python
    (window.pywebview.api). The dock window grows upward to show a reply bubble or the
    command box, then shrinks back to a slim bar. */
 

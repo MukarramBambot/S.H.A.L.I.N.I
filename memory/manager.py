@@ -18,7 +18,7 @@ from memory.store import get_memory
 CAPTURE_PROMPT = """You extract durable, long-term facts about the USER from one conversation turn — things worth remembering for months: their name, location, job/role, preferences and dislikes, people/pets, ongoing projects, important decisions, recurring needs. IGNORE transient or trivial chit-chat, one-off task details, and anything about the assistant itself.
 
 Return STRICT JSON only, no prose, no markdown:
-{"facts": ["The user's name is Atul.", "The user is building a local AI assistant called JARVIS."]}
+{"facts": ["The user's name is Atul.", "The user is building a local AI assistant called SHALINI."]}
 Each fact is a short, standalone sentence in the third person. Return {"facts": []} if there is nothing worth keeping."""
 
 

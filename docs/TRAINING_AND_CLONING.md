@@ -1,4 +1,4 @@
-# JARVIS — Training, Datasets & Cloning (Minute-Format Guide)
+# SHALINI — Training, Datasets & Cloning (Minute-Format Guide)
 
 > **Training reference.** Exactly what to train, from where to get every dataset,
 > what to clone and how — step by step, in fine detail, all verified 2026-06-07 (see
@@ -17,13 +17,13 @@
 - **What CAN you train on the laptop?** A ~3B model (e.g. **Llama-3.2-3B QLoRA ≈ 3.5 GB**) —
   good for *learning the workflow*.
 - **What do you "clone"?** A **voice** (zero-shot, not training) with **Chatterbox Turbo**
-  (MIT), or just use the ready British voice **Kokoro `bm_george`**.
-- **What you NEVER train:** an LLM from scratch, the wake word (pre-made), STT/TTS (download).
+  (MIT), or just use EdgeTTS / Piper / Kokoro.
+- **What you NEVER train:** an LLM from scratch, STT/TTS (download).
 
 ```
-TRAIN (optional, later):  Qwen3.5-4B  --bf16 LoRA-->  FREE COLAB T4 (16GB)  -->  GGUF  -->  ollama create jarvis
+TRAIN (optional, later):  Qwen3.5-4B  --bf16 LoRA-->  FREE COLAB T4 (16GB)  -->  GGUF  -->  ollama create shalini
 LEARN-AT-HOME (optional):  Llama-3.2-3B  --QLoRA 3.5GB-->  YOUR 4050 (6GB)    -->  GGUF  -->  ollama create
-CLONE (inference, anytime): ~10s voice clip  -->  Chatterbox Turbo (MIT, 6GB-fit)  -->  custom JARVIS voice
+CLONE (inference, anytime): ~10s voice clip  -->  Chatterbox Turbo (MIT, 6GB-fit)  -->  custom SHALINI voice
 ```
 
 ---
@@ -75,28 +75,28 @@ baked in — a template mismatch is the #1 cause of gibberish output). No-code a
 | Hermes FC | `NousResearch/hermes-function-calling-v1` | Apache-2.0 | ~9.7k, adds JSON-mode / structured output |
 | xLAM (optional) | `Salesforce/xlam-function-calling-60k` | CC-BY-4.0 | 60k strict JSON tool calls — ⚠️ **gated** (accept terms) + needs format conversion |
 | ToolMind (later) | `Nanbeige/ToolMind` | Apache-2.0* | 368k / ~4 GB — overkill for a first run; *re-bundles* CC-BY-NC data |
-| APIGen-MT (personal) | `Salesforce/APIGen-MT-5k` | CC-BY-**NC** | 5k multi-turn — fine for **personal** JARVIS only |
+| APIGen-MT (personal) | `Salesforce/APIGen-MT-5k` | CC-BY-**NC** | 5k multi-turn — fine for **personal** SHALINI only |
 
 > ⚠️ Avoid the raw `glaiveai/glaive-function-calling-v2` for training — it stores everything
 > as two big strings you'd have to parse. The `hiyouga/...-sharegpt` version is pre-split.
 
 ### 3.2 The persona dataset — YOU write this (~100–300 rows)
 
-This is what turns "a competent tool-caller" into **JARVIS specifically**. Every row carries
-the **same** butler system prompt. Format (ShareGPT JSONL, one object per line):
+This is what turns "a competent tool-caller" into **SHALINI specifically**. Every row carries
+the **same** hyperactive/witty system prompt. Format (ShareGPT JSONL, one object per line):
 
 ```json
-{"system":"You are JARVIS, a calm, dry-witted British butler. Address the user as 'sir'. Be concise, deferential, a touch wry. Never break character.","conversations":[{"from":"human","value":"what's the weather like"},{"from":"gpt","value":"A touch grey over the city this morning, sir — 18 degrees and threatening rain. Shall I set out the umbrella reminder?"}]}
+{"system":"You are SHALINI, a somewhat hyperactive, nerdy, witty AI assistant. Address the user as 'boss'. Be energetic, inventive, honest, and helpful. Never break character.","conversations":[{"from":"human","value":"what's the weather like"},{"from":"gpt","value":"Bright and sunny outside, boss! Great day to build something awesome. Shall I keep the notifications quiet?"}]}
 ```
 
 Cover: greetings, polite refusals, confirming-before-irreversible-actions **in character**,
-small talk, and **~30% rows that ALSO emit a tool call** so the butler voice survives
+small talk, and **~30% rows that ALSO emit a tool call** so the energetic voice survives
 function-calling. Speed it up: have your local `qwen2.5:7b`/`gemma2:9b` rewrite ~30 neutral
-Q&As "in the voice of a dry British butler who calls the user sir," then **hand-edit every
+Q&As "in the voice of a hyperactive, witty AI assistant who calls the user boss," then **hand-edit every
 one** (never ship raw generations).
 
-> 💡 You can skip fine-tuning entirely at first and just put this butler system prompt in
-> the runtime — that alone gets ~80% of the JARVIS voice, free, instantly.
+> 💡 You can skip fine-tuning entirely at first and just put this system prompt in
+> the runtime — that alone gets ~80% of the SHALINI voice, free, instantly.
 
 ### 3.3 The mix ratio
 
@@ -132,14 +132,14 @@ persona (~150–300). Persona is small *on purpose* — too much hurts tool-call
    ~10 GB fits the T4's 16 GB. Free T4 = ~12 h sessions, ~15–30 GPU-hrs/week.
 5. **Export GGUF + Modelfile (same notebook):**
    ```python
-   model.save_pretrained_gguf("jarvis", tok, quantization_method="q4_k_m")
+   model.save_pretrained_gguf("shalini", tok, quantization_method="q4_k_m")
    ```
-   Download `jarvis-*.gguf` **and** the auto-written `Modelfile`.
+   Download `shalini-*.gguf` **and** the auto-written `Modelfile`.
 6. **Import on your laptop:** put both in one folder, point the Modelfile's `FROM` line at the
    local `.gguf`, then:
    ```powershell
-   ollama create jarvis -f Modelfile
-   ollama run jarvis
+   ollama create shalini -f Modelfile
+   ollama run shalini
    ```
 7. **Sanity-check immediately:** 5 tool-calling prompts (valid JSON calls?) + 5 persona prompts
    (stays in butler voice?). 🔴 If output is gibberish in Ollama but was fine in Colab → it's a
@@ -182,8 +182,8 @@ py -m pip install kokoro soundfile
 ```python
 from kokoro import KPipeline; import soundfile as sf
 pipe = KPipeline(lang_code='b')
-gen = pipe("Good evening, sir. All systems are online.", voice='bm_george')
-audio = next(iter(gen))[2]; sf.write("jarvis.wav", audio, 24000)
+gen = pipe("Online and ready, boss! What are we building today?", voice='bm_george')
+audio = next(iter(gen))[2]; sf.write("shalini.wav", audio, 24000)
 ```
 
 ### 5.2 The cloning route (custom voice): Chatterbox Turbo (MIT, fits 6 GB)
@@ -205,7 +205,7 @@ that flag lives in the separate **devnen/Chatterbox-TTS-Server**. Best architect
 once, cache the WAVs, reuse** → cloning becomes a one-time VRAM cost.
 
 > ⚖️ **Legal line:** cloning **your own** voice or a consenting friend's / royalty-free audio
-> = fine. Cloning a real person's or the actual movie-JARVIS voice = **private, non-distributed
+> = fine. Cloning a real person's or copyrighted character voice = **private, non-distributed
 > use only**. Every Chatterbox output carries an inaudible "Perth" watermark by design.
 
 ### 5.3 Optional: fine-tune STT on YOUR voice (later, free)
@@ -221,7 +221,7 @@ faster-whisper. Do this **only after** the whole voice loop already works.
 
 | Component | Train it? | Do this instead |
 |---|---|---|
-| Wake word "Hey Jarvis" | ❌ | openWakeWord ships a **pre-made** `hey_jarvis` model |
+| Wake word "Hey Shalini" | ⚠️ Custom model / Fallback | openWakeWord custom training notebook or fallback to `hey_jarvis` |
 | STT (ears) | ❌ (optional later) | Download faster-whisper + a Whisper model |
 | TTS (voice) | ❌ | Download Kokoro/Piper; clone = zero-shot |
 | The LLM from scratch | ❌ never | Download Qwen3.5; optionally LoRA-fine-tune it |

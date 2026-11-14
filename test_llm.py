@@ -17,10 +17,10 @@ from brain.agent import Agent
 
 def main():
     print("=== BRAIN (plain chat) ===")
-    print("JARVIS:", Brain().think("Greet me in one short sentence, in character."))
+    print("SHALINI:", Brain().think("Greet me in one short sentence, in character."))
 
     print("\n=== AGENT (tool-calling: expects a get_time call) ===")
-    print("JARVIS:", Agent().run("What is the date and time right now?"))
+    print("SHALINI:", Agent().run("What is the date and time right now?"))
 
     print("\nLIVE CHECKS DONE ✅")
 

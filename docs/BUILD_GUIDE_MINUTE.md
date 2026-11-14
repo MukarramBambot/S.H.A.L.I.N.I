@@ -1,4 +1,4 @@
-# JARVIS — Minute-Format Build Guide (What Needs To Be Done)
+# SHALINI — Minute-Format Build Guide (What Needs To Be Done)
 
 > Every step, every command, every verified gotcha — for **your exact machine**: HP Victus,
 > RTX 4050 6 GB, Ryzen 7 8845HS, 16 GB, Windows 11, Python 3.13.2. All facts verified
@@ -18,8 +18,8 @@
   saves debugging.
   ```powershell
   winget install Python.Python.3.11
-  py -3.11 -m venv C:\Users\atuld\jarvis\.venv
-  C:\Users\atuld\jarvis\.venv\Scripts\Activate.ps1
+  py -3.11 -m venv C:\Users\atuld\shalini\.venv
+  C:\Users\atuld\shalini\.venv\Scripts\Activate.ps1
   # if activation is blocked once:  Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
   ```
   (Staying on 3.13 is fine too: `py -3.13 -m venv .venv`.)
@@ -55,7 +55,7 @@ faster_whisper, openwakeword"` runs with no error.
 
 ### 0.4 Make it a project (recommended)
 ```powershell
-cd C:\Users\atuld\jarvis
+cd C:\Users\atuld\shalini
 git init
 ```
 Create `.gitignore`:
@@ -72,16 +72,16 @@ models/
 
 ## Phase 1 — The Text Brain ⭐ START HERE (≈1 day)
 
-**Goal:** type → the model replies in your terminal, with a JARVIS persona.
+**Goal:** type → the model replies in your terminal, with a SHALINI persona.
 
-- Build `brain/llm.py` (send text to Ollama, get reply) and a `main.py` chat loop.
-- Put the **butler persona in the system prompt** (this is your free, no-training persona):
-  > *"You are JARVIS, a calm, dry-witted British butler. Address the user as 'sir'. Be
-  > concise, deferential, a touch wry. Never break character."*
-- Use the `ollama` Python client; keep a running `messages` list for short-term memory.
+- Build `brain/llm.py` (send text to Ollama/Cloud, get reply) and a `main.py` chat loop.
+- Put the **hyperactive, witty persona in the system prompt**:
+  > *"You are SHALINI, a somewhat hyperactive, nerdy, witty AI assistant. Address the user as 'boss'. Be
+  > energetic, inventive, honest, and helpful. Never break character."*
+- Use the `ollama` Python client or cloud router; keep a running `messages` list for short-term memory.
 
 🔴 **Windows UTF-8 gotcha (verified, bites immediately):** the terminal defaults to cp1252 and
-**crashes** the moment JARVIS prints an em-dash or smart quote (`UnicodeEncodeError`). Fix it in
+**crashes** the moment SHALINI prints an em-dash or smart quote (`UnicodeEncodeError`). Fix it in
 one line at the top of `main.py`: `sys.stdout.reconfigure(encoding="utf-8")`. (Already done in
 the code.)
 
@@ -119,7 +119,7 @@ emit bad action schemas). Keep `browser-use` as an optional experiment only.
   real profile — recent Chrome blocks automating it):
   ```python
   ctx = p.chromium.launch_persistent_context(
-      r"C:\Users\atuld\jarvis\profile", channel="msedge", headless=False)
+      r"C:\Users\atuld\shalini\profile", channel="msedge", headless=False)
   ```
   Log in by hand **once** in that window; cookies persist for every later run.
 - Prefer `get_by_role()` / `get_by_text()` selectors over brittle CSS.
@@ -156,13 +156,14 @@ end-to-end, by typing.
 
 ## Phase 5 — Wake Word + Always-On (1–2 days)
 
-**Goal:** hands-free "Hey Jarvis."
+**Goal:** hands-free "Hey Shalini."
 
-- `ears/wakeword.py` — openWakeWord's pre-made `hey_jarvis` (CPU, 0 VRAM):
+- `ears/wakeword.py` — openWakeWord with custom `hey_shalini.onnx` (or fallback):
   ```python
   import numpy as np, sounddevice as sd
   from openwakeword.model import Model
-  oww = Model(wakeword_models=["hey_jarvis"])
+  # In SHALINI OS, wakeword.py dynamically loads hey_shalini if present, else fallback
+  oww = Model(wakeword_models=["hey_jarvis"])  # fallback if hey_shalini.onnx not trained yet
   with sd.InputStream(samplerate=16000, channels=1, dtype="int16") as s:
       while True:
           audio, _ = s.read(1280)                    # 80 ms frames
@@ -173,7 +174,7 @@ end-to-end, by typing.
 - Tune the `0.5` threshold up (0.6–0.7) if it false-fires. ⚠️ `pip show openwakeword` should say
   **0.6.0** (not 0.4.0).
 
-**Done when:** "Hey Jarvis" across the room wakes it and it listens.
+**Done when:** "Hey Shalini" across the room wakes it and it listens.
 
 ---
 

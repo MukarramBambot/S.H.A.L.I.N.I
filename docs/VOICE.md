@@ -1,7 +1,7 @@
-# JARVIS — Voice In Depth (Ears + Voice)
+# SHALINI — Voice In Depth (Ears + Voice)
 
-Everything about hearing you and talking back — including a free British "JARVIS" voice
-and voice cloning. All free. **Refreshed & fact-checked: 2026-06-03.** ⚠️ = updated.
+Everything about hearing you, wake-word detection, and talking back — including custom
+SHALINI voice identity, multilingual support, and openWakeWord model training. All free. **Refreshed & fact-checked: 2026-06-03.**
 
 ---
 
@@ -66,10 +66,10 @@ Three free routes — pick by taste.
 - British picks: `en_GB-alan-medium`, `en_GB-northern_english_male-medium`,
   `en_GB-cori-high`.
 - ⚠️ **License nuance:** the Piper *engine* is MIT, but the `en_GB-alan` *voice* is likely
-  **CC-BY-SA** (it's Alan Pope's voice; the card is uncertain). **Fine for a personal
-  JARVIS**, not for a commercial product.
+  **CC-BY-SA** (it's Alan Pope's voice; the card is uncertain). **Fine for personal
+  use**, not for a commercial product.
 
-### Route 3 — Voice CLONING (a custom JARVIS voice)
+### Route 3 — Voice CLONING (a custom SHALINI voice)
 - **Chatterbox (Resemble AI) ⭐ — cleanest license:** **MIT**, zero-shot clone from
   ~5–10 s of reference audio.
   - Repo: <https://github.com/resemble-ai/chatterbox> · `pip install chatterbox-tts`
@@ -86,36 +86,54 @@ Three free routes — pick by taste.
 
 ---
 
-## Part C — Getting a "JARVIS voice" specifically
+## Part C — Crafting SHALINI's Voice Persona
 
-The movie JARVIS = calm, posh British male. Free ways:
+SHALINI's personality is **somewhat hyperactive, witty, and energetic** — distinct from traditional butler archetypes.
 
-1. **Easiest:** Kokoro `bm_george` (or a Piper `en_GB` voice). Done — no cloning.
-2. **Cloning (Chatterbox Turbo):** feed a ~5–10 s clean reference clip of a voice you
-   have the right to use, and it speaks in that voice.
-
-### ⚖️ Legal/ethical note (read before cloning)
-Cloning a real person's or a copyrighted movie voice is OK for **private, personal,
-non-distributed** use — but do **not** publish or share audio of a cloned real/celebrity
-voice; that can violate rights. Safest reference clips: **record yourself/a friend**, or
-royalty-free audio you own the rights to (e.g. <https://freesound.org>, check licenses).
+### Voice Options:
+1. **EdgeTTS (Cloud / Fast & Expressive):** High-speed, natural neural voices (e.g. `en-US-AriaNeural`, `en-IN-NeerjaNeural`).
+2. **Kokoro / Piper (Local & Free):** Offline neural TTS. Fast CPU inference leaves the GPU free for the LLM brain.
+3. **Sarvam AI (Multilingual & Indian Languages):** Exceptional prosody in Indian English, Hindi, and Kannada.
+4. **Chatterbox Turbo (Custom Zero-shot Voice Cloning):** Feed 5–10s of high-energy reference speech to clone a tailored voice persona.
 
 ---
 
-## Part D — Recommended voice setup for you
+## Part D — Custom Wake Word: Training "Hey Shalini"
+
+The target wake phrase for SHALINI OS is **"Hey Shalini"**.
+
+> 💡 **Current Status:** openWakeWord includes built-in models for `hey_jarvis`, `alexa`, and `hey_mycroft`. Because `hey_shalini.onnx` is not a pre-bundled model, `ears/wakeword.py` automatically inspects `voices/hey_shalini.onnx` and `assets/hey_shalini.onnx`. If not found, it logs a notice and safely runs with the built-in fallback model so the assistant never crashes.
+
+### How to Train `hey_shalini.onnx` with openWakeWord (100% Free):
+1. **Open the Google Colab Notebook:**
+   Use the official openWakeWord automated synthetic training notebook:
+   <https://github.com/dscripka/openWakeWord#training-new-models>
+2. **Configure Wake Phrase:**
+   Set `target_phrase = ["hey shalini"]`.
+3. **Synthetic Data Generation:**
+   The notebook uses Piper TTS to generate thousands of diverse synthetic variations (pitch, speed, accents) of "hey shalini" combined with background noise datasets (Freesound, ACAV100M).
+4. **Train & Export ONNX:**
+   Run the training loop (~15–30 minutes on a free Colab T4 GPU). The notebook outputs a trained `hey_shalini.onnx` file.
+5. **Install into SHALINI OS:**
+   Download `hey_shalini.onnx` and place it in the `voices/` or `assets/` directory:
+   ```powershell
+   mkdir voices
+   copy C:\Users\Downloads\hey_shalini.onnx d:\Projects\Shalini\S.H.A.L.I.N.I\voices\
+   ```
+   On next startup, `ears/wakeword.py` automatically activates the native "Hey Shalini" wake detector!
+
+---
+
+## Part E — Recommended Voice Setup for SHALINI
 
 ```
-START:   whisper-large-v3-turbo int8 (ears)  +  Kokoro bm_george OR Piper en_GB-alan (voice, CPU)
-         → fast, offline, leaves the GPU for the brain. ₹0.
+START:   whisper-large-v3-turbo int8 (ears)  +  EdgeTTS / Piper / Kokoro (voice)
+         → fast, snappy, leaves GPU for the brain. ₹0.
 
-HINGLISH: swap STT to Oriserve Whisper-Hindi2Hinglish-Apex (CTranslate2 int8)
-         → much better on Indian-accented / mixed speech. ₹0.
+MULTILINGUAL: Sarvam AI (via keys.json)
+         → Native accents in Hindi, Kannada, Indian-English with auto-language detection.
 
-CUSTOM:  Chatterbox Turbo voice clone for a unique JARVIS voice (GPU/CPU). ₹0.
+CUSTOM:  Trained hey_shalini.onnx in voices/ + Chatterbox Turbo custom clone. ₹0.
 ```
-
-### Optional paid voice (NOT needed)
-**ElevenLabs** (<https://elevenlabs.io>) has the most lifelike voices (free tier ~10k
-chars/mo; paid ≈ ₹420/mo). **Skip it** — Kokoro/Piper/Chatterbox are free and good.
 
 ### Cost of the whole voice stack: ₹0.

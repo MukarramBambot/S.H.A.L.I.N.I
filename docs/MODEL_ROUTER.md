@@ -1,8 +1,8 @@
-# JARVIS — The Model Router
+# SHALINI — The Model Router
 
-The router is JARVIS's "resource manager": every time the brain needs to think, the
-router decides **which model answers** — a fast/smart free cloud model when I'm online,
-my local Ollama model when I'm not. It load-balances across a pool of free API keys and
+The router is SHALINI's "resource manager": every time the brain needs to think, the
+router decides **which model answers** — a fast/smart free cloud model when online,
+my local Ollama model when not. It load-balances across a pool of free API keys and
 fails over the instant one is rate-limited, out of quota, or down — so I never see an error.
 
 With **no keys configured it just uses local Ollama**, exactly like before. Add keys and

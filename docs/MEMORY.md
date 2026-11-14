@@ -1,6 +1,6 @@
-# JARVIS — Long-Term Memory
+# SHALINI — Long-Term Memory
 
-JARVIS remembers durable facts about you and recalls them **by meaning**, not just by
+SHALINI remembers durable facts about you and recalls them **by meaning**, not just by
 exact keys — so it genuinely "remembers you" across restarts, without you having to ask it
 to memorize anything.
 
@@ -50,7 +50,7 @@ remembering never eats the quota your live conversation needs.
 | `MEMORY_MIN_SIM` | ignore recalled memories below this similarity (0–1) |
 | `MEMORY_DEDUP_SIM` | treat a new fact this similar to an existing one as a duplicate |
 
-Memories persist in `jarvis.db` (git-ignored). Delete that file to wipe everything JARVIS
+Memories persist in `shalini.db` (git-ignored, auto-migrated from legacy `jarvis.db` if present). Delete that file to wipe everything SHALINI
 knows about you.
 
 ---

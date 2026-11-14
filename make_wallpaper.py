@@ -1,8 +1,8 @@
-"""Generate a JARVIS holographic-interface wallpaper — Tony-Stark-workshop style: many
+"""Generate a SHALINI holographic-interface wallpaper: many
 translucent blue HUD panels (charts, readouts, gauges, a wireframe globe) floating in dark
 space with light flares. Renders a PNG; --set also makes it your Windows wallpaper.
 
-    py make_wallpaper.py          # build assets/jarvis_wallpaper.png
+    py make_wallpaper.py          # build assets/shalini_wallpaper.png
     py make_wallpaper.py --set    # build it AND set it as the desktop wallpaper
 """
 
@@ -15,7 +15,8 @@ import sys
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, "assets", "jarvis_wallpaper.png")
+OUT = os.path.join(HERE, "assets", "shalini_wallpaper.png")
+LEGACY_OUT = os.path.join(HERE, "assets", "jarvis_wallpaper.png")
 W, H = 1920, 1080
 
 CYAN = (86, 196, 255)
@@ -215,14 +216,21 @@ def build():
     streaks(img)
 
     d = ImageDraw.Draw(img)
-    title = "J . A . R . V . I . S"
+    title = "S . H . A . L . I . N . I"
     bb = d.textbbox((0, 0), title, font=FT_T)
     d.text((W / 2 - (bb[2] - bb[0]) / 2, 40), title, font=FT_T, fill=CYAN_HI + (220,))
-    d.text((W / 2 - 96, 740), "JUST A RATHER VERY INTELLIGENT SYSTEM", font=FT_S, fill=CYAN + (150,))
+    subtitle = "SOMEWHAT HYPERACTIVE ASSISTANT FOR LIMITLESS INNOVATION & NERDY IDEAS"
+    sb = d.textbbox((0, 0), subtitle, font=FT_S)
+    d.text((W / 2 - (sb[2] - sb[0]) / 2, 740), subtitle, font=FT_S, fill=CYAN + (150,))
 
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
-    img.convert("RGB").save(OUT, "PNG")
+    img_rgb = img.convert("RGB")
+    img_rgb.save(OUT, "PNG")
     print("wrote", OUT)
+    try:
+        img_rgb.save(LEGACY_OUT, "PNG")
+    except Exception:
+        pass
     return OUT
 
 

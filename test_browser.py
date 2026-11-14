@@ -11,9 +11,9 @@ sys.stdout.reconfigure(encoding="utf-8")
 # ── Phase 6: credential vault round-trip (Windows Credential Manager) ──────────
 from memory import vault
 
-vault.set_password("_jarvis_selftest", "secret123")
-assert vault.get_password("_jarvis_selftest") == "secret123", "vault mismatch"
-vault.delete_password("_jarvis_selftest")
+vault.set_password("_shalini_selftest", "secret123")
+assert vault.get_password("_shalini_selftest") == "secret123", "vault mismatch"
+vault.delete_password("_shalini_selftest")
 print("vault OK ✅ (stored, read back, deleted a throwaway credential)")
 
 # ── Phase 3: Playwright can drive Edge ────────────────────────────────────────

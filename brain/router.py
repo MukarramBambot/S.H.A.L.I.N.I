@@ -9,7 +9,7 @@ One call, `chat(messages, tools, options)`, decides WHICH brain answers:
   * if the internet is unreachable, skip the cloud entirely and use local Ollama;
   * benched keys heal on their own (their cooldown expires) and rejoin the pool.
 
-With no cloud keys configured it simply always lands on `local`, so JARVIS behaves
+With no cloud keys configured it simply always lands on `local`, so SHALINI behaves
 exactly as it does today until you add keys. Returns one canonical assistant
 message (see providers.py) regardless of who answered.
 """

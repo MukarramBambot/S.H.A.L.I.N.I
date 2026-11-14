@@ -1,4 +1,4 @@
-"""JARVIS — the assistant loop (text-first).
+"""SHALINI — the assistant loop (text-first).
 
 Phase 1 gave it a voice in text. Phase 2 gives it hands: it can now call tools
 (tell the time, open an app, open a website, search the web) whenever your request
@@ -15,7 +15,7 @@ import sys
 import config
 
 # Windows terminals default to cp1252, which crashes on the em-dashes / smart quotes
-# JARVIS naturally produces. Force UTF-8 so replies never blow up mid-sentence.
+# SHALINI naturally produces. Force UTF-8 so replies never blow up mid-sentence.
 sys.stdout.reconfigure(encoding="utf-8")
 
 
@@ -25,25 +25,25 @@ def main():
     # config.ORCHESTRATOR_ENABLED = False to use the plain single agent instead.
     if getattr(config, "ORCHESTRATOR_ENABLED", True):
         from agents.orchestrator import Orchestrator
-        jarvis = Orchestrator()
-        respond = jarvis.handle
+        shalini = Orchestrator()
+        respond = shalini.handle
     else:
         from brain.agent import Agent
-        jarvis = Agent()
-        respond = jarvis.run
-    print(f"JARVIS online — brain: {config.MODEL}. (type 'exit' to leave)\n")
+        shalini = Agent()
+        respond = shalini.run
+    print(f"SHALINI online — brain: {config.MODEL}. (type 'exit' to leave)\n")
 
     while True:
         try:
             user_text = input("you> ").strip()
         except (EOFError, KeyboardInterrupt):
-            print("\nJARVIS: Until next time, sir.")
+            print("\nSHALINI: Catch ya later, boss!")
             break
 
         if not user_text:
             continue
         if user_text.lower() in {"exit", "quit", "bye"}:
-            print("JARVIS: Very good, sir. Powering down.")
+            print("SHALINI: Powering down. Catch ya later, boss!")
             break
 
         try:
@@ -51,10 +51,10 @@ def main():
         except Exception as e:
             # Most common cause: Ollama server not running, or the model in
             # config.py isn't pulled. The message says which.
-            print(f"JARVIS: I hit a snag, sir — {e}\n")
+            print(f"SHALINI: I hit a snag, boss — {e}\n")
             continue
 
-        print(f"JARVIS: {reply}\n")
+        print(f"SHALINI: {reply}\n")
 
 
 if __name__ == "__main__":

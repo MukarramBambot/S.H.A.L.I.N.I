@@ -2,7 +2,7 @@
 
 This is the workhorse for "do anything on the web". It stays logged in by using a
 persistent profile folder (config.BROWSER_PROFILE): log into a site once by hand in
-JARVIS's browser window, and the cookies persist for every later run.
+SHALINI's browser window, and the cookies persist for every later run.
 
 Design note: these are deliberately small, hand-written *skills* the model selects
 by name (open, type, click, read, plus YouTube convenience skills) — far more
@@ -54,7 +54,7 @@ def _page_handle():
 
 @tool(
     "browser_open",
-    "Open a URL in JARVIS's browser (which stays logged in across runs).",
+    "Open a URL in SHALINI's browser (which stays logged in across runs).",
     {"type": "object", "properties": {"url": {"type": "string"}}, "required": ["url"]},
 )
 def browser_open(url):

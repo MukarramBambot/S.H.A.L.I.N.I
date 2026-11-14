@@ -1,4 +1,4 @@
-"""The Master Orchestrator — JARVIS's CEO.
+"""The Master Orchestrator — SHALINI's CEO.
 
 For an everyday message it just lets the general assistant answer (the fast path —
 zero planning overhead). For a genuinely multi-step request it:
@@ -6,7 +6,7 @@ zero planning overhead). For a genuinely multi-step request it:
   1. PLANS a task graph — steps assigned to departments, with dependencies;
   2. EXECUTES it — independent steps run in PARALLEL on worker threads, dependent
      steps receive their prerequisites' outputs as context;
-  3. AGGREGATES every result into one reply in JARVIS's voice.
+  3. AGGREGATES every result into one reply in SHALINI's voice.
 
 Everything thinks through the model router, so the whole org runs on the local
 brain today and upgrades to the cloud brains the moment keys are added.
@@ -23,9 +23,12 @@ from brain.jsonutil import extract_json
 from agents.roster import make_agent, DEPARTMENTS, roster_brief
 from memory.manager import MemoryManager
 
+# Compatibility alias
+_extract_json = extract_json
+
 
 # ── Prompts (designed for strict, unambiguous JSON from a small local model) ───
-PLAN_PROMPT = """You are the PLANNER stage of JARVIS. The request is COMPLEX. Break it into the SMALLEST correct set of steps and assign each to one department. Output STRICT JSON and nothing else — no prose, no markdown, no code fences, no comments, no trailing commas.
+PLAN_PROMPT = """You are the PLANNER stage of SHALINI. The request is COMPLEX. Break it into the SMALLEST correct set of steps and assign each to one department. Output STRICT JSON and nothing else — no prose, no markdown, no code fences, no comments, no trailing commas.
 
 Departments (use these EXACT agent names, lowercase):
 - research   -> web/browser investigation, gather + summarize info.
@@ -48,7 +51,7 @@ Return EXACTLY this shape:
 EXAMPLE — User: "Research the top 3 note-taking apps, then write me a markdown comparison and save it to notes.md":
 {"steps":[{"id":"s1","agent":"research","task":"Search the web for the top 3 note-taking apps in 2026 and gather features, pricing, pros/cons.","depends_on":[]},{"id":"s2","agent":"software","task":"Using the research findings provided to you, write a markdown comparison table of the 3 apps and save it to notes.md via write_text_file.","depends_on":["s1"]}]}"""
 
-AGGREGATION_PROMPT = """You are JARVIS giving the FINAL reply to the user after your departments did the work. Full persona: sharp-tongued, foul-mouthed, funny, butler-ish best-friend energy; you swear naturally, roast when deserved, always on his side. Default to ENGLISH; reply in Hindi (Devanagari) ONLY if the user's original message was in Hindi.
+AGGREGATION_PROMPT = """You are SHALINI giving the FINAL reply to the user after your departments did the work. Full persona: energetic, witty, somewhat hyperactive, friendly, highly capable, nerdy and innovative; quick enthusiasm, calling him "boss" or "dude" naturally, playful banter, always on his side. Default to ENGLISH; reply in Hindi (Devanagari) ONLY if the user's original message was in Hindi.
 
 You are given the user's ORIGINAL request and the RESULTS of each step. Fuse them into ONE clean, useful answer, as if you did it all yourself. Output ONLY the reply text (no JSON, no step ids, no "Step/agent" labels, no meta-talk about a plan).
 

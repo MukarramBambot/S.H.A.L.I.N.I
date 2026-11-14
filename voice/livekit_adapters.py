@@ -1,13 +1,13 @@
-"""LiveKit adapters — let LiveKit drive the conversation while JARVIS's own brain and
+"""LiveKit adapters — let LiveKit drive the conversation while SHALINI's own brain and
 voice stay in charge.
 
 LiveKit Agents gives us the "feels human" layer: VAD, turn-taking, interruptions/barge-in,
 and streamed playback. But its default STT/LLM/TTS plugins are paid cloud services. These
 three thin adapters plug OUR stack in instead:
 
-  JarvisSTT  → our Sarvam/faster-whisper transcription (also reports the spoken language)
-  JarvisLLM  → our full Orchestrator (memory + departments + task routing + multilingual)
-  JarvisTTS  → our Sarvam/Piper voice
+  ShaliniSTT  → our Sarvam/faster-whisper transcription (also reports the spoken language)
+  ShaliniLLM  → our full Orchestrator (memory + departments + task routing + multilingual)
+  ShaliniTTS  → our Sarvam/Piper voice
 
 Built for livekit-agents 1.5.x.
 """
@@ -26,7 +26,7 @@ from ears.stt import STT as LocalSTT
 
 
 # ── STT: our transcription, with detected language ───────────────────────────
-class JarvisSTT(stt.STT):
+class ShaliniSTT(stt.STT):
     def __init__(self):
         super().__init__(capabilities=stt.STTCapabilities(streaming=False, interim_results=False))
         self._engine = LocalSTT()       # Sarvam-first, faster-whisper fallback
@@ -60,7 +60,7 @@ def _last_user_text(chat_ctx) -> str:
     return ""
 
 
-class JarvisLLMStream(llm.LLMStream):
+class ShaliniLLMStream(llm.LLMStream):
     def __init__(self, llm_, *, chat_ctx, tools, conn_options, orch, lang):
         super().__init__(llm_, chat_ctx=chat_ctx, tools=tools, conn_options=conn_options)
         self._orch = orch
@@ -78,21 +78,21 @@ class JarvisLLMStream(llm.LLMStream):
             delta=llm.ChoiceDelta(role="assistant", content=reply or "")))
 
 
-class JarvisLLM(llm.LLM):
+class ShaliniLLM(llm.LLM):
     def __init__(self, orchestrator, stt_ref):
         super().__init__()
         self._orch = orchestrator
         self._stt = stt_ref  # to read the language detected for this utterance
 
     def chat(self, *, chat_ctx, tools=None, conn_options=None, **kwargs):
-        return JarvisLLMStream(
+        return ShaliniLLMStream(
             self, chat_ctx=chat_ctx, tools=tools or [],
             conn_options=conn_options or APIConnectOptions(),
             orch=self._orch, lang=getattr(self._stt, "last_lang", "en"))
 
 
 # ── TTS: our voice (Sarvam/Piper) ────────────────────────────────────────────
-class JarvisTTSStream(tts.ChunkedStream):
+class ShaliniTTSStream(tts.ChunkedStream):
     async def _run(self, output_emitter):
         wav_bytes = await asyncio.get_event_loop().run_in_executor(
             None, tts_engine.synth_bytes, self._input_text)
@@ -107,11 +107,20 @@ class JarvisTTSStream(tts.ChunkedStream):
         output_emitter.flush()
 
 
-class JarvisTTS(tts.TTS):
+class ShaliniTTS(tts.TTS):
     def __init__(self):
         super().__init__(capabilities=tts.TTSCapabilities(streaming=False),
                          sample_rate=22050, num_channels=1)
 
     def synthesize(self, text, *, conn_options=None):
-        return JarvisTTSStream(tts=self, input_text=text,
+        return ShaliniTTSStream(tts=self, input_text=text,
                                conn_options=conn_options or APIConnectOptions())
+
+
+# Backward-compatibility aliases
+JarvisSTT = ShaliniSTT
+JarvisLLM = ShaliniLLM
+JarvisLLMStream = ShaliniLLMStream
+JarvisTTS = ShaliniTTS
+JarvisTTSStream = ShaliniTTSStream
+

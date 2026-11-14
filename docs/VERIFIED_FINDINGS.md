@@ -1,4 +1,4 @@
-# JARVIS — Verified Findings (Fact-Check Ledger)
+# SHALINI — Verified Findings (Fact-Check Ledger)
 
 > **Date: 2026-06-07.** Every claim below was checked against live primary sources
 > (official Ollama tag pages, Hugging Face model/dataset cards, GitHub repos, and official

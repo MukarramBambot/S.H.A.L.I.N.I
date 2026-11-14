@@ -2,7 +2,7 @@
 
 One `Agent` runs the loop: it hands the model a menu of tools, and if the model
 calls one, we run it, feed the result back, and let the model continue — until it
-produces a normal reply. This is the heart of "JARVIS that *does* things."
+produces a normal reply. This is the heart of "SHALINI that *does* things."
 
 The same class powers both the everyday assistant AND each specialist "department"
 in the orchestrator: pass a custom `system_prompt` and a `tools` subset to scope an

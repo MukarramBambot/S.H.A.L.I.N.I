@@ -60,6 +60,9 @@ def test_execute_parallel():
         def __init__(self, name):
             self.name = name
 
+        def set_memory_context(self, text):
+            pass
+
         def run(self, task, max_steps=6):
             started[self.name] = time.time()
             received[self.name] = task

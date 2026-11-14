@@ -1,6 +1,6 @@
-# JARVIS — Multilingual Voice (Sarvam)
+# SHALINI — Multilingual Voice (Sarvam)
 
-JARVIS understands and speaks **English, Hindi, Kannada, Hinglish, and mixed**
+SHALINI understands and speaks **English, Hindi, Kannada, Hinglish, and mixed**
 conversations — and replies in the language you used, automatically.
 
 ```
@@ -14,13 +14,13 @@ you speak (any language)
 
 Two layers make it work, and both **degrade gracefully**:
 
-1. **Voice I/O — Sarvam (optional cloud).** When a Sarvam key is set, JARVIS uses Sarvam
+1. **Voice I/O — Sarvam (optional cloud).** When a Sarvam key is set, SHALINI uses Sarvam
    for speech-to-text (great Indian-language accuracy, auto-detects the language) and
    text-to-speech (natural Indian voices, including **Kannada** which the local voices
    can't do). No key / offline → it falls straight back to local **faster-whisper + Piper**.
 2. **Reply language — the brain.** The detected language is passed to the orchestrator,
    which forces the reply into that language (overriding the default-English habit) while
-   keeping JARVIS's persona. In practice: ask in any language, get Kannada/Hindi/English back.
+   keeping SHALINI's persona. In practice: ask in any language, get Kannada/Hindi/English back.
 
 ---
 

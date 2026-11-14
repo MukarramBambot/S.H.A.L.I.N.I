@@ -8,7 +8,7 @@ sys.stdout.reconfigure(encoding="utf-8")
 import config
 config.ROUTER_VERBOSE = False
 config.ORCHESTRATOR_VERBOSE = False
-config.MEMORY_DB = "_test_memory.db"  # isolate from the real jarvis.db (set BEFORE imports below)
+config.MEMORY_DB = "_test_memory.db"  # isolate from the real shalini.db (set BEFORE imports below)
 if os.path.exists(config.MEMORY_DB):
     os.remove(config.MEMORY_DB)
 
@@ -23,21 +23,26 @@ def test_embed():
     return v is not None
 
 
-def test_semantic_search():
+def test_semantic_search(has_embed=True):
     m = Memory()
     m.add_memory("The user's name is Atul.")
     m.add_memory("The user's GPU is an RTX 4050 with 6GB VRAM.")
     m.add_memory("The user loves spicy food.")
-    hits = m.search("what graphics card does he have", k=2)
-    print("2) semantic search 'graphics card' ->", hits)
-    assert any("RTX 4050" in h for h in hits), hits
+    if has_embed:
+        hits = m.search("what graphics card does he have", k=2)
+        print("2) semantic search 'graphics card' ->", hits)
+        assert any("RTX 4050" in h for h in hits), hits
+    else:
+        hits = m.search("what GPU does he have", k=2)
+        print("2) keyword fallback search 'GPU' (offline) ->", hits)
+        assert any("RTX 4050" in h for h in hits), hits
     m.close()
 
 
 def test_dedup():
     m = Memory()
-    a = m.add_memory("The user is building a JARVIS assistant.")
-    b = m.add_memory("The user is building a JARVIS assistant.")  # exact duplicate
+    a = m.add_memory("The user is building a SHALINI assistant.")
+    b = m.add_memory("The user is building a SHALINI assistant.")  # exact duplicate
     print(f"3) dedup: exact duplicate returns same id ({a} == {b})")
     assert a == b
     m.close()
@@ -71,8 +76,8 @@ def test_agent_slot():
 
 
 if __name__ == "__main__":
-    test_embed()
-    test_semantic_search()
+    has_embed = test_embed()
+    test_semantic_search(has_embed)
     test_dedup()
     test_recall_context()
     test_capture_parse()

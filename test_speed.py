@@ -11,4 +11,4 @@ a = Agent()
 for p in ["yo am i your boss or what?", "what time is it"]:
     t = time.time()
     r = a.run(p)
-    print(f"\nYOU: {p}\nJARVIS: {r}\n[took {time.time() - t:.1f}s]")
+    print(f"\nYOU: {p}\nSHALINI: {r}\n[took {time.time() - t:.1f}s]")

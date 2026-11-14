@@ -1,4 +1,4 @@
-"""The tools package — JARVIS's hands.
+"""The tools package — SHALINI's hands.
 
 Importing this package registers every tool and re-exposes the registry helpers
 the agent loop needs. Add a new skill = add a function with @tool in one of these

@@ -1,4 +1,4 @@
-# JARVIS — Build Roadmap (Phase by Phase)
+# SHALINI — Build Roadmap (Phase by Phase)
 
 The exact order to build in, so you never feel stuck. Each phase has a clear goal, the
 tools used, and a **"definition of done"** — when that's true, move on.
@@ -28,7 +28,7 @@ tools used, and a **"definition of done"** — when that's true, move on.
 
 - Tools: Ollama + Python
 - Build `brain/llm.py` (send text to Ollama, get reply) and a basic `main.py` loop.
-- Add the **persona** system prompt ("You are Jarvis, a calm, witty British assistant…").
+- Add the **persona** system prompt ("You are SHALINI, a somewhat hyperactive, nerdy, witty AI assistant…").
 
 **Done when:** you can have a back-and-forth typed conversation with a personality.
 
@@ -73,12 +73,12 @@ works end to end, by typing.
 ---
 
 ## Phase 5 — Wake Word + Always-On (1–2 days)
-**Goal:** hands-free "Hey Jarvis," running quietly in the background.
+**Goal:** hands-free "Hey Shalini," running quietly in the background.
 
-- `ears/wakeword.py` — openWakeWord's pre-made `hey_jarvis` model.
+- `ears/wakeword.py` — openWakeWord custom `hey_shalini` model (with fallback).
 - Make it run as a background process / start with Windows.
 
-**Done when:** you say "Hey Jarvis" across the room and it wakes up and listens.
+**Done when:** you say "Hey Shalini" across the room and it wakes up and listens.
 
 ---
 
@@ -110,7 +110,7 @@ Ideas, in rough difficulty order:
 ---
 
 ## Suggested pace
-Weekends only? Phases 1–3 in ~3–4 weekends gets you a *typing* JARVIS that controls
+Weekends only? Phases 1–3 in ~3–4 weekends gets you a *typing* SHALINI that controls
 your browser and PC — the genuinely impressive milestone. Voice (Phases 4–5) is a
 satisfying weekend on top. Everything after is gravy.
 

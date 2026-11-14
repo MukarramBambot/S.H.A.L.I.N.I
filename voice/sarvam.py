@@ -1,6 +1,6 @@
 """Sarvam — optional cloud STT/TTS for Indian languages (Hindi, Kannada, Hinglish).
 
-When a Sarvam key is configured and a call succeeds, JARVIS hears and speaks Indian
+When a Sarvam key is configured and a call succeeds, SHALINI hears and speaks Indian
 languages far better than the local stack. EVERY function returns None on any failure
 (no key, offline, bad response), so the caller falls straight back to local
 faster-whisper / Piper — Sarvam can never break the voice loop. Stdlib HTTP only.
@@ -53,7 +53,7 @@ def stt(wav_path):
     try:
         with open(wav_path, "rb") as f:
             audio = f.read()
-        boundary = "----jarvis" + uuid.uuid4().hex
+        boundary = "----shalini" + uuid.uuid4().hex
         head = []
         for name, value in (("model", getattr(config, "SARVAM_STT_MODEL", "saarika:v2")),
                             ("language_code", "unknown")):  # auto-detect the language

@@ -1,4 +1,4 @@
-"""Memory tools — let JARVIS store and recall facts about you on its own."""
+"""Memory tools — let SHALINI store and recall facts about you on its own."""
 
 from memory.store import get_memory
 

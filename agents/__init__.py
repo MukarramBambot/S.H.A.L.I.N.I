@@ -1,4 +1,4 @@
-"""The agents package — JARVIS OS's org chart.
+"""The agents package — SHALINI OS's org chart.
 
   Orchestrator (CEO)  →  specialized department agents (roster)  →  tools (employees)
 

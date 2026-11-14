@@ -9,6 +9,8 @@ main thread reads).
 """
 
 import json
+import os
+import shutil
 import sqlite3
 import threading
 import time
@@ -17,9 +19,29 @@ import config
 from memory.embed import embed, cosine
 
 
+def _migrate_legacy_db(target_path: str):
+    """Safely migrate legacy jarvis.db to shalini.db without data loss if target does not exist."""
+    if not target_path or target_path == ":memory:":
+        return
+    if os.path.exists(target_path):
+        return
+    target_dir = os.path.dirname(os.path.abspath(target_path))
+    legacy_path = os.path.join(target_dir, "jarvis.db")
+    if os.path.exists(legacy_path):
+        try:
+            backup_path = os.path.join(target_dir, "jarvis.db.bak")
+            if not os.path.exists(backup_path):
+                shutil.copy2(legacy_path, backup_path)
+            shutil.copy2(legacy_path, target_path)
+        except Exception:
+            pass
+
+
 class Memory:
     def __init__(self, path: str = None):
-        self.db = sqlite3.connect(path or config.MEMORY_DB, check_same_thread=False, timeout=10)
+        target = path or config.MEMORY_DB
+        _migrate_legacy_db(target)
+        self.db = sqlite3.connect(target, check_same_thread=False, timeout=10)
         self._lock = threading.Lock()
         with self._lock:
             self.db.execute("PRAGMA journal_mode=WAL")    # reader + one writer concurrently
@@ -47,7 +69,7 @@ class Memory:
             self.db.commit()
         # Mirror the current value into semantic memory so it's recallable by meaning.
         self.add_memory(f"{key}: {value}", kind="fact")
-        return f"Noted, sir — {key}: {value}."
+        return f"Noted, boss! {key}: {value}."
 
     def recall(self, key: str):
         with self._lock:

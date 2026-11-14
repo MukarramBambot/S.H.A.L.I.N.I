@@ -1,4 +1,4 @@
-"""JARVIS — voice mode (Phase 4/5): wake → listen → think → speak.
+"""SHALINI — voice mode (Phase 4/5): wake → listen → think → speak.
 
 Needs a microphone + speakers and the voice libs installed. Loads the STT and
 wake-word models on start (the first run downloads them). The brain and tools are
@@ -23,8 +23,8 @@ def main():
     print("Loading voice stack (first run downloads models)...")
     wake = WakeWord()
     stt = STT()
-    jarvis = Orchestrator()  # full brain: memory + departments + task routing
-    print(f"Ready. Say 'Hey Jarvis' to wake me (brain: {config.MODEL}).")
+    shalini = Orchestrator()  # full brain: memory + departments + task routing
+    print(f"Ready. Say 'Hey Shalini' to wake me (brain: {config.MODEL}).")
 
     while True:
         wake.wait()
@@ -34,15 +34,15 @@ def main():
         if not text:
             continue
         if text.lower().strip(" .") in {"exit", "quit", "stop", "goodbye", "good bye"}:
-            say("Until next time, sir.")
+            say("Until next time, boss!")
             break
         try:
-            reply = jarvis.handle(text, lang=stt.last_lang)  # reply in the spoken language
+            reply = shalini.handle(text, lang=stt.last_lang)  # reply in the spoken language
         except Exception as e:
-            print("JARVIS: (error)", e)
-            say("My apologies, sir — I had trouble just then. Please try again.")
+            print("SHALINI: (error)", e)
+            say("My apologies, boss — I had trouble just then. Please try again.")
             continue
-        print("JARVIS:", reply)
+        print("SHALINI:", reply)
         say(reply)
 
 

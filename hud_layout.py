@@ -1,5 +1,5 @@
 """Shared HUD layout — panel positions in the wallpaper's 1920x1080 render space.
-Both the wallpaper (make_wallpaper.py) and the clickable overlay (jarvis_overlay.py)
+Both the wallpaper (make_wallpaper.py) and the clickable overlay (shalini_overlay.py)
 read these so the faint buttons line up exactly on top of the painted panels.
 """
 
@@ -15,4 +15,4 @@ PANELS = [
     ("TELEMETRY",      1535, 370, 305, 175, "whatsapp", "CHAT"),
     ("DIAGNOSTIC",     1560, 585, 280, 155, "sysinfo",  "SYS"),
 ]
-GLOBE_ACTION = ("voice", "VOICE")   # the globe itself = talk to JARVIS
+GLOBE_ACTION = ("voice", "VOICE")   # the globe itself = talk to SHALINI

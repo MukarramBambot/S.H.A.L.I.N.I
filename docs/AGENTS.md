@@ -1,7 +1,7 @@
-# JARVIS OS — The Agent Layer
+# SHALINI OS — The Agent Layer
 
-JARVIS runs like a small company: a **CEO (the orchestrator)** takes a request, and
-either answers it himself or delegates to **departments (specialist agents)**, who use
+SHALINI runs like a small company: a **CEO (the orchestrator)** takes a request, and
+either answers it directly or delegates to **departments (specialist agents)**, who use
 **tools (the employees)** and a **shared memory + model router (the infrastructure)**.
 
 ```
@@ -38,7 +38,7 @@ the local brain today and upgrades to the fast cloud brains the moment you add k
    threads** (`config.ORCH_MAX_WORKERS`); dependent steps are handed their prerequisites'
    outputs as context. A step that fails is captured, not fatal — the rest carry on.
 5. **Aggregate.** All step results + the original request go to the aggregator (one LLM
-   call), which fuses them into a single reply in JARVIS's voice. Reply language is forced
+   call), which fuses them into a single reply in SHALINI's energetic voice. Reply language is forced
    to match the language you wrote in (English unless you wrote Hindi).
 
 > Planning and aggregation quality scale with the brain. On the local 6 GB model they're
@@ -70,7 +70,7 @@ before firing, even inside a delegated step.
 
 ## Using it
 
-It's already wired into `main.py` — just run JARVIS and talk:
+It's already wired into `main.py` — just run SHALINI and talk:
 
 ```powershell
 py main.py

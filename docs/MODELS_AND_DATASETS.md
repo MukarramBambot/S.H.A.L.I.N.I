@@ -1,4 +1,4 @@
-# JARVIS — Models, Datasets & Where to Get Everything
+# SHALINI — Models, Datasets & Where to Get Everything
 
 ⭐ **The core document.** Every model, exact source, size, whether you train it, and the
 datasets — all with links and costs.
@@ -13,7 +13,7 @@ late-2025. Sizes are approximate — verify with `ollama show` / model cards.
 
 > **You download pre-trained models. You do not train an LLM from scratch.**
 > Everything below is **free** unless explicitly marked optional. "Training" only ever
-> appears in three optional places: (1) a wake word — already pre-made for "Hey Jarvis";
+> appears in three optional places: (1) a wake word — custom trained for "Hey Shalini" (or fallback "Hey Jarvis");
 > (2) voice cloning — *zero-shot*, no real training; (3) fine-tuning the brain — optional,
 > free on Google Colab. **Required training = none.**
 
@@ -102,23 +102,20 @@ Full deep-dive in **[VOICE.md](VOICE.md)** — summary here.
 
 ---
 
-## 4. THE WAKE WORD — "Hey Jarvis"
+## 4. THE WAKE WORD — "Hey Shalini"
 
-### Train or download? → **DOWNLOAD a pre-made one. Free.**
+### Train or download? → **Custom openWakeWord model or pre-made fallback.**
 
-### Pick — **openWakeWord** (ships a pre-trained `hey_jarvis` model!)
+### Pick — **openWakeWord** (supports custom `hey_shalini` ONNX models + bundled fallback)
 - GitHub: <https://github.com/dscripka/openWakeWord> · `pip install openwakeword`
-- `from openwakeword.model import Model; oww = Model(wakeword_models=["hey_jarvis"])`
-- Free, Apache-2.0, CPU-only, fully offline. The model auto-downloads on first run.
-- Accuracy upgrade reusing the SAME model: **livekit-wakeword** (Feb 2026, Apache-2.0,
-  backward-compatible) — <https://github.com/livekit/livekit-wakeword>
+- In SHALINI OS, `ears/wakeword.py` automatically checks for `voices/hey_shalini.onnx` or `assets/hey_shalini.onnx`, falling back to `hey_jarvis` if not yet trained.
+- Free, Apache-2.0, CPU-only, fully offline.
 
 > ⚠️ **AVOID Picovoice Porcupine for the free path.** Picovoice is **discontinuing its
-> free tier on June 30, 2026** — existing free AccessKeys get disabled. It had a built-in
-> "Jarvis" keyword, but its free route is ending. openWakeWord stays free forever.
+> free tier on June 30, 2026** — existing free AccessKeys get disabled. openWakeWord stays free forever.
 
-**Custom wake word (optional):** openWakeWord trains one from **synthetic speech** on a
-free **Google Colab** notebook (~10 min–1 hr). You won't need it — "hey_jarvis" is ready.
+**Custom wake word ("Hey Shalini"):** openWakeWord trains one from **synthetic speech** on a
+free **Google Colab** notebook (~10 min–1 hr). See [VOICE.md](VOICE.md) for full steps.
 
 ### Cost: **₹0.**
 
@@ -126,7 +123,7 @@ free **Google Colab** notebook (~10 min–1 hr). You won't need it — "hey_jarv
 
 ## 5. COMPUTER CONTROL — libraries, not models
 
-How JARVIS *acts*. No models/datasets/training — free Python libraries.
+How SHALINI *acts*. No models/datasets/training — free Python libraries.
 
 | Capability | Library | Install |
 |---|---|---|
@@ -168,7 +165,7 @@ Only for Level-4 control (no API, no clean HTML). Needs a small vision model on 
 ## 7. (OPTIONAL, ADVANCED) Fine-tuning the brain — datasets live here
 
 You almost certainly **don't need this.** Pre-trained model + good system prompt + tools
-already behaves like JARVIS. Only fine-tune to bake in a custom persona / squeeze
+already behaves like SHALINI. Only fine-tune to bake in a custom persona / squeeze
 reliability.
 
 ### How (free)

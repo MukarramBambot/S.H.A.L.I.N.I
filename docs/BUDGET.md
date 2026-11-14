@@ -1,4 +1,4 @@
-# JARVIS — Budget (in Indian Rupees)
+# SHALINI — Budget (in Indian Rupees)
 
 Your stated budget: **₹1000 total, max ₹100 per dataset.**
 Reality: **you need ₹0.** Here is every possible cost, accounted for.
@@ -9,10 +9,10 @@ Reality: **you need ₹0.** Here is every possible cost, accounted for.
 
 | Item | What it is | Cost |
 |---|---|---|
-| Brain (Qwen3.5 4B via Ollama) | The LLM | **₹0** (free download) |
+| Brain (Qwen3.5 4B via Ollama / Cloud Free Tiers) | The LLM | **₹0** (free download / free API tiers) |
 | Ears (faster-whisper) | Speech-to-text | **₹0** |
-| Voice (Piper / Kokoro) | Text-to-speech | **₹0** |
-| Wake word (openWakeWord) | "Hey Jarvis" | **₹0** |
+| Voice (Piper / Kokoro / EdgeTTS) | Text-to-speech | **₹0** |
+| Wake word (openWakeWord) | "Hey Shalini" | **₹0** |
 | Browser control (Playwright) | Web automation | **₹0** |
 | OS control (pyautogui, etc.) | App/file/key control | **₹0** |
 | Memory (SQLite/Chroma) | Remembering things | **₹0** |
@@ -21,7 +21,7 @@ Reality: **you need ₹0.** Here is every possible cost, accounted for.
 | Electricity | Your laptop runs anyway | ~negligible |
 | **TOTAL REQUIRED** | | **₹0** |
 
-You build the entire JARVIS — brain, voice, ears, browser control, memory — for **zero
+You build the entire SHALINI — brain, voice, ears, browser control, memory — for **zero
 rupees.** Nothing here needs a paid dataset or a paid model.
 
 ---
@@ -64,4 +64,4 @@ Models to train:   none
 ```
 
 This project is limited by your **time and learning**, not your money. Spend the ₹1000
-on a celebratory coffee when "Hey Jarvis, open YouTube" works for the first time. ☕
+on a celebratory coffee when "Hey Shalini, open YouTube" works for the first time. ☕

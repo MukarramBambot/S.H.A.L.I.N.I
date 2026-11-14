@@ -1,4 +1,4 @@
-# JARVIS dependencies. Install with:  py -m pip install -r requirements.txt
+# SHALINI dependencies. Install with:  py -m pip install -r requirements.txt
 # Grows phase by phase. Voice libs (Phase 4+) are listed but commented until needed.
 
 # Phase 1–2 — the text brain + tools
@@ -18,7 +18,7 @@ faster-whisper>=1.2          # speech-to-text engine
 sounddevice>=0.5             # microphone capture
 soundfile>=0.12              # read/write wav
 webrtcvad-wheels>=2.0        # "stopped talking" detection (NOT plain webrtcvad on 3.13)
-openwakeword>=0.6            # "Hey Jarvis" wake word (pretrained)
+openwakeword>=0.6            # wake-word engine (openWakeWord, see docs/VOICE.md)
 piper-tts>=1.2               # optional nicer British voice (needs a voice-model download)
 
 # ── Phase 8 — conversational voice (LiveKit: turn-taking, interruptions, streaming)

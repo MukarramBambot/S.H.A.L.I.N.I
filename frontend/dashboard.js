@@ -1,4 +1,4 @@
-/* JARVIS dashboard — live clock, system stats, weather, and button wiring. */
+/* SHALINI dashboard — live clock, system stats, weather, and button wiring. */
 "use strict";
 const api = () => window.pywebview && window.pywebview.api;
 const $ = (id) => document.getElementById(id);

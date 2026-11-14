@@ -1,7 +1,7 @@
 """Minimal Ollama client over the local HTTP API — Python stdlib only.
 
 The official `ollama` pip package is just a thin wrapper around this same HTTP
-endpoint. Talking to it with urllib keeps the brain dependency-free, so JARVIS
+endpoint. Talking to it with urllib keeps the brain dependency-free, so SHALINI
 runs on a fresh machine the moment Ollama itself is installed — no extra pip step.
 """
 

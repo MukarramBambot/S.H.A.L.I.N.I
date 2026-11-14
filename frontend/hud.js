@@ -1,6 +1,6 @@
-/* JARVIS HUD — front-end logic.
+/* SHALINI HUD — front-end logic.
    Two jobs: (1) paint the living arc-reactor on the canvas, and (2) run the chat,
-   talking to Python through window.pywebview.api (the bridge in jarvis_hud.py). */
+   talking to Python through window.pywebview.api (the bridge in shalini_hud.py). */
 
 "use strict";
 
@@ -113,8 +113,8 @@ const form = document.getElementById("composer");
 
 function addLine(who, text) {
   const el = document.createElement("div");
-  el.className = "line " + (who === "you" ? "you" : "jarvis");
-  el.innerHTML = `<span class="who">${who === "you" ? "YOU" : "JARVIS"}</span>` +
+  el.className = "line " + (who === "you" ? "you" : "shalini");
+  el.innerHTML = `<span class="who">${who === "you" ? "YOU" : "SHALINI"}</span>` +
                  `<b></b><span class="body"></span>`;
   el.querySelector(".body").textContent = text;
   log.appendChild(el);
@@ -143,9 +143,9 @@ async function send(text) {
   setState("thinking");
   try {
     const reply = await window.pywebview.api.ask(text);
-    typeOut(addLine("jarvis", ""), reply || "…");
+    typeOut(addLine("shalini", ""), reply || "…");
   } catch (e) {
-    typeOut(addLine("jarvis", ""), "comms dropped, bro — " + e);
+    typeOut(addLine("shalini", ""), "comms dropped, boss — " + e);
   }
   busy = false;
   input.focus();
@@ -170,6 +170,6 @@ window.addEventListener("pywebviewready", async () => {
       (info.cloud ? "HYBRID" : "LOCAL") + " // " + info.model;
     document.getElementById("r-router").textContent = info.cloud ? "cloud+local" : "local";
   } catch (e) { /* non-fatal — HUD still runs */ }
-  addLine("jarvis", "Online, sir. What are we breaking today?");
+  addLine("shalini", "Online and ready, boss! What are we building today?");
   input.focus();
 });

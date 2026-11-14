@@ -1,5 +1,5 @@
-/* JARVIS wallpaper — the visual-only layer that lives behind the desktop icons.
-   Paints the arc reactor + telemetry. Exposes window.JARVIS_setPower('save'|'full')
+/* SHALINI wallpaper — the visual-only layer that lives behind the desktop icons.
+   Paints the arc reactor + telemetry. Exposes window.SHALINI_setPower('save'|'full')
    so the dock's battery-saver button can FREEZE the animation (no more redraws =
    no GPU/battery drain) and wake it back up. */
 
@@ -69,11 +69,12 @@ let RUN = true;   // is the animation loop running?
   requestAnimationFrame(loop);
 
   // dock's battery-saver button calls this
-  window.JARVIS_setPower = (mode) => {
+  window.SHALINI_setPower = (mode) => {
     const save = (mode === "save");
     if (save && RUN) { RUN = false; staticDim(); document.getElementById("status-text").textContent = "SAVER"; }
     else if (!save && !RUN) { RUN = true; document.getElementById("status-text").textContent = "STANDBY"; requestAnimationFrame(loop); }
   };
+  window.JARVIS_setPower = window.SHALINI_setPower;
 })();
 
 // ── live telemetry: clock, uptime, a slow department "scan" ──────────────────

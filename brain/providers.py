@@ -35,7 +35,7 @@ _LOCAL_LOCK = threading.Lock()
 
 # urllib's default User-Agent ("Python-urllib/3.x") gets blocked by Cloudflare in
 # front of some providers (Groq returns 403 error 1010). A browser-like UA fixes it.
-_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) JARVIS/1.0"
+_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) SHALINI/1.0"
 
 
 # ── Typed errors ──────────────────────────────────────────────────────────────
@@ -164,7 +164,7 @@ def _openai_compat(provider, model, messages, tools, opts, key):
     headers = {"Content-Type": "application/json", "Authorization": f"Bearer {key}"}
     if provider == "openrouter":
         headers["HTTP-Referer"] = "http://localhost"   # OpenRouter asks for these
-        headers["X-Title"] = "JARVIS"
+        headers["X-Title"] = "SHALINI"
     body = {
         "model": model,
         "messages": _to_openai_messages(messages),

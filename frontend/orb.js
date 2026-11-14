@@ -1,4 +1,4 @@
-/* JARVIS orb — light reactor + a ring of working buttons.
+/* SHALINI orb — light reactor + a ring of working buttons.
    Kept deliberately cheap: small canvas, ~30 FPS cap, NO canvas shadowBlur (that was
    the perf killer). Battery-saver just stops the loop. */
 
@@ -127,7 +127,7 @@ const ACTIONS = {
   saver(btn) {
     const saving = RUN;          // about to turn animation OFF if currently running
     if (saving) { window.__sleep(); status.textContent = "SAVER"; }
-    else { window.__wake(); status.textContent = "JARVIS"; }
+    else { window.__wake(); status.textContent = "SHALINI"; }
     btn.classList.toggle("saving", saving);
     btn.title = saving ? "Battery saver ON — click to wake" : "Battery saver (pause)";
   },

@@ -1,13 +1,13 @@
-# JARVIS — Architecture
+# SHALINI — Architecture
 
 How the whole thing works, end to end. Read this once and the project stops feeling
 like magic.
 
 ---
 
-## 1. The core loop (the soul of JARVIS)
+## 1. The core loop (the soul of SHALINI)
 
-Strip away the movie and JARVIS is a **5-step loop**:
+Strip away the fiction and SHALINI is a **5-step loop**:
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -16,8 +16,8 @@ Strip away the movie and JARVIS is a **5-step loop**:
                 │ speak                        ▲ hears reply
                 ▼                              │
         ┌──────────────┐               ┌──────────────┐
-        │  WAKE WORD   │               │     TTS      │  ← Piper / Kokoro (local)
-        │ "Hey Jarvis" │               │  (the voice) │
+        │  WAKE WORD   │               │     TTS      │  ← Piper / Kokoro / EdgeTTS / Sarvam
+        │ "Hey Shalini"│               │  (the voice) │
         └──────┬───────┘               └──────▲───────┘
                ▼                              │
         ┌──────────────┐                      │
@@ -60,10 +60,10 @@ The 5 steps:
 
 ---
 
-## 2. How JARVIS actually controls the computer (the crucial part)
+## 2. How SHALINI actually controls the computer (the crucial part)
 
 There is no single "do anything" trick. There's a **spectrum** of control methods,
-from rock-solid to magical-but-fragile. A real JARVIS uses **all of them** and picks
+from rock-solid to magical-but-fragile. A real SHALINI uses **all of them** and picks
 the best one per task.
 
 | Level | Method | Tool | Best for | Trade-off |
@@ -83,10 +83,10 @@ project *succeed* instead of stalling.
 
 ## 3. A real multi-step command, traced
 
-> *"Hey Jarvis, open YouTube, search lo-fi beats, and play the first one."*
+> *"Hey Shalini, open YouTube, search lo-fi beats, and play the first one."*
 
 ```
-wake word ("Hey Jarvis")  →  STT turns speech into text
+wake word ("Hey Shalini")  →  STT turns speech into text
         ↓
 BRAIN plans the steps:
    step 1: browser.open("youtube.com")          → Playwright
@@ -95,7 +95,7 @@ BRAIN plans the steps:
    step 4: browser.click(first_video)           → Playwright
    step 5: verify it's playing                  → brain checks
         ↓
-TTS: "Now playing lo-fi beats, sir."
+TTS: "Playing lo-fi beats now, boss! Enjoy the vibes!"
 ```
 
 That **plan → act → observe → decide-next-step → repeat** cycle is called an
@@ -106,19 +106,19 @@ That **plan → act → observe → decide-next-step → repeat** cycle is calle
 ## 4. Project structure (modules you'll build)
 
 ```
-jarvis/
+shalini/
 ├── main.py                # the loop: listen → think → act → speak
-├── config.py              # settings + persona ("You are Jarvis, calm, witty...")
+├── config.py              # settings + persona ("You are SHALINI, energetic, witty...")
 ├── brain/
-│   ├── llm.py             #   talks to Ollama
+│   ├── llm.py             #   talks to Ollama / Cloud LLMs
 │   └── agent.py           #   the plan→act→observe loop + tool dispatch
 ├── ears/
-│   ├── wakeword.py        #   "Hey Jarvis" detection
+│   ├── wakeword.py        #   "Hey Shalini" detection (custom ONNX / fallback)
 │   └── stt.py             #   faster-whisper speech-to-text
 ├── voice/
-│   └── tts.py             #   Piper / Kokoro speech-out
+│   └── tts.py             #   Piper / Kokoro / EdgeTTS speech-out
 ├── memory/
-│   ├── store.py           #   conversation + long-term facts (SQLite)
+│   ├── store.py           #   conversation + long-term facts (SQLite: shalini.db)
 │   └── vault.py           #   credentials via keyring (Windows Credential Manager)
 ├── tools/                 # ← you grow this FOREVER (each file = one skill)
 │   ├── system.py          #   open apps, files, volume, screenshots
@@ -142,7 +142,7 @@ telling the brain it exists. That's the part that grows forever.
   SQLite file; upgrade to a vector database (Chroma) later for "remember everything."
 - **Credential vault:** passwords go into **Windows Credential Manager** via the
   `keyring` library (encrypted by the OS — never plain text in a file).
-- **Smarter trick:** a **persistent browser profile** in Playwright means JARVIS logs
+- **Smarter trick:** a **persistent browser profile** in Playwright means SHALINI logs
   in *once*, and stays logged in — so it rarely needs to retype passwords at all.
 
 ---
@@ -164,7 +164,7 @@ search, play video) runs without nagging you.
 | Brain | **Ollama + Qwen3.5 4B** | Free, strong at tool-calling, fits 6GB |
 | Ears | **faster-whisper** | Free, accurate, GPU-accelerated |
 | Voice | **Piper** (or **Kokoro**) | Free, fast, natural, British voices available |
-| Wake word | **openWakeWord** ("hey jarvis") | Free, pre-made "Hey Jarvis" model exists |
+| Wake word | **openWakeWord** ("hey_shalini") | Custom trained model or fallback ("hey_jarvis") |
 | Browser | **Playwright** | The workhorse for "do anything on the web" |
 | OS control | **pyautogui / pywinauto / subprocess** | Apps, files, keys, windows |
 | Memory | **SQLite → Chroma** | Simple now, scalable later |

@@ -1,4 +1,4 @@
-/* JARVIS HUD — Iron-Man heads-up display.
+/* SHALINI HUD — holographic heads-up display.
    Dark space, amber wireframe glow, cyan accents. All colors/timings live in
    :root so the whole mood is tunable from the top. */
 
@@ -123,8 +123,8 @@ html, body {
 .line { font-size: 15px; line-height: 1.5; letter-spacing: .3px; max-width: 88%; }
 .line.you { align-self: flex-end; text-align: right; color: var(--ink); opacity: .9; }
 .line.you b { color: var(--amber); }
-.line.jarvis { align-self: flex-start; color: #d8f4ff; }
-.line.jarvis b { color: var(--cyan); text-shadow: 0 0 8px rgba(56,225,255,.5); }
+.line.shalini, .line.jarvis { align-self: flex-start; color: #d8f4ff; }
+.line.shalini b, .line.jarvis b { color: var(--cyan); text-shadow: 0 0 8px rgba(56,225,255,.5); }
 .line .who { display: block; font-size: 10px; letter-spacing: 3px; opacity: .5; margin-bottom: 2px; }
 
 .composer {
