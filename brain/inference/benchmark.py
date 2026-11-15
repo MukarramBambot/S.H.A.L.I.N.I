@@ -20,6 +20,7 @@ class BrainBenchmark:
             result = backend.generate([{"role": "user", "content": prompt}], options={
                 "max_tokens": 128,
                 "temperature": 0.0,
+                "cache_prompt": False,
             })
             if result.execution_mode != "GGUF_NEURAL":
                 raise RuntimeError("Native benchmark received a result from another execution mode.")
