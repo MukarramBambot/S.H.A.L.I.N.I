@@ -8,6 +8,32 @@ from ..resources.monitor import ResourceMonitor
 
 class BrainBenchmark:
     @classmethod
+    def run_native_benchmark(cls, backend: InferenceBackend, test_prompts: List[str]) -> Dict[str, Any]:
+        """Measure a running native backend and its child process."""
+        health = backend.health()
+        if health["execution_mode"] != "GGUF_NEURAL" or not health.get("pid"):
+            raise ValueError("Native benchmark requires a loaded llama-server process.")
+        monitor = ResourceMonitor(health["pid"])
+        before = monitor.snapshot()
+        runs = []
+        for prompt in test_prompts:
+            result = backend.generate([{"role": "user", "content": prompt}], options={
+                "max_tokens": 128,
+                "temperature": 0.0,
+            })
+            if result.execution_mode != "GGUF_NEURAL":
+                raise RuntimeError("Native benchmark received a result from another execution mode.")
+            runs.append({
+                "first_token_seconds": result.first_token_seconds,
+                "prompt_tokens": result.prompt_tokens,
+                "completion_tokens": result.completion_tokens,
+                "prompt_tokens_per_second": result.prompt_tokens_per_second,
+                "generation_tokens_per_second": result.tokens_per_second,
+                "resources": monitor.snapshot(),
+            })
+        return {"load_seconds": health["load_seconds"], "resources_before": before, "runs": runs}
+
+    @classmethod
     def run_inference_benchmark(cls, backend: InferenceBackend, test_prompts: List[str]) -> Dict[str, Any]:
         monitor = ResourceMonitor()
         mem_before = monitor.snapshot()["process_ram_mb"]
