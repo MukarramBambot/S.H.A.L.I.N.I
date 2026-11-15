@@ -2,7 +2,10 @@
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-from typing import List, Dict, Any, Optional, Iterator
+from typing import List, Dict, Any, Optional, Iterator, Literal
+
+# Explicit execution modes distinguishing real neural inference from fallbacks
+ExecutionMode = Literal["GGUF_NEURAL", "RESEARCH_TRANSFORMER", "SIMULATED_FALLBACK", "UNAVAILABLE"]
 
 
 @dataclass
@@ -26,6 +29,7 @@ class GenerationResult:
     total_tokens: int
     latency_seconds: float
     tokens_per_second: float
+    execution_mode: ExecutionMode = "SIMULATED_FALLBACK"
     finish_reason: str = "stop"
     model_name: str = ""
 

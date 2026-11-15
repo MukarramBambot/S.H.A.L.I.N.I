@@ -1,6 +1,16 @@
 """SHALINI Brain V1 — Inference package."""
-from .interface import InferenceBackend, ModelConfig, GenerationResult
+from .interface import InferenceBackend, ModelConfig, GenerationResult, ExecutionMode
 from .cpu_runtime import CPURuntimeAdapter
 from .benchmark import BrainBenchmark
+from .model_manager import GGUFModelManager, GGUFMetadata
 
-__all__ = ["InferenceBackend", "ModelConfig", "GenerationResult", "CPURuntimeAdapter", "BrainBenchmark"]
+__all__ = [
+    "InferenceBackend",
+    "ModelConfig",
+    "GenerationResult",
+    "ExecutionMode",
+    "CPURuntimeAdapter",
+    "BrainBenchmark",
+    "GGUFModelManager",
+    "GGUFMetadata",
+]

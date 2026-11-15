@@ -83,6 +83,8 @@ class CPURuntimeAdapter(InferenceBackend):
         latency = max(0.001, time.time() - start_time)
         tps = completion_tokens / latency
 
+        exec_mode = "GGUF_NEURAL" if (self._backend_type == "llama_cpp" and self._llm) else "SIMULATED_FALLBACK"
+
         return GenerationResult(
             text=text,
             prompt_tokens=prompt_tokens,
@@ -90,6 +92,7 @@ class CPURuntimeAdapter(InferenceBackend):
             total_tokens=prompt_tokens + completion_tokens,
             latency_seconds=round(latency, 4),
             tokens_per_second=round(tps, 2),
+            execution_mode=exec_mode,
             finish_reason="stop",
             model_name=self.config.model_name if self.config else "SHALINI-CPU-V1",
         )
@@ -108,9 +111,11 @@ class CPURuntimeAdapter(InferenceBackend):
         return True
 
     def health(self) -> Dict[str, Any]:
+        exec_mode = "GGUF_NEURAL" if (self._backend_type == "llama_cpp" and self._llm) else "SIMULATED_FALLBACK"
         return {
             "loaded": self._is_loaded,
             "backend_type": self._backend_type,
+            "execution_mode": exec_mode,
             "model_name": self.config.model_name if self.config else None,
             "cpu_only": True,
         }
