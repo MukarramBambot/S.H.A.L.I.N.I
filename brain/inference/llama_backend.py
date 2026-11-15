@@ -137,6 +137,14 @@ class LlamaBackend(InferenceBackend):
                     raise LlamaBackendError(f"llama-server {route} returned HTTP {response.status}: {details}")
                 yield response
 
+    def count_tokens(self, text: str) -> int:
+        """Count text tokens using the currently loaded model's tokenizer."""
+        with self._lock:
+            if not self.health()["loaded"] or self._active is not None:
+                raise LlamaBackendError("Token counting requires an idle, loaded llama-server.")
+            with self._post("/tokenize", {"content": text, "add_special": False, "parse_special": False}, 10) as response:
+                return len(json.load(response)["tokens"])
+
     def _complete(self, messages, options, metrics):
         options = options or {}
         timeout = float(options.get("timeout_seconds", 120))
@@ -175,6 +183,7 @@ class LlamaBackend(InferenceBackend):
                 started_generation = True
                 with self._post("/completion", {
                     "prompt": tokens, "n_predict": limit, "stream": True,
+                    "cache_prompt": options.get("cache_prompt", True),
                     "temperature": options.get("temperature", config.temperature),
                     "top_p": config.top_p, "top_k": config.top_k,
                     "stop": options.get("stop", config.stop_sequences),

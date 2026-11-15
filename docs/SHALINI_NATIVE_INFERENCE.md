@@ -3,7 +3,7 @@
 Configure the native runtime and weights from PowerShell after verifying the publisher digests. Keep the Windows executable and the runtime DLLs together.
 
 ```powershell
-$env:SHALINI_LLAMA_SERVER = "D:\path\to\llama-server.exe"
+$env:SHALINI_LLAMA_SERVER = (Resolve-Path "brain/models/llama-runtime/b12359/llama-server.exe").Path
 $env:SHALINI_GGUF_MODEL = (Resolve-Path "brain/models/qwen2.5-coder-0.5b-instruct-q4_k_m.gguf").Path
 $env:SHALINI_GGUF_SHA256 = "1d9614638d18024d0fbb36575a15f1302a3adf044df10345688ec4f6e1c4ff32"
 ```
@@ -26,13 +26,19 @@ Reindex after external source edits. The response and plan are advisory. To appl
 
 Use `BrainBenchmark.run_native_benchmark(core.backend, prompts)` after load for first-token latency, native throughput and server process resources. Run each thread/context configuration with a freshly loaded model. The benchmark helper requires a live native child process. It does not score coding success.
 
-## Pending acquisition and verification
+## Verified artifacts
 
 | Artifact | Published download | Publisher SHA-256 |
 | --- | ---: | --- |
 | [Qwen2.5-Coder-0.5B-Instruct Q4_K_M, Apache-2.0](https://huggingface.co/Qwen/Qwen2.5-Coder-0.5B-Instruct-GGUF/blob/bf1da6c/qwen2.5-coder-0.5b-instruct-q4_k_m.gguf) | 491 MB | `1d9614638d18024d0fbb36575a15f1302a3adf044df10345688ec4f6e1c4ff32` |
 | [llama.cpp b12359 Windows x64 CPU](https://github.com/ggml-org/llama.cpp/releases/expanded_assets/b12359) | 23.9 MB | `837c1655e87df3b66989f4be33a792a1399c785bf259038dc75c900096683e69` |
 
-Budget about 515 MB of downloads and 650 MB of peak working disk space including the runtime ZIP and extracted binaries. Disk space is an estimate. The source archives were inspected in place. The llama.cpp snapshot vendors GGML, and the Qwen source ZIP contains no discovered GGUF, safetensors or BIN weights. The prebuilt runtime avoids installing a build toolchain.
+The two downloads totaled 516,497,573 bytes. The model and runtime files are under the ignored local `brain/models/` tree. The runtime directory was extracted from the verified CPU ZIP. The source archives were inspected in place. The llama.cpp snapshot vendors GGML, and the Qwen source ZIP contains no discovered GGUF, safetensors or BIN weights.
 
-Phase 1 reproduced the Brain and compatibility baseline. Phases 2 and 4 passed protocol and disposable project tests with fixtures. Model acquisition, real model compatibility, actual RAM and throughput measurements, and a native coding run with networking disabled are pending.
+Run the full thread and context matrix with the live model.
+
+```powershell
+python -m brain.inference.native_benchmark $env:SHALINI_GGUF_MODEL $env:SHALINI_LLAMA_SERVER --sha256 $env:SHALINI_GGUF_SHA256
+```
+
+See the [native evaluation](SHALINI_NATIVE_EVALUATION.md) for real inference, measurements, and the limits of the coding and offline checks.
