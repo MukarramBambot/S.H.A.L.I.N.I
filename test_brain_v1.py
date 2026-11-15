@@ -1,0 +1,182 @@
+"""SHALINI Brain V1 — Comprehensive Automated Test Suite.
+Verifies Transformer architecture, TOON encoding, SQLite persistence,
+Inference adapter, Cognitive controller, Research query generation,
+Repository AST mapping, and Patch application.
+"""
+
+import unittest
+import os
+import shutil
+import tempfile
+import json
+import time
+
+# Brain modules
+from brain.knowledge.toon_codec import TOONCodec
+from brain.knowledge.sqlite_store import BrainSQLiteStore
+from brain.knowledge.project_memory import ProjectMemory
+from brain.inference.cpu_runtime import CPURuntimeAdapter
+from brain.inference.interface import ModelConfig
+from brain.inference.benchmark import BrainBenchmark
+from brain.cognition.intent import IntentClassifier
+from brain.cognition.planner import CognitivePlanner
+from brain.research.search import InternetResearchEngine
+from brain.coding.repository_map import RepositoryMapper
+from brain.coding.patch_engine import PatchEngine, SafeToolRunner
+from brain.resources.profiles import get_profile
+from brain.resources.monitor import ResourceMonitor
+from brain.core import ShaliniBrainCore
+
+# Optional TensorFlow research test
+try:
+    import tensorflow as tf
+    from brain.transformer.config import TINY_TEST_CONFIG
+    from brain.transformer.architecture import ShaliniTransformerModel
+    from brain.transformer.train import run_tiny_training_experiment
+    TF_AVAILABLE = True
+except Exception:
+    TF_AVAILABLE = False
+
+
+class TestBrainV1(unittest.TestCase):
+
+    def setUp(self):
+        self.temp_dir = tempfile.mkdtemp()
+        self.db_path = os.path.join(self.temp_dir, "test_brain.db")
+        self.store = BrainSQLiteStore(self.db_path)
+
+    def tearDown(self):
+        shutil.rmtree(self.temp_dir, ignore_errors=True)
+
+    # --- 1. TOON Codec Tests ---
+    def test_toon_primitive_roundtrip(self):
+        data = {"count": 42, "ratio": 3.14, "active": True, "note": "hello world", "none_val": None}
+        encoded = TOONCodec.encode(data)
+        decoded = TOONCodec.decode(encoded)
+        self.assertEqual(decoded["count"], 42)
+        self.assertAlmostEqual(decoded["ratio"], 3.14)
+        self.assertTrue(decoded["active"])
+        self.assertEqual(decoded["note"], "hello world")
+        self.assertIsNone(decoded["none_val"])
+
+    def test_toon_tabular_format(self):
+        table = [
+            {"id": "A1", "score": 90, "pass": True},
+            {"id": "B2", "score": 85, "pass": True},
+        ]
+        encoded = TOONCodec.encode(table)
+        self.assertIn("[id|score|pass]", encoded)
+        self.assertIn("|A1|90|t|", encoded)
+        decoded = TOONCodec.decode(encoded)
+        self.assertEqual(len(decoded), 2)
+        self.assertEqual(decoded[0]["id"], "A1")
+        self.assertEqual(decoded[0]["score"], 90)
+        self.assertTrue(decoded[0]["pass"])
+
+    # --- 2. Database & Project Memory Tests ---
+    def test_sqlite_fts_and_projects(self):
+        self.store.save_project("p1", "Test Project", description="Testing Brain DB")
+        proj = self.store.get_project("p1")
+        self.assertEqual(proj["name"], "Test Project")
+
+        self.store.index_document("doc1", "p1", "ADR", "Use SQLite", "SQLite with WAL mode is great for local storage.")
+        results = self.store.search_fts("SQLite", project_id="p1")
+        self.assertGreaterEqual(len(results), 1)
+        self.assertEqual(results[0]["entity_id"], "doc1")
+
+    def test_task_checkpoint_recovery(self):
+        self.store.save_project("p2", "Checkpoint Project")
+        self.store.save_task("t1", "p2", "Code Task", "IN_PROGRESS")
+        self.store.save_checkpoint("cp1", "t1", 1, "step_ast", {"status": "analyzed_repo"})
+        self.store.save_checkpoint("cp2", "t1", 2, "step_patch", {"status": "patched_file"})
+
+        latest = self.store.get_latest_checkpoint("t1")
+        self.assertIsNotNone(latest)
+        self.assertEqual(latest["step_index"], 2)
+        self.assertEqual(latest["state_snapshot"]["status"], "patched_file")
+
+    # --- 3. Inference Adapter & Benchmarks ---
+    def test_cpu_inference_adapter(self):
+        adapter = CPURuntimeAdapter()
+        cfg = ModelConfig(model_name="SHALINI-CPU-TEST", max_tokens=64)
+        self.assertTrue(adapter.load(cfg))
+        
+        res = adapter.generate([{"role": "user", "content": "Who are you?"}])
+        self.assertIn("SHALINI", res.text)
+        self.assertGreater(res.tokens_per_second, 0.0)
+        self.assertTrue(adapter.unload())
+
+    # --- 4. Intent Classification & Planning ---
+    def test_intent_and_planner(self):
+        intent = IntentClassifier.classify("Can you write a python function to parse json?")
+        self.assertEqual(intent["primary_intent"], "coding")
+        self.assertTrue(intent["needs_code_tools"])
+
+        plan = CognitivePlanner.create_plan("write code", intent)
+        self.assertEqual(len(plan.steps), 3)
+        self.assertEqual(plan.steps[0].action, "inspect_repo")
+
+    # --- 5. Research Engine ---
+    def test_research_query_generation(self):
+        engine = InternetResearchEngine()
+        queries = engine.generate_search_queries("openWakeWord model training")
+        self.assertGreaterEqual(len(queries), 2)
+        self.assertIn("openWakeWord model training", queries[0])
+
+    # --- 6. Coding Tools (AST Mapper & Patch Engine) ---
+    def test_ast_mapper(self):
+        sample_py = os.path.join(self.temp_dir, "sample.py")
+        with open(sample_py, "w", encoding="utf-8") as f:
+            f.write("import os\nclass Foo:\n    def bar(self):\n        pass\n")
+        
+        info = RepositoryMapper.analyze_python_file(sample_py)
+        self.assertEqual(len(info["classes"]), 1)
+        self.assertEqual(info["classes"][0]["name"], "Foo")
+        self.assertIn("bar", info["classes"][0]["methods"])
+
+    def test_patch_engine_and_rollback(self):
+        test_file = os.path.join(self.temp_dir, "target.txt")
+        with open(test_file, "w", encoding="utf-8") as f:
+            f.write("Alpha\nBravo\nCharlie\n")
+
+        res = PatchEngine.apply_replacement(test_file, "Bravo", "Beta")
+        self.assertEqual(res["status"], "SUCCESS")
+        with open(test_file, "r", encoding="utf-8") as f:
+            self.assertIn("Beta", f.read())
+
+        self.assertTrue(PatchEngine.rollback(test_file))
+        with open(test_file, "r", encoding="utf-8") as f:
+            self.assertIn("Bravo", f.read())
+
+    # --- 7. Resource Governor ---
+    def test_resource_monitor(self):
+        mon = ResourceMonitor()
+        snap = mon.snapshot()
+        self.assertTrue(snap.get("available"))
+        self.assertGreater(snap.get("process_ram_mb", 0), 0)
+
+    # --- 8. Core Controller ---
+    def test_brain_core_ask(self):
+        core = ShaliniBrainCore(project_id="test_core_proj", profile_name="ECO")
+        ans = core.ask("What is your identity?")
+        self.assertIn("response", ans)
+        self.assertIn("SHALINI", ans["response"])
+        self.assertIn("resources", ans)
+
+    # --- 9. Experimental TensorFlow Transformer ---
+    def test_tensorflow_transformer_architecture(self):
+        if not TF_AVAILABLE:
+            self.skipTest("TensorFlow not installed or unavailable")
+        
+        model = ShaliniTransformerModel(TINY_TEST_CONFIG)
+        dummy_input = tf.constant([[10, 20, 30]], dtype=tf.int32)
+        logits = model(dummy_input)
+        self.assertEqual(logits.shape, (1, 3, TINY_TEST_CONFIG.vocab_size))
+
+        exp_result = run_tiny_training_experiment(epochs=2)
+        self.assertEqual(exp_result["status"], "PASS")
+        self.assertLessEqual(exp_result["final_loss"], exp_result["initial_loss"] + 0.1)
+
+
+if __name__ == "__main__":
+    unittest.main()
