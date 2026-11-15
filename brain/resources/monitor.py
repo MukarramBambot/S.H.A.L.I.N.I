@@ -11,8 +11,8 @@ except ImportError:
 
 
 class ResourceMonitor:
-    def __init__(self):
-        self._process = psutil.Process(os.getpid()) if psutil else None
+    def __init__(self, pid=None):
+        self._process = psutil.Process(pid if pid is not None else os.getpid()) if psutil else None
         self._start_time = time.time()
         self._peak_ram_mb = 0.0
 
@@ -30,8 +30,8 @@ class ResourceMonitor:
         try:
             mem_info = self._process.memory_info()
             ram_mb = mem_info.rss / (1024 * 1024)
-            if ram_mb > self._peak_ram_mb:
-                self._peak_ram_mb = ram_mb
+            peak_mb = getattr(mem_info, "peak_wset", mem_info.rss) / (1024 * 1024)
+            self._peak_ram_mb = max(self._peak_ram_mb, peak_mb)
             
             cpu = self._process.cpu_percent(interval=None)
             sys_mem = psutil.virtual_memory()

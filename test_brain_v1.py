@@ -178,7 +178,7 @@ class TestBrainV1(unittest.TestCase):
 
     # --- 8. Core Controller ---
     def test_brain_core_ask(self):
-        core = ShaliniBrainCore(project_id="test_core_proj", profile_name="ECO")
+        core = ShaliniBrainCore(project_id="test_core_proj", profile_name="ECO", store=self.store)
         ans = core.ask("What is your identity?")
         self.assertIn("response", ans)
         self.assertIn("SHALINI", ans["response"])

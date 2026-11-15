@@ -3,6 +3,7 @@
 from typing import Dict, Any, Optional
 import os
 import subprocess
+import tempfile
 import time
 
 
@@ -10,25 +11,33 @@ class PatchEngine:
     """Safely applies targeted string replacements and validates file modifications."""
 
     @classmethod
-    def apply_replacement(cls, filepath: str, target: str, replacement: str) -> Dict[str, Any]:
+    def apply_replacement(
+        cls, filepath: str, target: str, replacement: str, *, require_unique: bool = False,
+    ) -> Dict[str, Any]:
         if not os.path.exists(filepath):
             return {"status": "ERROR", "error": f"File does not exist: {filepath}"}
 
+        bak_path = filepath + ".patch_bak"
+        backup_created = False
         try:
-            with open(filepath, "r", encoding="utf-8") as f:
+            with open(filepath, "r", encoding="utf-8", newline="") as f:
                 content = f.read()
+            if "\r\n" in content and "\n" not in content.replace("\r\n", ""):
+                target = target.replace("\r\n", "\n").replace("\n", "\r\n")
+                replacement = replacement.replace("\r\n", "\n").replace("\n", "\r\n")
+            if require_unique and (not target or content.count(target) != 1):
+                return {"status": "ERROR", "error": "Expected exactly one matching source block."}
 
             if target not in content:
                 return {"status": "ERROR", "error": "Target block not found in file."}
 
             # Create immediate rollback backup
-            bak_path = filepath + ".patch_bak"
-            with open(bak_path, "w", encoding="utf-8") as bak:
+            with open(bak_path, "x" if require_unique else "w", encoding="utf-8", newline="") as bak:
+                backup_created = require_unique
                 bak.write(content)
 
             new_content = content.replace(target, replacement, 1)
-            with open(filepath, "w", encoding="utf-8") as f:
-                f.write(new_content)
+            cls._replace_file(filepath, new_content)
 
             return {
                 "status": "SUCCESS",
@@ -38,16 +47,32 @@ class PatchEngine:
                 "lines_after": len(new_content.splitlines()),
             }
         except Exception as e:
+            if backup_created:
+                os.remove(bak_path)
             return {"status": "ERROR", "error": str(e)}
+
+    @staticmethod
+    def _replace_file(filepath: str, content: str):
+        directory = os.path.dirname(os.path.abspath(filepath))
+        temp = tempfile.NamedTemporaryFile(
+            dir=directory, mode="w", encoding="utf-8", newline="", delete=False,
+        )
+        try:
+            with temp:
+                temp.write(content)
+            os.chmod(temp.name, os.stat(filepath).st_mode)
+            os.replace(temp.name, filepath)
+        finally:
+            if os.path.exists(temp.name):
+                os.unlink(temp.name)
 
     @classmethod
     def rollback(cls, filepath: str) -> bool:
         bak_path = filepath + ".patch_bak"
         if os.path.exists(bak_path):
-            with open(bak_path, "r", encoding="utf-8") as bak:
+            with open(bak_path, "r", encoding="utf-8", newline="") as bak:
                 orig = bak.read()
-            with open(filepath, "w", encoding="utf-8") as f:
-                f.write(orig)
+            cls._replace_file(filepath, orig)
             os.remove(bak_path)
             return True
         return False

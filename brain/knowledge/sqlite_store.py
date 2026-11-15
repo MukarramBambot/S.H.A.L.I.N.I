@@ -2,7 +2,8 @@
 WAL mode, schema migrations, and project-scoped isolation.
 """
 
-from typing import List, Dict, Any, Optional
+from contextlib import closing, contextmanager
+from typing import List, Dict, Any, Iterator, Optional
 import sqlite3
 import os
 import json
@@ -21,15 +22,16 @@ class BrainSQLiteStore:
 
     def __init__(self, db_path: str = DEFAULT_DB_PATH):
         self.db_path = db_path
-        os.makedirs(os.path.dirname(self.db_path), exist_ok=True)
+        os.makedirs(os.path.dirname(os.path.abspath(self.db_path)), exist_ok=True)
         self._init_db()
 
-    def _get_connection(self) -> sqlite3.Connection:
-        conn = sqlite3.connect(self.db_path, timeout=10.0)
-        conn.row_factory = sqlite3.Row
-        conn.execute("PRAGMA journal_mode = WAL;")
-        conn.execute("PRAGMA foreign_keys = ON;")
-        return conn
+    @contextmanager
+    def _get_connection(self) -> Iterator[sqlite3.Connection]:
+        with closing(sqlite3.connect(self.db_path, timeout=10.0)) as conn, conn:
+            conn.row_factory = sqlite3.Row
+            conn.execute("PRAGMA journal_mode = WAL;")
+            conn.execute("PRAGMA foreign_keys = ON;")
+            yield conn
 
     def _init_db(self):
         with self._get_connection() as conn:
@@ -112,6 +114,7 @@ class BrainSQLiteStore:
                         tokenize = 'porter unicode61'
                     );
                 """)
+                self.fts_table = "brain_fts"
             except sqlite3.OperationalError:
                 # Fallback if FTS5 is not compiled in SQLite
                 conn.execute("""
@@ -123,6 +126,7 @@ class BrainSQLiteStore:
                         content TEXT
                     );
                 """)
+                self.fts_table = "brain_fts_fallback"
 
             conn.commit()
 
@@ -197,49 +201,44 @@ class BrainSQLiteStore:
 
     def index_document(self, entity_id: str, project_id: str, entity_type: str, title: str, content: str):
         with self._get_connection() as conn:
-            try:
-                # Remove prior entry if exists
-                conn.execute("DELETE FROM brain_fts WHERE entity_id = ?", (entity_id,))
-                conn.execute("""
-                    INSERT INTO brain_fts (entity_id, project_id, entity_type, title, content)
-                    VALUES (?, ?, ?, ?, ?)
-                """, (entity_id, project_id, entity_type, title, content))
-            except sqlite3.OperationalError:
-                conn.execute("DELETE FROM brain_fts_fallback WHERE entity_id = ?", (entity_id,))
-                conn.execute("""
-                    INSERT INTO brain_fts_fallback (entity_id, project_id, entity_type, title, content)
-                    VALUES (?, ?, ?, ?, ?)
-                """, (entity_id, project_id, entity_type, title, content))
-            conn.commit()
+            conn.execute(
+                f"DELETE FROM {self.fts_table} WHERE entity_id = ? AND project_id = ? AND entity_type = ?",
+                (entity_id, project_id, entity_type),
+            )
+            conn.execute(f"""
+                INSERT INTO {self.fts_table} (entity_id, project_id, entity_type, title, content)
+                VALUES (?, ?, ?, ?, ?)
+            """, (entity_id, project_id, entity_type, title, content))
 
-    def search_fts(self, query: str, project_id: Optional[str] = None, limit: int = 5) -> List[Dict[str, Any]]:
+    def search_fts(
+        self, query: str, project_id: Optional[str] = None, limit: int = 5,
+        *, entity_type: Optional[str] = None,
+    ) -> List[Dict[str, Any]]:
         # Clean query for FTS5 syntax (remove punctuation and wrap terms in quotes)
         safe_terms = [re.sub(r"[^\w]", "", word) for word in query.split()]
         safe_terms = [t for t in safe_terms if t]
         if not safe_terms:
             return []
-        fts_query = " OR ".join(f'"{t}"' for t in safe_terms)
-
+        conditions = []
+        params = []
+        if self.fts_table == "brain_fts":
+            conditions.append("brain_fts MATCH ?")
+            params.append(" OR ".join(f'"{term}"' for term in safe_terms))
+            rank = "rank"
+        else:
+            conditions.append("(" + " OR ".join("instr(lower(title || ' ' || content), ?) > 0" for _ in safe_terms) + ")")
+            params.extend(term.lower() for term in safe_terms)
+            rank = "NULL AS rank"
+        if project_id is not None:
+            conditions.append("project_id = ?")
+            params.append(project_id)
+        if entity_type is not None:
+            conditions.append("entity_type = ?")
+            params.append(entity_type)
         with self._get_connection() as conn:
-            results = []
-            try:
-                if project_id:
-                    cursor = conn.execute("""
-                        SELECT entity_id, project_id, entity_type, title, content, rank
-                        FROM brain_fts
-                        WHERE brain_fts MATCH ? AND project_id = ?
-                        ORDER BY rank LIMIT ?
-                    """, (fts_query, project_id, limit))
-                else:
-                    cursor = conn.execute("""
-                        SELECT entity_id, project_id, entity_type, title, content, rank
-                        FROM brain_fts
-                        WHERE brain_fts MATCH ?
-                        ORDER BY rank LIMIT ?
-                    """, (fts_query, limit))
-                for row in cursor.fetchall():
-                    results.append(dict(row))
-            except sqlite3.OperationalError:
-                # Fallback to plain query or empty if not present
-                pass
-            return results
+            rows = conn.execute(f"""
+                SELECT entity_id, project_id, entity_type, title, content, {rank}
+                FROM {self.fts_table} WHERE {" AND ".join(conditions)}
+                ORDER BY rank LIMIT ?
+            """, (*params, limit))
+            return [dict(row) for row in rows]

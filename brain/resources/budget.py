@@ -16,11 +16,12 @@ class ResourceBudget:
         self.profile = profile or get_profile()
         self.monitor = ResourceMonitor()
 
-    def check_memory(self):
+    def check_memory(self, additional_ram_mb: float = 0.0):
         stats = self.monitor.snapshot()
-        if stats.get("available") and stats.get("process_ram_mb", 0) > self.profile.max_ram_mb:
+        ram_mb = stats.get("process_ram_mb", 0) + additional_ram_mb
+        if stats.get("available") and ram_mb > self.profile.max_ram_mb:
             raise BudgetExceededError(
-                f"RAM budget exceeded: {stats['process_ram_mb']}MB > limit {self.profile.max_ram_mb}MB"
+                f"RAM budget exceeded: {ram_mb:.1f} MB > limit {self.profile.max_ram_mb} MB"
             )
 
     def allocate_tokens(self, requested_tokens: int) -> int:

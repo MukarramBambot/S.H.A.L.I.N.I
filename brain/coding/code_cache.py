@@ -97,10 +97,13 @@ class CodeCacheIndex:
         total_chunks = 0
 
         for root, dirs, files in os.walk(norm_dir):
-            # Ignore hidden and generated directories
-            dirs[:] = [d for d in dirs if not d.startswith(".") and d not in ("__pycache__", "venv", ".venv", "_backup")]
+            # Keep backups and linked directories out of the selected repository index.
+            dirs[:] = [d for d in dirs if not d.startswith((".", "_backup"))
+                       and d not in ("__pycache__", "venv")
+                       and not os.path.islink(os.path.join(root, d))
+                       and not getattr(os.path, "isjunction", os.path.islink)(os.path.join(root, d))]
             for f in files:
-                if f.endswith(".py"):
+                if f.endswith(".py") and not os.path.islink(os.path.join(root, f)):
                     full_p = os.path.join(root, f)
                     indexed_chunks = self.index_file(project_id, full_p)
                     scanned += 1
@@ -121,6 +124,7 @@ class CodeCacheIndex:
         }
 
     def _parse_file(self, project_id: str, file_path: str, mtime: float) -> List[CodeChunk]:
+        file_key = hashlib.sha256(f"{project_id}\0{file_path}".encode()).hexdigest()[:24]
         chunks = []
         try:
             with open(file_path, "r", encoding="utf-8", errors="ignore") as f:
@@ -136,7 +140,7 @@ class CodeCacheIndex:
                 c_end = getattr(node, "end_lineno", c_start + len(node.body))
                 c_code = "\n".join(lines[c_start - 1:c_end])
                 c_hash = hashlib.sha256(c_code.encode()).hexdigest()[:12]
-                chunk_id = f"{hashlib.md5(file_path.encode()).hexdigest()[:8]}_{node.name}_{c_start}"
+                chunk_id = f"{file_key}_{node.name}_{c_start}"
                 
                 doc = ast.get_docstring(node)
                 chunks.append(CodeChunk(
@@ -181,7 +185,7 @@ class CodeCacheIndex:
                 f_end = getattr(node, "end_lineno", f_start + len(node.body))
                 f_code = "\n".join(lines[f_start - 1:f_end])
                 f_hash = hashlib.sha256(f_code.encode()).hexdigest()[:12]
-                chunk_id = f"{hashlib.md5(file_path.encode()).hexdigest()[:8]}_{node.name}_{f_start}"
+                chunk_id = f"{file_key}_{node.name}_{f_start}"
                 doc = ast.get_docstring(node)
                 chunks.append(CodeChunk(
                     chunk_id=chunk_id,
@@ -202,7 +206,13 @@ class CodeCacheIndex:
     def _save_chunks(self, project_id: str, file_path: str, chunks: List[CodeChunk]):
         now = time.time()
         with self.store._get_connection() as conn:
-            # Delete old chunks for this file
+            fts_table = self.store.fts_table
+            conn.execute(f"""
+                DELETE FROM {fts_table}
+                WHERE project_id = ? AND entity_type = 'CODE_CHUNK' AND entity_id IN (
+                    SELECT chunk_id FROM code_chunks WHERE project_id = ? AND file_path = ?
+                )
+            """, (project_id, project_id, file_path))
             conn.execute("DELETE FROM code_chunks WHERE project_id = ? AND file_path = ?", (project_id, file_path))
             for c in chunks:
                 conn.execute("""
@@ -214,20 +224,14 @@ class CodeCacheIndex:
                     c.chunk_id, c.project_id, c.file_path, c.symbol_name, c.symbol_type,
                     c.start_line, c.end_line, c.content, c.docstring, c.file_mtime, c.content_hash, now
                 ))
-            conn.commit()
-
-        # Index into FTS outside of the previous connection
-        for c in chunks:
-            try:
-                self.store.index_document(
-                    entity_id=c.chunk_id,
-                    project_id=c.project_id,
-                    entity_type="CODE_CHUNK",
-                    title=f"{c.symbol_type} {c.symbol_name}",
-                    content=f"{c.symbol_name} ({c.symbol_type})\nFile: {c.file_path}:{c.start_line}-{c.end_line}\n{c.docstring or ''}\n{c.content[:200]}"
-                )
-            except Exception:
-                pass
+                conn.execute(f"""
+                    INSERT INTO {fts_table} (entity_id, project_id, entity_type, title, content)
+                    VALUES (?, ?, 'CODE_CHUNK', ?, ?)
+                """, (
+                    c.chunk_id, c.project_id, f"{c.symbol_type} {c.symbol_name}",
+                    f"{c.symbol_name} ({c.symbol_type})\nFile: {c.file_path}:{c.start_line}-{c.end_line}\n"
+                    f"{c.docstring or ''}\n{c.content[:200]}",
+                ))
 
     def search_symbols(self, project_id: str, query: str, limit: int = 5) -> List[CodeChunk]:
         """Search code chunks by symbol name or keyword."""
@@ -243,11 +247,14 @@ class CodeCacheIndex:
                 return [CodeChunk(**{k: r[k] for k in r.keys() if k != "updated_at"}) for r in rows]
 
             # 2. Fallback to FTS5 search
-            fts_hits = self.store.search_fts(query=query, project_id=project_id, limit=limit)
+            fts_hits = self.store.search_fts(query=query, project_id=project_id, limit=limit, entity_type="CODE_CHUNK")
             results = []
             for hit in fts_hits:
                 if hit.get("entity_type") == "CODE_CHUNK":
-                    row = conn.execute("SELECT * FROM code_chunks WHERE chunk_id = ?", (hit["entity_id"],)).fetchone()
+                    row = conn.execute(
+                        "SELECT * FROM code_chunks WHERE chunk_id = ? AND project_id = ?",
+                        (hit["entity_id"], project_id),
+                    ).fetchone()
                     if row:
                         results.append(CodeChunk(**{k: row[k] for k in row.keys() if k != "updated_at"}))
             return results
