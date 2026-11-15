@@ -3,6 +3,7 @@ from .interface import InferenceBackend, ModelConfig, GenerationResult, Executio
 from .cpu_runtime import CPURuntimeAdapter
 from .benchmark import BrainBenchmark
 from .model_manager import GGUFModelManager, GGUFMetadata
+from .llama_backend import LlamaBackend, LlamaBackendError
 
 __all__ = [
     "InferenceBackend",
@@ -13,4 +14,6 @@ __all__ = [
     "BrainBenchmark",
     "GGUFModelManager",
     "GGUFMetadata",
+    "LlamaBackend",
+    "LlamaBackendError",
 ]

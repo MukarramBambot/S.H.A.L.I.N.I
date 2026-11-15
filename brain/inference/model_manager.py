@@ -69,7 +69,7 @@ class GGUFModelManager:
         file_size = os.path.getsize(file_path)
         size_mb = round(file_size / (1024 * 1024), 2)
 
-        if file_size < 16:
+        if file_size < 24:
             return GGUFMetadata(
                 path=file_path,
                 filename=os.path.basename(file_path),
@@ -128,6 +128,19 @@ class GGUFModelManager:
                 is_valid_gguf=False,
                 error=str(e),
             )
+
+    @classmethod
+    def validate_for_inference(cls, path, expected_sha256=None):
+        """Check header, supported container version, and an optional publisher digest."""
+        manager = cls(os.path.dirname(path))
+        metadata = manager.inspect_model(path)
+        if not metadata.is_valid_gguf:
+            raise ValueError(f"Invalid GGUF {path}: {metadata.error}")
+        if metadata.version not in (GGUF_VERSION_V2, GGUF_VERSION_V3) or not metadata.tensor_count:
+            raise ValueError("Use a GGUF v2 or v3 model containing pretrained tensors.")
+        if expected_sha256 and cls.compute_sha256(path) != expected_sha256.lower():
+            raise ValueError(f"SHA-256 mismatch for {path}. Replace it with the verified publisher file.")
+        return metadata
 
     @classmethod
     def compute_sha256(cls, file_path: str, chunk_size: int = 65536) -> str:

@@ -32,6 +32,8 @@ class GenerationResult:
     execution_mode: ExecutionMode = "SIMULATED_FALLBACK"
     finish_reason: str = "stop"
     model_name: str = ""
+    first_token_seconds: Optional[float] = None
+    prompt_tokens_per_second: Optional[float] = None
 
 
 class InferenceBackend(ABC):
