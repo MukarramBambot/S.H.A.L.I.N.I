@@ -23,6 +23,7 @@ from brain.cognition.planner import CognitivePlanner
 from brain.research.search import InternetResearchEngine
 from brain.coding.repository_map import RepositoryMapper
 from brain.coding.patch_engine import PatchEngine, SafeToolRunner
+from brain.coding.code_cache import CodeCacheIndex
 from brain.resources.profiles import get_profile
 from brain.resources.monitor import ResourceMonitor
 from brain.core import ShaliniBrainCore
@@ -147,6 +148,26 @@ class TestBrainV1(unittest.TestCase):
         self.assertTrue(PatchEngine.rollback(test_file))
         with open(test_file, "r", encoding="utf-8") as f:
             self.assertIn("Bravo", f.read())
+
+    def test_code_cache_indexing_and_locators(self):
+        sample_code_file = os.path.join(self.temp_dir, "cache_sample.py")
+        with open(sample_code_file, "w", encoding="utf-8") as f:
+            f.write("class Service:\n    def compute(self, x):\n        return x * 10\n")
+
+        cache = CodeCacheIndex(self.store)
+        chunks = cache.index_file("test_proj", sample_code_file)
+        self.assertEqual(len(chunks), 2)  # 1 class + 1 method
+
+        # Freshness test
+        skipped = cache.index_file("test_proj", sample_code_file)
+        self.assertEqual(len(skipped), 0)
+
+        # Search & TOON locator test
+        hits = cache.search_symbols("test_proj", "compute")
+        self.assertEqual(len(hits), 1)
+        locators = cache.format_toon_locators(hits)
+        self.assertIn("cache_sample.py:", locators)
+        self.assertIn("method Service.compute", locators)
 
     # --- 7. Resource Governor ---
     def test_resource_monitor(self):
