@@ -184,6 +184,39 @@ class TestBrainV1(unittest.TestCase):
         self.assertIn("SHALINI", ans["response"])
         self.assertIn("resources", ans)
 
+    def test_direct_tasks_skip_generation(self):
+        from unittest.mock import patch
+
+        core = ShaliniBrainCore(project_id="direct", store=self.store)
+        self.store.save_project("direct", "Direct", root_path=self.temp_dir)
+        self.store.index_document("fact", "direct", "NOTE", "Inventory", "Three items.")
+        path = os.path.join(self.temp_dir, "note.txt")
+        with open(path, "w", encoding="utf-8") as note:
+            note.write("Inventory")
+        with patch.object(core.backend, "generate", side_effect=AssertionError("Unexpected generation")):
+            self.assertEqual(core.ask("calculate 2.5 * 4")["response"], "10")
+            self.assertEqual(core.ask("1 / 0")["execution_mode"], "DETERMINISTIC")
+            self.assertEqual(core.ask("send an email")["route"], "unsupported")
+            self.assertEqual(core.lookup_project_knowledge("inventory")[0]["content"], "Three items.")
+            self.assertEqual(core.read_project_file("note.txt"), "Inventory")
+            with self.assertRaises(ValueError):
+                core.read_project_file(path)
+
+    def test_decision_ids_and_prompt_memory_are_project_scoped(self):
+        for project_id in ("first", "second"):
+            self.store.save_project(project_id, project_id)
+        first = ProjectMemory("first", self.store)
+        second = ProjectMemory("second", self.store)
+        first.record_decision("shared", "Pricing", "First pricing decision.")
+        second.record_decision("shared", "Pricing", "Second pricing decision.")
+        second.record_decision("shared", "Pricing", "Second pricing decision updated.")
+        self.store.index_document("chunk", "second", "CODE_CHUNK", "Pricing code", "Source excerpt.")
+        self.assertEqual(len(second.context_data("pricing")["relevant_knowledge"]), 1)
+        self.assertIn("updated", second.build_toon_context("pricing"))
+        self.assertNotIn("Source excerpt", second.build_toon_context("pricing"))
+        self.assertIn("First pricing decision.", first.build_toon_context("pricing"))
+        self.assertNotIn("Second pricing", first.build_toon_context("pricing"))
+
     # --- 9. Experimental TensorFlow Transformer ---
     def test_tensorflow_transformer_architecture(self):
         if not TF_AVAILABLE:

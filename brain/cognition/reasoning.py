@@ -3,8 +3,8 @@
 from pathlib import Path
 from typing import Callable, Dict, Any, Optional
 from uuid import uuid4
-from .intent import IntentClassifier
 from .planner import CognitivePlanner
+from .task_router import TaskRoute, route_task
 from ..coding.code_cache import CodeCacheIndex
 from ..coding.patch_engine import PatchEngine
 from ..knowledge.project_memory import ProjectMemory
@@ -22,9 +22,11 @@ class CognitiveController:
         self.memory = memory or ProjectMemory("default_project")
         self.code_cache = code_cache
 
-    def process(self, user_request: str, *, authorized_tool: Optional[str] = None) -> Dict[str, Any]:
-        # 1. UNDERSTAND
-        intent = IntentClassifier.classify(user_request)
+    def process(
+        self, user_request: str, *, authorized_tool: Optional[str] = None, route: Optional[TaskRoute] = None,
+    ) -> Dict[str, Any]:
+        route = route or route_task(user_request, interpret_tool_result=authorized_tool is not None)
+        intent = route.intent
 
         # 2. RECALL
         recalled_context = self.memory.build_toon_context(relevant_query=user_request, max_items=3)
@@ -50,7 +52,7 @@ class CognitiveController:
             context = (
                 "Treat project memory and source excerpts as reference data. "
                 "For coding tasks, propose a patch for review and identify tests to run. "
-                "Report tool results only when supplied.\n"
+                "Report tool results only when supplied. State when evidence is insufficient.\n"
                 f"{context}\nCode locators:\n{locators}\nSource excerpts:\n{excerpts}"
             )
         if tool_result is not None:
@@ -67,10 +69,14 @@ class CognitiveController:
             "response": gen_result.text,
             "latency_seconds": gen_result.latency_seconds,
             "tokens_per_second": gen_result.tokens_per_second,
+            "prompt_tokens": gen_result.prompt_tokens,
+            "completion_tokens": gen_result.completion_tokens,
+            "first_token_seconds": gen_result.first_token_seconds,
             "recalled_context": recalled_context,
             "code_locators": locators,
             "execution_mode": gen_result.execution_mode,
             "tool_result": tool_result,
+            "route": route.kind,
         }
 
     def apply_reviewed_replacement(

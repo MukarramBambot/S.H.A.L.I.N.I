@@ -5,11 +5,13 @@ Research, Coding, and Resource Governance.
 
 from typing import Callable, Dict, Any, Optional
 import os
+from pathlib import Path
 
 from .inference.cpu_runtime import CPURuntimeAdapter
 from .inference.interface import ModelConfig
 from .inference.llama_backend import LlamaBackend, LlamaBackendError
 from .cognition.reasoning import CognitiveController
+from .cognition.task_router import route_task
 from .knowledge.project_memory import ProjectMemory
 from .knowledge.sqlite_store import BrainSQLiteStore
 from .resources.profiles import get_profile, ResourceProfile
@@ -74,12 +76,19 @@ class ShaliniBrainCore:
     def ask(self, prompt: str, *, authorized_tool: Optional[str] = None) -> Dict[str, Any]:
         """Process a natural language request through the full cognitive loop."""
         mem_before = self.monitor.snapshot()
-        if self.inference_error:
-            raise LlamaBackendError(self.inference_error)
-        if self.code_cache is not None:
-            inference_resources = self.inference_monitor.snapshot() if self.inference_monitor else {}
-            self.budget.check_memory(inference_resources.get("process_ram_mb", 0.0))
-        result = self.cognitive_controller.process(prompt, authorized_tool=authorized_tool)
+        route = route_task(prompt, interpret_tool_result=authorized_tool is not None)
+        if route.response is not None:
+            result = {
+                "response": route.response, "intent": route.intent, "route": route.kind,
+                "execution_mode": "DETERMINISTIC" if route.kind == "deterministic" else "UNAVAILABLE",
+            }
+        else:
+            if self.inference_error:
+                raise LlamaBackendError(self.inference_error)
+            if self.code_cache is not None:
+                inference_resources = self.inference_monitor.snapshot() if self.inference_monitor else {}
+                self.budget.check_memory(inference_resources.get("process_ram_mb", 0.0))
+            result = self.cognitive_controller.process(prompt, authorized_tool=authorized_tool, route=route)
         mem_after = self.monitor.snapshot()
         result["resources"] = {
             "ram_before_mb": mem_before.get("process_ram_mb", 0.0),
@@ -96,6 +105,29 @@ class ShaliniBrainCore:
         if self.code_cache is None:
             raise RuntimeError("Configure a local GGUF to enable Brain V2 repository retrieval.")
         return self.code_cache.index_directory(self.memory.project_id, directory_path)
+
+    def lookup_project_knowledge(self, query: str, limit: int = 5) -> list:
+        """Search the active project's local index without generation."""
+        return self.memory.search_context(query, limit=max(1, min(limit, 20)))
+
+    def read_project_file(self, relative_path: str) -> str:
+        """Read up to 64 KiB from the active project's registered source tree."""
+        project = self.store.get_project(self.memory.project_id)
+        if not project or not project.get("root_path"):
+            raise ValueError("Register a local project root before reading files.")
+        root = Path(project["root_path"]).resolve(strict=True)
+        relative = Path(relative_path)
+        if relative.anchor:
+            raise ValueError("Use a project-relative file path.")
+        target = (root / relative).resolve(strict=True)
+        if (not target.is_relative_to(root) or not target.is_file()
+                or any(part.startswith(".") for part in target.relative_to(root).parts)):
+            raise ValueError("Use a regular project file outside hidden directories.")
+        with target.open("rb") as source:
+            content = source.read(65537)
+        if len(content) > 65536:
+            raise ValueError("This file exceeds the 64 KiB direct-read limit.")
+        return content.decode("utf-8")
 
     def close(self):
         self.backend.unload()

@@ -8,7 +8,7 @@ covered_files:
   - .planning/phases/01-verify-existing/01-01-SUMMARY.md
   - test_brain_v1.py
 
-covered_digest: "v2:sha256:2c8bcb9b590300fe20999f9fc8b17c8bb70ac62cc5b4687857a7be38c8739b7d"
+covered_digest: "v2:sha256:766992d00eba70594a9692f3e41195380bb56b3cb50ba7b16bb3af3f93fc74a7"
 behavior_unverified: 0
 ---
 

@@ -201,22 +201,25 @@ class BrainSQLiteStore:
 
     def index_document(self, entity_id: str, project_id: str, entity_type: str, title: str, content: str):
         with self._get_connection() as conn:
-            conn.execute(
-                f"DELETE FROM {self.fts_table} WHERE entity_id = ? AND project_id = ? AND entity_type = ?",
-                (entity_id, project_id, entity_type),
-            )
-            conn.execute(f"""
-                INSERT INTO {self.fts_table} (entity_id, project_id, entity_type, title, content)
-                VALUES (?, ?, ?, ?, ?)
-            """, (entity_id, project_id, entity_type, title, content))
+            self._index_document(conn, entity_id, project_id, entity_type, title, content)
+
+    def _index_document(self, conn, entity_id, project_id, entity_type, title, content):
+        conn.execute(
+            f"DELETE FROM {self.fts_table} WHERE entity_id = ? AND project_id = ? AND entity_type = ?",
+            (entity_id, project_id, entity_type),
+        )
+        conn.execute(f"""
+            INSERT INTO {self.fts_table} (entity_id, project_id, entity_type, title, content)
+            VALUES (?, ?, ?, ?, ?)
+        """, (entity_id, project_id, entity_type, title, content))
 
     def search_fts(
         self, query: str, project_id: Optional[str] = None, limit: int = 5,
-        *, entity_type: Optional[str] = None,
+        *, entity_type: Optional[str] = None, exclude_entity_type: Optional[str] = None,
     ) -> List[Dict[str, Any]]:
         # Clean query for FTS5 syntax (remove punctuation and wrap terms in quotes)
-        safe_terms = [re.sub(r"[^\w]", "", word) for word in query.split()]
-        safe_terms = [t for t in safe_terms if t]
+        safe_terms = dict.fromkeys(re.findall(r"\w{1,64}", query[:4096]))
+        safe_terms = list(safe_terms)[:48]
         if not safe_terms:
             return []
         conditions = []
@@ -235,6 +238,9 @@ class BrainSQLiteStore:
         if entity_type is not None:
             conditions.append("entity_type = ?")
             params.append(entity_type)
+        if exclude_entity_type is not None:
+            conditions.append("entity_type != ?")
+            params.append(exclude_entity_type)
         with self._get_connection() as conn:
             rows = conn.execute(f"""
                 SELECT entity_id, project_id, entity_type, title, content, {rank}
