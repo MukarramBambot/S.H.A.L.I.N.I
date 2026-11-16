@@ -86,7 +86,7 @@ class ShaliniBrainCore:
             self.inference_monitor = ResourceMonitor(pid)
         
         # Initialize cognitive controller
-        self.cognitive_controller = CognitiveController(self.backend, self.memory, self.code_cache)
+        self.cognitive_controller = CognitiveController(self.backend, self.memory, self.code_cache, self.memories)
 
     def ask(
         self, prompt: str, *, authorized_tool: Optional[str] = None, timeout_seconds: float = 120,

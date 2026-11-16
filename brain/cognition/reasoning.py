@@ -1,5 +1,7 @@
 """Bounded project recall, retrieval, planning and response generation."""
 
+import ast
+from hashlib import sha256
 from pathlib import Path
 from typing import Callable, Dict, Any, Optional
 from uuid import uuid4
@@ -8,7 +10,9 @@ from .task_router import TaskRoute, route_task
 from ..coding.code_cache import CodeCacheIndex
 from ..coding.patch_engine import PatchEngine
 from ..knowledge.project_memory import ProjectMemory
+from ..knowledge.memory_manager import MemoryManager, MemoryRecord
 from ..inference.interface import InferenceBackend
+from time import time
 
 
 def authorize_read_only_tool(name):
@@ -25,10 +29,12 @@ class CognitiveController:
     def __init__(
         self, backend: InferenceBackend, memory: Optional[ProjectMemory] = None,
         code_cache: Optional[CodeCacheIndex] = None,
+        memories: Optional[MemoryManager] = None,
     ):
         self.backend = backend
         self.memory = memory or ProjectMemory("default_project")
         self.code_cache = code_cache
+        self.memories = memories
 
     def process(
         self, user_request: str, *, authorized_tool: Optional[str] = None, route: Optional[TaskRoute] = None,
@@ -119,8 +125,28 @@ class CognitiveController:
         if any(part.startswith(".") for part in target.relative_to(root).parts):
             raise ValueError("The patch target must be a project source file outside hidden directories.")
 
+        if not expected or len(expected) > 65536 or len(replacement) > 65536 or target.stat().st_size > 1_000_000:
+            raise ValueError("The reviewed change exceeds the one-file replacement budget.")
+        source = target.read_text(encoding="utf-8")
+        expected = expected.replace("\r\n", "\n")
+        replacement = replacement.replace("\r\n", "\n")
+        if source.count(expected) != 1:
+            return {"status": "ERROR", "error": "Expected exactly one matching source block."}
+        proposed = source.replace(expected, replacement, 1)
+        if proposed == source:
+            return {"status": "ERROR", "error": "The proposed replacement makes no change."}
+        if target.suffix == ".py":
+            try:
+                ast.parse(proposed, filename=target.name)
+            except SyntaxError as exc:
+                return {"status": "INVALID_SYNTAX", "line": exc.lineno}
+        signature = sha256(
+            str(target).encode("utf-8") + b"\0" + source.encode("utf-8") + b"\0" + proposed.encode("utf-8")
+        ).hexdigest()
+        if self.memories is not None and self.memories.get(signature) is not None:
+            return {"status": "DUPLICATE_FAILED_PATCH", "path": str(target)}
         result = PatchEngine.apply_replacement(
-            str(target), expected, replacement, require_unique=True,
+            str(target), expected, replacement, require_unique=True, expected_source=source,
         )
         if result["status"] != "SUCCESS":
             return result
@@ -131,6 +157,12 @@ class CognitiveController:
             if not verified and not PatchEngine.rollback(str(target)):
                 raise RuntimeError(f"Could not restore {target} after verification failed.")
         if not verified:
+            if self.memories is not None:
+                self.memories.put(MemoryRecord(
+                    signature, self.memory.project_id, "episodic", "Reviewed patch verification failed",
+                    "Caller verification returned false and the original file was restored.",
+                    "Reviewed replacement verifier", time(),
+                ))
             return {"status": "VERIFICATION_FAILED", "path": str(target), "rolled_back": True}
         if target.suffix == ".py":
             self.code_cache.index_file(self.memory.project_id, str(target), force=True)

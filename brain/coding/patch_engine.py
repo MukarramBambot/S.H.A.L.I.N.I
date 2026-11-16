@@ -13,6 +13,7 @@ class PatchEngine:
     @classmethod
     def apply_replacement(
         cls, filepath: str, target: str, replacement: str, *, require_unique: bool = False,
+        expected_source: Optional[str] = None,
     ) -> Dict[str, Any]:
         if not os.path.exists(filepath):
             return {"status": "ERROR", "error": f"File does not exist: {filepath}"}
@@ -22,6 +23,8 @@ class PatchEngine:
         try:
             with open(filepath, "r", encoding="utf-8", newline="") as f:
                 content = f.read()
+            if expected_source is not None and content.replace("\r\n", "\n").replace("\r", "\n") != expected_source:
+                return {"status": "STALE_SOURCE", "error": "The source changed after review."}
             if "\r\n" in content and "\n" not in content.replace("\r\n", ""):
                 target = target.replace("\r\n", "\n").replace("\n", "\r\n")
                 replacement = replacement.replace("\r\n", "\n").replace("\n", "\r\n")
