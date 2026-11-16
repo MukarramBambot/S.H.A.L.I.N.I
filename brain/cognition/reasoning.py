@@ -11,6 +11,14 @@ from ..knowledge.project_memory import ProjectMemory
 from ..inference.interface import InferenceBackend
 
 
+def authorize_read_only_tool(name):
+    from tools import dispatch, names, needs_confirm
+
+    if name not in ("get_time", "get_system_info") or name not in names() or needs_confirm(name):
+        raise ValueError("Brain Core only accepts explicitly selected offline, read-only tools.")
+    return lambda: str(dispatch(name, {}))[:500]
+
+
 class CognitiveController:
     """Orchestrates structured cognitive cycles with resource awareness."""
 
@@ -24,28 +32,34 @@ class CognitiveController:
 
     def process(
         self, user_request: str, *, authorized_tool: Optional[str] = None, route: Optional[TaskRoute] = None,
+        task=None,
     ) -> Dict[str, Any]:
         route = route or route_task(user_request, interpret_tool_result=authorized_tool is not None)
         intent = route.intent
+        checkpoint = task.checkpoint if task is not None else lambda stage: None
 
-        # 2. RECALL
+        checkpoint("RECALL")
         recalled_context = self.memory.build_toon_context(relevant_query=user_request, max_items=3)
 
+        checkpoint("RETRIEVE")
         chunks = []
         if self.code_cache is not None and intent["primary_intent"] in ("coding", "debug", "architecture"):
             chunks = self.code_cache.search_symbols(self.memory.project_id, user_request, limit=3)
         locators = self.code_cache.format_toon_locators(chunks) if chunks else ""
         excerpts = "\n\n".join(f"{chunk.symbol_name}:\n{chunk.content[:500]}" for chunk in chunks)
 
+        checkpoint("PLAN")
         plan = CognitivePlanner.create_plan(user_request, intent)
+        checkpoint("AUTHORIZE")
         tool_result = None
+        tool = None
         if authorized_tool is not None:
-            from tools import dispatch, names, needs_confirm
-
-            if (authorized_tool not in ("get_time", "get_system_info")
-                    or authorized_tool not in names() or needs_confirm(authorized_tool)):
-                raise ValueError("Brain Core only accepts explicitly selected offline, read-only tools.")
-            tool_result = str(dispatch(authorized_tool, {}))[:500]
+            if task is not None and task.tool_calls == 0:
+                raise PermissionError("The task's tool budget is zero.")
+            tool = authorize_read_only_tool(authorized_tool)
+        checkpoint("ACT")
+        if tool is not None:
+            tool_result = tool()
 
         context = f"Project Context:\n{recalled_context}\nTask Plan:\n{plan.goal}"
         if self.code_cache is not None:
@@ -61,7 +75,14 @@ class CognitiveController:
             {"role": "system", "content": context},
             {"role": "user", "content": user_request},
         ]
-        gen_result = self.backend.generate(prompt_messages)
+        options = None
+        if task is not None:
+            options = {"max_tokens": task.max_tokens, "timeout_seconds": task.remaining()}
+        gen_result = self.backend.generate(prompt_messages, options=options)
+        checkpoint("OBSERVE")
+        checkpoint("VERIFY")
+        if not isinstance(gen_result.text, str):
+            raise RuntimeError("The inference backend did not return text.")
 
         return {
             "intent": intent,

@@ -153,6 +153,34 @@ class BrainSQLiteStore:
 
     # --- Tasks & Checkpoints ---
 
+    def record_task_stage(self, project_id, task_id, index, stage, status, failure):
+        now = time.time()
+        snapshot = json.dumps({"status": status, "failure": failure})
+        with self._get_connection() as conn:
+            conn.execute("""
+                INSERT INTO projects (project_id, name, created_at, updated_at) VALUES (?, ?, ?, ?)
+                ON CONFLICT(project_id) DO NOTHING
+            """, (project_id, project_id, now, now))
+            conn.execute("""
+                INSERT INTO tasks (task_id, project_id, title, status, created_at, updated_at)
+                VALUES (?, ?, 'Brain task', ?, ?, ?)
+                ON CONFLICT(task_id) DO UPDATE SET status = excluded.status, updated_at = excluded.updated_at
+                WHERE tasks.project_id = excluded.project_id
+            """, (task_id, project_id, status, now, now))
+            conn.execute("""
+                INSERT INTO checkpoints (checkpoint_id, task_id, step_index, step_name, state_snapshot, timestamp)
+                VALUES (?, ?, ?, ?, ?, ?)
+            """, (f"{task_id}:{index}", task_id, index, stage, snapshot, now))
+
+    def task_history(self, project_id, task_id):
+        with self._get_connection() as conn:
+            rows = conn.execute("""
+                SELECT c.step_name, c.state_snapshot, c.timestamp
+                FROM checkpoints c JOIN tasks t USING(task_id)
+                WHERE t.project_id = ? AND t.task_id = ? ORDER BY c.step_index
+            """, (project_id, task_id))
+            return [{**dict(row), "state_snapshot": json.loads(row["state_snapshot"])} for row in rows]
+
     def save_task(self, task_id: str, project_id: str, title: str, status: str, plan_data: Any = None):
         now = time.time()
         plan_str = json.dumps(plan_data) if isinstance(plan_data, (dict, list)) else (plan_data or "")

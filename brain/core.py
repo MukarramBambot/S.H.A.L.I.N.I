@@ -6,12 +6,14 @@ Research, Coding, and Resource Governance.
 from typing import Callable, Dict, Any, Optional
 import os
 from pathlib import Path
+from threading import Lock
 
 from .inference.cpu_runtime import CPURuntimeAdapter
 from .inference.interface import ModelConfig
 from .inference.llama_backend import LlamaBackend, LlamaBackendError
-from .cognition.reasoning import CognitiveController
+from .cognition.reasoning import CognitiveController, authorize_read_only_tool
 from .cognition.task_router import route_task
+from .cognition.task_state import TaskRun, TaskStopped
 from .knowledge.project_memory import ProjectMemory
 from .knowledge.sqlite_store import BrainSQLiteStore
 from .resources.profiles import get_profile, ResourceProfile
@@ -32,21 +34,25 @@ class ShaliniBrainCore:
         self, project_id: str = "shalini_default", profile_name: str = "ECO", *,
         model_path: Optional[str] = None, llama_server: Optional[str] = None,
         model_sha256: Optional[str] = None, store: Optional[BrainSQLiteStore] = None,
+        tool_only: bool = False,
     ):
         self.profile: ResourceProfile = get_profile(profile_name)
         self.monitor = ResourceMonitor()
         self.budget = ResourceBudget(self.profile)
         self.store = store if store is not None else BrainSQLiteStore()
         self.memory = ProjectMemory(project_id, self.store)
+        self.tool_only = tool_only
+        self._task_lock = Lock()
+        self._active_task = None
         self.research_engine = InternetResearchEngine()
         
         # Initialize inference backend
-        model_path = model_path or os.environ.get("SHALINI_GGUF_MODEL")
-        self.backend = (
-            LlamaBackend(llama_server or os.environ.get("SHALINI_LLAMA_SERVER", "llama-server"))
-            if model_path else CPURuntimeAdapter()
-        )
-        self.code_cache = CodeCacheIndex(self.store) if model_path else None
+        model_path = None if tool_only else model_path or os.environ.get("SHALINI_GGUF_MODEL")
+        if model_path:
+            self.backend = LlamaBackend(llama_server or os.environ.get("SHALINI_LLAMA_SERVER", "llama-server"))
+        else:
+            self.backend = CPURuntimeAdapter()
+        self.code_cache = CodeCacheIndex(self.store)
         cfg = ModelConfig(
             model_name=os.path.basename(model_path) if model_path else "SHALINI-Brain-V1",
             model_path=model_path,
@@ -63,7 +69,8 @@ class ShaliniBrainCore:
         self.inference_error = None
         self.inference_monitor = None
         try:
-            self.backend.load(cfg)
+            if not tool_only:
+                self.backend.load(cfg)
         except LlamaBackendError as exc:
             self.inference_error = str(exc)
         pid = self.backend.health().get("pid")
@@ -73,8 +80,71 @@ class ShaliniBrainCore:
         # Initialize cognitive controller
         self.cognitive_controller = CognitiveController(self.backend, self.memory, self.code_cache)
 
-    def ask(self, prompt: str, *, authorized_tool: Optional[str] = None) -> Dict[str, Any]:
-        """Process a natural language request through the full cognitive loop."""
+    def ask(
+        self, prompt: str, *, authorized_tool: Optional[str] = None, timeout_seconds: float = 120,
+        max_tokens: int = 256, tool_calls: int = 1,
+    ) -> Dict[str, Any]:
+        """Run one bounded task and persist metadata-only checkpoints."""
+        task = TaskRun(self.store, self.memory.project_id, timeout_seconds, max_tokens, tool_calls)
+        with self._task_lock:
+            if self._active_task is not None:
+                raise RuntimeError("This Brain Core already has an active task.")
+            self._active_task = task
+        try:
+            task.checkpoint("UNDERSTAND")
+            result = self._ask(prompt, authorized_tool, task)
+            task.checkpoint("REMEMBER")
+            with self._task_lock:
+                task.remaining()
+                task.checkpoint("RESPOND", "COMPLETED")
+                self._active_task = None
+            return {**result, "task_id": task.task_id, "task_status": "COMPLETED"}
+        except Exception as exc:
+            failure = type(exc).__name__
+            try:
+                task.remaining()
+            except TaskStopped as stopped:
+                failure = str(stopped)
+            state = failure if failure in ("CANCELLED", "DEADLINE_EXCEEDED") else "FAILED"
+            if task.index or state != "FAILED":
+                task.checkpoint("STOP", state, failure)
+            if state != "FAILED":
+                return {"task_id": task.task_id, "task_status": state, "failure": failure}
+            raise
+        finally:
+            with self._task_lock:
+                if self._active_task is task:
+                    self._active_task = None
+
+    def cancel_task(self, task_id: str) -> bool:
+        with self._task_lock:
+            task = self._active_task
+            if task is None or task.task_id != task_id:
+                return False
+            task.cancelled.set()
+            cancel = getattr(self.backend, "cancel", None)
+            if cancel is not None:
+                cancel()
+            return True
+
+    def recover_task(self, task_id: str) -> Optional[Dict[str, Any]]:
+        """Read the last durable stage. Incomplete work requires a fresh submission."""
+        history = self.store.task_history(self.memory.project_id, task_id)
+        if not history:
+            return None
+        status = history[-1]["state_snapshot"]["status"]
+        return {
+            "task_id": task_id,
+            "task_status": "INCOMPLETE" if status == "IN_PROGRESS" and task_id != self.active_task_id else status,
+            "history": history,
+        }
+
+    @property
+    def active_task_id(self) -> Optional[str]:
+        with self._task_lock:
+            return self._active_task.task_id if self._active_task is not None else None
+
+    def _ask(self, prompt, authorized_tool, task):
         mem_before = self.monitor.snapshot()
         route = route_task(prompt, interpret_tool_result=authorized_tool is not None)
         if route.response is not None:
@@ -83,12 +153,23 @@ class ShaliniBrainCore:
                 "execution_mode": "DETERMINISTIC" if route.kind == "deterministic" else "UNAVAILABLE",
             }
         else:
+            if self.tool_only:
+                if authorized_tool is not None:
+                    if not task.tool_calls:
+                        raise PermissionError("The task's tool budget is zero.")
+                    task.checkpoint("AUTHORIZE")
+                    tool = authorize_read_only_tool(authorized_tool)
+                    task.checkpoint("ACT")
+                    value = tool()
+                    task.checkpoint("OBSERVE")
+                    return {"response": value, "tool_result": value, "execution_mode": "DETERMINISTIC"}
+                return {"response": "Language generation requires a configured transformer.", "execution_mode": "UNAVAILABLE"}
             if self.inference_error:
                 raise LlamaBackendError(self.inference_error)
             if self.code_cache is not None:
                 inference_resources = self.inference_monitor.snapshot() if self.inference_monitor else {}
                 self.budget.check_memory(inference_resources.get("process_ram_mb", 0.0))
-            result = self.cognitive_controller.process(prompt, authorized_tool=authorized_tool, route=route)
+            result = self.cognitive_controller.process(prompt, authorized_tool=authorized_tool, route=route, task=task)
         mem_after = self.monitor.snapshot()
         result["resources"] = {
             "ram_before_mb": mem_before.get("process_ram_mb", 0.0),
@@ -102,8 +183,6 @@ class ShaliniBrainCore:
 
     def index_repository(self, directory_path: str) -> Dict[str, Any]:
         """Index a caller-selected repository into this project's existing store."""
-        if self.code_cache is None:
-            raise RuntimeError("Configure a local GGUF to enable Brain V2 repository retrieval.")
         return self.code_cache.index_directory(self.memory.project_id, directory_path)
 
     def lookup_project_knowledge(self, query: str, limit: int = 5) -> list:
@@ -155,8 +234,11 @@ class ShaliniBrainCore:
         """Return system health and resource metrics."""
         return {
             "status": "ONLINE",
-            "brain_version": "2.0.0" if self.code_cache is not None else "1.0.0",
+            "brain_version": "3.0.0",
             "profile": self.profile.name,
-            "inference": {**self.backend.health(), "error": self.inference_error},
+            "inference": {
+                **self.backend.health(), "error": self.inference_error,
+                **({"execution_mode": "UNAVAILABLE"} if self.tool_only else {}),
+            },
             "resources": self.monitor.snapshot(),
         }
