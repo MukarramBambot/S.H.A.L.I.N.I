@@ -37,6 +37,7 @@ class ShaliniBrainCore:
         model_sha256: Optional[str] = None, store: Optional[BrainSQLiteStore] = None,
         tool_only: bool = False,
         t1_checkpoint: Optional[str] = None,
+        computer=None,
     ):
         self.profile: ResourceProfile = get_profile(profile_name)
         self.monitor = ResourceMonitor()
@@ -45,6 +46,7 @@ class ShaliniBrainCore:
         self.memory = ProjectMemory(project_id, self.store)
         self.memories = MemoryManager(self.store, project_id)
         self.tool_only = tool_only
+        self.computer = computer
         self._task_lock = Lock()
         self._active_task = None
         self.research_engine = InternetResearchEngine()
@@ -192,6 +194,16 @@ class ShaliniBrainCore:
     def index_repository(self, directory_path: str) -> Dict[str, Any]:
         """Index a caller-selected repository into this project's existing store."""
         return self.code_cache.index_directory(self.memory.project_id, directory_path)
+
+    def preview_computer_button(self, window: int, caption: str, expected_title: str):
+        if self.computer is None:
+            raise RuntimeError("Configure an optional allowlisted computer adapter first.")
+        return self.computer.preview_button(window, caption, expected_title)
+
+    def run_computer_action(self, approval_id: str, *, approved: bool, cancel=None):
+        if self.computer is None:
+            raise RuntimeError("Configure an optional allowlisted computer adapter first.")
+        return self.computer.execute(approval_id, approved=approved, cancel=cancel)
 
     def lookup_project_knowledge(self, query: str, limit: int = 5) -> list:
         """Search the active project's local index without generation."""

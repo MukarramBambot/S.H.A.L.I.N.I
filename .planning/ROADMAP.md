@@ -7,7 +7,7 @@
 - [x] **Phase 11: Memory manager and TOON migration** — Validate non-destructive migration and typed persistence.
 - [x] **Phase 12: Train and integrate the T1 neural prototype** — Verify N1–N5 with a tiny CPU research model.
 - [x] **Phase 13: Cognitive evidence and recovery** — Exercise scoped reviewed replacements, syntax checks and rollback.
-- [ ] **Phase 14: Optional Windows control** — Verify the approved native button path in a disposable application.
+- [x] **Phase 14: Optional Windows control** — Verify the approved native button path in a disposable application.
 - [ ] **Phase 15: Resource scheduling and optional neural components** — Measure the target machine and assess N6 only against deterministic baselines.
 - [ ] **Phase 16: Integrated offline evaluation** — Measure coding quality and OS-enforced offline operation.
 
