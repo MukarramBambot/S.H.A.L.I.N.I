@@ -36,6 +36,7 @@ class ShaliniBrainCore:
         model_path: Optional[str] = None, llama_server: Optional[str] = None,
         model_sha256: Optional[str] = None, store: Optional[BrainSQLiteStore] = None,
         tool_only: bool = False,
+        t1_checkpoint: Optional[str] = None,
     ):
         self.profile: ResourceProfile = get_profile(profile_name)
         self.monitor = ResourceMonitor()
@@ -49,8 +50,13 @@ class ShaliniBrainCore:
         self.research_engine = InternetResearchEngine()
         
         # Initialize inference backend
-        model_path = None if tool_only else model_path or os.environ.get("SHALINI_GGUF_MODEL")
-        if model_path:
+        if t1_checkpoint and (model_path or tool_only):
+            raise ValueError("Choose one inference mode.")
+        model_path = None if tool_only else t1_checkpoint or model_path or os.environ.get("SHALINI_GGUF_MODEL")
+        if t1_checkpoint:
+            from .inference.shalini_t1_backend import T1Backend
+            self.backend = T1Backend()
+        elif model_path:
             self.backend = LlamaBackend(llama_server or os.environ.get("SHALINI_LLAMA_SERVER", "llama-server"))
         else:
             self.backend = CPURuntimeAdapter()
@@ -58,8 +64,8 @@ class ShaliniBrainCore:
         cfg = ModelConfig(
             model_name=os.path.basename(model_path) if model_path else "SHALINI-Brain-V1",
             model_path=model_path,
-            context_window=2048 if model_path and self.profile.name == "ECO" else self.profile.context_tokens,
-            max_tokens=self.budget.allocate_tokens(256) if model_path else self.profile.max_generation_tokens,
+            context_window=1024 if t1_checkpoint else 2048 if model_path and self.profile.name == "ECO" else self.profile.context_tokens,
+            max_tokens=32 if t1_checkpoint else self.budget.allocate_tokens(256) if model_path else self.profile.max_generation_tokens,
             extra_params={
                 "n_threads": 4 if self.profile.name == "ECO" else self.profile.cpu_threads,
                 "sha256": model_sha256 or os.environ.get("SHALINI_GGUF_SHA256"),

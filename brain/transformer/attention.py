@@ -39,12 +39,23 @@ class GroupedQueryAttention(keras.layers.Layer):
         self.num_heads = config.num_heads
         self.num_kv_heads = config.num_kv_heads
         self.head_dim = self.hidden_dim // self.num_heads
+        if (self.hidden_dim % self.num_heads or self.num_heads % self.num_kv_heads
+                or self.head_dim % 2):
+            raise ValueError("Attention requires divisible head counts and an even head dimension.")
         self.num_queries_per_kv = self.num_heads // self.num_kv_heads
 
         self.q_proj = keras.layers.Dense(self.num_heads * self.head_dim, use_bias=False)
         self.k_proj = keras.layers.Dense(self.num_kv_heads * self.head_dim, use_bias=False)
         self.v_proj = keras.layers.Dense(self.num_kv_heads * self.head_dim, use_bias=False)
         self.out_proj = keras.layers.Dense(self.hidden_dim, use_bias=False)
+
+    def _rotate(self, x, seq_len):
+        indices = tf.cast(tf.range(0, self.head_dim, 2), tf.float32)
+        frequencies = tf.pow(10000.0, -indices / self.head_dim)
+        angles = tf.cast(tf.range(seq_len), tf.float32)[:, None] * frequencies[None, :]
+        cosine, sine = tf.cast(tf.cos(angles), x.dtype), tf.cast(tf.sin(angles), x.dtype)
+        even, odd = x[..., ::2], x[..., 1::2]
+        return tf.reshape(tf.stack((even * cosine - odd * sine, even * sine + odd * cosine), axis=-1), tf.shape(x))
 
     def call(self, x, mask=None):
         batch_size = tf.shape(x)[0]
@@ -63,6 +74,7 @@ class GroupedQueryAttention(keras.layers.Layer):
         q = tf.transpose(q, (0, 2, 1, 3))
         k = tf.transpose(k, (0, 2, 1, 3))
         v = tf.transpose(v, (0, 2, 1, 3))
+        q, k = self._rotate(q, seq_len), self._rotate(k, seq_len)
 
         # If GQA, repeat k and v across queries per kv head
         if self.num_queries_per_kv > 1:
@@ -71,7 +83,7 @@ class GroupedQueryAttention(keras.layers.Layer):
 
         # Scaled dot-product attention
         scale = tf.math.rsqrt(tf.cast(self.head_dim, tf.float32))
-        scores = tf.matmul(q, k, transpose_b=True) * scale
+        scores = tf.matmul(tf.cast(q, tf.float32), tf.cast(k, tf.float32), transpose_b=True) * scale
 
         # Apply causal mask (lower triangular)
         causal_mask = tf.linalg.band_part(tf.ones((seq_len, seq_len), dtype=tf.bool), -1, 0)
@@ -79,7 +91,7 @@ class GroupedQueryAttention(keras.layers.Layer):
         scores = tf.where(causal_mask, scores, -1e9)
 
         probs = tf.nn.softmax(scores, axis=-1)
-        context = tf.matmul(probs, v)
+        context = tf.matmul(tf.cast(probs, v.dtype), v)
 
         # Transpose back and project
         context = tf.transpose(context, (0, 2, 1, 3))
