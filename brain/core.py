@@ -15,6 +15,7 @@ from .cognition.reasoning import CognitiveController, authorize_read_only_tool
 from .cognition.task_router import route_task
 from .cognition.task_state import TaskRun, TaskStopped
 from .knowledge.project_memory import ProjectMemory
+from .knowledge.memory_manager import MemoryManager
 from .knowledge.sqlite_store import BrainSQLiteStore
 from .resources.profiles import get_profile, ResourceProfile
 from .resources.monitor import ResourceMonitor
@@ -41,6 +42,7 @@ class ShaliniBrainCore:
         self.budget = ResourceBudget(self.profile)
         self.store = store if store is not None else BrainSQLiteStore()
         self.memory = ProjectMemory(project_id, self.store)
+        self.memories = MemoryManager(self.store, project_id)
         self.tool_only = tool_only
         self._task_lock = Lock()
         self._active_task = None

@@ -1,0 +1,19 @@
+# TOON Artifact: Brain V1 Initial Architecture Schema
+# Token-Oriented Object Notation validated context definition
+
+[version|spec|status]
+  |1.0|TOON-V1|ACTIVE|
+
+project:
+  name: SHALINI AI
+  identity: Somewhat Hyperactive Assistant for Limitless Innovation & Nerdy Ideas
+  target_hardware: Windows 11 Intel i3-1215U 8GB RAM
+
+subsystems:
+  - transformer: Experimental TensorFlow/Keras Decoder-Only LM (SwiGLU, RoPE, RMSNorm)
+  - inference: Native CPU-first interface (GGUF / ONNX / Local runtime adapter)
+  - knowledge: TOON serialization + SQLite FTS5 persistence
+  - cognition: UNDERSTAND -> RECALL -> RESEARCH -> PLAN -> ACT -> VERIFY -> RESPOND
+  - research: Multi-query internet intelligence engine + caching
+  - coding: AST repository mapping + patch engine + safe tool execution
+  - resources: Multi-tier governor (ECO, BALANCED, PERFORMANCE)

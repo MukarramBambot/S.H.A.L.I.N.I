@@ -40,3 +40,5 @@ assets/shots/
 __pycache__/
 *.pyc
 .pytest_cache/
+brain/data/toon/a.toon.bak
+brain/data/checkpoints/
