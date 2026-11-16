@@ -13,6 +13,7 @@ from unittest.mock import Mock, patch
 from brain.core import ShaliniBrainCore
 from brain.inference import GenerationResult, LlamaBackend, LlamaBackendError, ModelConfig
 from brain.knowledge.sqlite_store import BrainSQLiteStore
+from brain.request import BrainRequest
 
 
 class TestLlamaBackend(unittest.TestCase):
@@ -104,6 +105,21 @@ class TestLlamaBackend(unittest.TestCase):
                 self.assertEqual(core.status()["inference"]["execution_mode"], "UNAVAILABLE")
                 with self.assertRaisesRegex(LlamaBackendError, "SHALINI_LLAMA_SERVER"):
                     core.ask("Hello")
+
+    def test_new_application_request_reloads_stopped_native_backend(self):
+        with TemporaryDirectory() as directory, patch.object(LlamaBackend, "load", return_value=True) as load:
+            store = BrainSQLiteStore(str(Path(directory) / "qa.db"))
+            core = ShaliniBrainCore(model_path="fixture.gguf", store=store)
+            result = GenerationResult("hello", 10, 1, 11, 0.1, 10, execution_mode="GGUF_NEURAL")
+            with patch.object(core.backend, "generate", return_value=result) as generate:
+                self.assertEqual(core.submit(BrainRequest("6 * 7", "text", "s"))["response"], "42")
+                load.assert_called_once()
+                reply = core.submit(BrainRequest("Say hello.", "text", "s"))
+                self.assertEqual(reply["task_status"], "COMPLETED")
+                self.assertEqual(reply["execution_mode"], "GGUF_NEURAL")
+                self.assertEqual(load.call_count, 2)
+                self.assertEqual(load.call_args.args[0].model_path, "fixture.gguf")
+                generate.assert_called_once()
 
     def test_brain_retrieves_project_code_and_memory_for_advisory_generation(self):
         with TemporaryDirectory() as directory, patch.object(LlamaBackend, "load", return_value=True):

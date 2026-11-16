@@ -5,6 +5,7 @@ Research, Coding, and Resource Governance.
 
 from typing import Callable, Dict, Any, Optional
 from collections import OrderedDict
+from dataclasses import replace
 import os
 import json
 from pathlib import Path
@@ -90,6 +91,7 @@ class ShaliniBrainCore:
             cfg.stop_sequences = []
         self.inference_error = None
         self.inference_monitor = None
+        self._llama_config = cfg if isinstance(self.backend, LlamaBackend) else None
         try:
             if model_path:
                 self.budget.check_memory()
@@ -299,6 +301,17 @@ class ShaliniBrainCore:
                     return {"task_status": "FAILED", "failure": "backend_startup_failed",
                             "execution_mode": "UNAVAILABLE"}
                 raise LlamaBackendError(self.inference_error)
+            if request is not None and self._llama_config and not self.backend.health()["loaded"]:
+                task.checkpoint("LOAD_BACKEND")
+                self.budget.check_memory()
+                cfg = replace(self._llama_config, extra_params={
+                    **self._llama_config.extra_params, "load_timeout_seconds": min(120, task.remaining()),
+                })
+                self.inference_monitor = None
+                self.backend.load(cfg)
+                pid = self.backend.health()["pid"]
+                if pid is not None:
+                    self.inference_monitor = ResourceMonitor(pid)
             if self.code_cache is not None:
                 inference_resources = self.inference_monitor.snapshot() if self.inference_monitor else {}
                 self.budget.check_memory(inference_resources.get("process_ram_mb", 0.0))
