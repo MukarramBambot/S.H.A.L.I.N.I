@@ -31,3 +31,7 @@ Last activity: 2026-11-16 — Verified trained T1 restoration and generation, Qw
 2026-11-17 — Phase 02 is complete for the scoped, opt-in legacy writer on supported local NTFS. The combined suite had 64 passes, one environment skip for symbolic-link creation and zero failures. The native junction, transaction conflict and rollback checks passed. Phase 03 has not started. The original v3.0 resource and offline milestones remain open.
 
 [Phase 02 plan](OPENJARVIS-V3.1-PHASE-02-PLAN.md) · [Phase 02 verification](OPENJARVIS-V3.1-PHASE-02-VERIFICATION.md)
+
+2026-11-17 — Phase 03 implementation is in place behind the disabled-by-default Brain Core flag. Verification is **INCOMPLETE**. The live CLI, Qwen, T1 and disposable NTFS operations passed their execution checks. The final regression suite had 77 passes, one symbolic-link fixture skip and zero failures. Live audio and GUI checks remain open because the host lacks the runtime dependencies. Phase 04 awaits validation and approval.
+
+[Phase 03 plan](OPENJARVIS-V3.1-PHASE-03-PLAN.md) · [Phase 03 verification](OPENJARVIS-V3.1-PHASE-03-VERIFICATION.md)

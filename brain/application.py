@@ -1,0 +1,175 @@
+"""Application adapters for the existing Core and compatibility interface."""
+
+import asyncio
+import atexit
+import os
+import sys
+from threading import Lock
+from uuid import uuid4
+
+import config
+import safety
+from .request import BrainRequest
+
+
+def terminal_confirm(tool, preview, caller):
+    return bool(sys.stdin and sys.stdin.isatty() and safety.confirm(tool, preview, caller))
+
+
+class CoreHost:
+    """Own one lazy Core and admit one request at a time per process."""
+
+    def __init__(self, mode=None, factory=None):
+        self.mode = config.BRAIN_CORE_BACKEND if mode is None else mode
+        self.project_id = config.BRAIN_CORE_PROJECT_ID
+        self._factory = self._build if factory is None else factory
+        self._slot = Lock()
+        self._state = Lock()
+        self._active = None
+        self._core = None
+        self._closed = False
+        self._startup_error = None
+
+    def _build(self):
+        from .core import ShaliniBrainCore
+
+        settings = {}
+        if self.mode == "tools":
+            settings["tool_only"] = True
+        elif self.mode == "qwen":
+            settings["model_path"] = os.environ.get("SHALINI_GGUF_MODEL")
+            if not settings["model_path"]:
+                raise ValueError("Configure SHALINI_GGUF_MODEL for the Qwen backend.")
+        elif self.mode == "t1":
+            settings["t1_checkpoint"] = config.BRAIN_CORE_T1_CHECKPOINT
+            if not settings["t1_checkpoint"]:
+                raise ValueError("Configure BRAIN_CORE_T1_CHECKPOINT for the T1 backend.")
+        else:
+            raise ValueError("Select tools, qwen or t1.")
+        return ShaliniBrainCore(project_id=self.project_id, **settings)
+
+    def submit(self, request):
+        def failure(category, status="FAILED"):
+            return {"request_id": request.request_id, "task_id": request.request_id,
+                    "source": request.source, "selected_backend": self.mode, "fallback_used": False,
+                    "task_status": status,
+                    "verification_status": "NOT_PERFORMED", "failure": category}
+
+        if not self._slot.acquire(blocking=False):
+            return failure("busy")
+        try:
+            with self._state:
+                if self._closed:
+                    return failure("closed")
+                self._active = request
+            if request.cancelled.is_set():
+                return failure("cancelled", "CANCELLED")
+            if request.model_preference not in (None, self.mode):
+                return failure("backend_preference_mismatch")
+            if self._startup_error:
+                return failure(self._startup_error)
+            if self._core is None:
+                try:
+                    self._core = self._factory()
+                except Exception:
+                    self._startup_error = "backend_startup_failed"
+                    return failure(self._startup_error)
+            if request.cancelled.is_set():
+                return failure("cancelled", "CANCELLED")
+            return {"selected_backend": self.mode, "fallback_used": False, **self._core.submit(request)}
+        finally:
+            with self._state:
+                self._active = None
+                try:
+                    if self._closed and self._core is not None:
+                        self._core.close()
+                        self._core = None
+                finally:
+                    self._slot.release()
+
+    def cancel(self, request):
+        request.cancelled.set()
+        with self._state:
+            if self._active is request and self._core is not None:
+                self._core.cancel_task(request.request_id)
+
+    def cancel_session(self, session_id):
+        with self._state:
+            active = self._active
+        if active is not None and active.session_id == session_id:
+            self.cancel(active)
+
+    def close(self):
+        with self._state:
+            self._closed = True
+            if self._active is not None:
+                self._active.cancelled.set()
+                if self._core is not None:
+                    self._core.cancel_task(self._active.request_id)
+            elif self._core is not None:
+                self._core.close()
+                self._core = None
+
+
+class UnifiedSession:
+    def __init__(self, host, source, confirm=terminal_confirm):
+        self.host = host
+        self.source = source
+        self.session_id = uuid4().hex
+        self.confirm = confirm
+
+    def request(self, text, lang=None):
+        return BrainRequest(text, self.source, self.session_id, language=lang,
+                            project_root=config.STRICT_WRITE_PROJECT_ROOT, confirm=self.confirm)
+
+    @staticmethod
+    def render(result):
+        if result["task_status"] == "COMPLETED":
+            return result.get("response", "")
+        if result.get("verification_status") == "VERIFIED":
+            return "The file write committed, but I could not finish recording the task."
+        if result.get("failure") == "commit_outcome_unknown":
+            return "I could not confirm the write. Inspect the file before trying again."
+        reason = result.get("failure", result["task_status"])
+        return f"I hit a snag, boss — {reason}."
+
+    def handle(self, text, lang=None):
+        return self.render(self.host.submit(self.request(text, lang)))
+
+    async def handle_async(self, text, lang=None):
+        request = self.request(text, lang)
+        try:
+            return self.render(await asyncio.to_thread(self.host.submit, request))
+        except asyncio.CancelledError:
+            self.host.cancel(request)
+            raise
+
+    def cancel_pending(self):
+        self.host.cancel_session(self.session_id)
+
+
+_host = None
+_host_lock = Lock()
+
+
+def application_session(source, *, plain_legacy=False):
+    global _host
+    if not config.BRAIN_CORE_ENABLED:
+        if plain_legacy:
+            from .agent import Agent
+
+            return Agent()
+        from agents.orchestrator import Orchestrator
+
+        return Orchestrator()
+    with _host_lock:
+        if _host is None:
+            _host = CoreHost()
+            atexit.register(_host.close)
+        return UnifiedSession(_host, source)
+
+
+def close_application():
+    with _host_lock:
+        if _host is not None:
+            _host.close()

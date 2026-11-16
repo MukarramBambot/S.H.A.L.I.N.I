@@ -1,0 +1,286 @@
+import asyncio
+import importlib.util
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+from threading import Event, Lock, Thread
+from types import SimpleNamespace
+import unittest
+from unittest.mock import AsyncMock, Mock, patch
+
+import config
+from brain.application import CoreHost, UnifiedSession, application_session
+from brain.core import ShaliniBrainCore
+from brain.inference import GenerationResult
+from brain.knowledge.sqlite_store import BrainSQLiteStore
+
+
+def generation(text):
+    return GenerationResult(text, 1, 1, 2, 0.01, 100)
+
+
+def load_surface(filename, dependencies):
+    with patch.dict(sys.modules, dependencies):
+        spec = importlib.util.spec_from_file_location("phase03_fixture", filename)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+
+
+class UnifiedTests(unittest.TestCase):
+    def setUp(self):
+        path = self.enterContext(TemporaryDirectory(dir=Path.cwd()))
+        self.root = Path(path)
+        self.store = BrainSQLiteStore(str(self.root / "fixture.db"))
+        self.core = ShaliniBrainCore("fixture", store=self.store)
+        self.factory = Mock(return_value=self.core)
+        self.host = CoreHost("qwen", self.factory)
+        self.addCleanup(self.host.close)
+        self.enterContext(patch.multiple(config, BRAIN_CORE_ENABLED=True, STRICT_WRITE_TEXT_FILE=True,
+                                         STRICT_WRITE_PROJECT_ROOT=str(self.root)))
+
+    def session(self, source, ask=lambda *_: True):
+        return UnifiedSession(self.host, source, ask)
+
+    def test_cli_actual_subprocess(self):
+        code = (
+            "import config; config.BRAIN_CORE_ENABLED=True;"
+            "from brain.knowledge import sqlite_store;"
+            "sqlite_store.BrainSQLiteStore.__init__.__defaults__=(__import__('sys').argv[1],);"
+            "import main; main.main()"
+        )
+        run = subprocess.run([sys.executable, "-c", code, str(self.root / "cli.db")],
+                             input="6 * 7\nexit\n", text=True, encoding="utf-8", capture_output=True, timeout=30)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertIn("SHALINI: 42", run.stdout)
+        self.assertIn("Powering down", run.stdout)
+        with BrainSQLiteStore(str(self.root / "cli.db"))._get_connection() as conn:
+            self.assertEqual(conn.execute("SELECT status FROM tasks").fetchone()[0], "COMPLETED")
+
+    def test_legacy_factory_when_disabled(self):
+        with patch.object(config, "BRAIN_CORE_ENABLED", False), patch("brain.agent.Agent") as legacy, \
+                patch("agents.orchestrator.Orchestrator") as orchestrator:
+            self.assertIs(application_session("text", plain_legacy=True), legacy.return_value)
+            self.assertIs(application_session("voice"), orchestrator.return_value)
+
+    def test_exact_read_only_command_uses_core_policy_without_generation(self):
+        with patch.object(self.core.backend, "generate") as inference:
+            result = self.host.submit(self.session("voice").request("What time is it?"))
+        self.assertEqual(result["execution_mode"], "DETERMINISTIC")
+        self.assertEqual(result["task_status"], "COMPLETED")
+        inference.assert_not_called()
+
+    def test_core_history_is_per_session_and_task_journal_is_durable(self):
+        a, b = self.session("text"), self.session("voice")
+        with patch.object(self.core.backend, "generate", return_value=generation("one")) as generate:
+            first = self.host.submit(a.request("alpha fixture"))
+            self.host.submit(a.request("follow up"))
+            self.assertIn("alpha fixture", repr(generate.call_args.args[0]))
+            self.host.submit(b.request("other session"))
+            self.assertNotIn("alpha fixture", repr(generate.call_args.args[0]))
+        self.factory.assert_called_once()
+        self.assertEqual(first["verification_status"], "NOT_PERFORMED")
+        reopened = ShaliniBrainCore("fixture", tool_only=True, store=BrainSQLiteStore(self.store.db_path))
+        try:
+            recovered = reopened.recover_task(first["task_id"])
+            self.assertEqual(recovered["task_status"], "COMPLETED")
+            self.assertEqual(recovered["history"][0]["step_name"], "UNDERSTAND")
+        finally:
+            reopened.close()
+
+    def test_both_sources_share_project_recall_and_exclude_decoy(self):
+        text, voice = self.session("text"), self.session("voice")
+        self.core.memories.save("semantic", "orchid", "orchid red", "fixture", verified=True)
+        other = ShaliniBrainCore("other", store=self.store, tool_only=True)
+        self.addCleanup(other.close)
+        other.memories.save("semantic", "orchid", "orchid decoy", "fixture", verified=True)
+        with patch.object(self.core.backend, "generate", return_value=generation("one")) as generate:
+            for session in (text, voice, text):
+                result = self.host.submit(session.request("orchid"))
+                self.assertIn("orchid red", result["recalled_context"])
+                self.assertNotIn("orchid decoy", repr(generate.call_args.args[0]))
+
+    def test_voice_launcher_calls_actual_recognition_loop_and_output(self):
+        say = Mock()
+        wake = Mock()
+        stt = Mock(last_lang="en")
+        stt.transcribe.side_effect = [RuntimeError("audio error"), "6 * 7", "stop"]
+        voice = load_surface("voice_main.py", {
+            "ears.mic": SimpleNamespace(record_to_wav=Mock(return_value="fixture.wav")),
+            "ears.stt": SimpleNamespace(STT=Mock(return_value=stt)),
+            "ears.wakeword": SimpleNamespace(WakeWord=Mock(return_value=wake)),
+            "voice.tts": SimpleNamespace(say=say),
+        })
+        with patch("brain.application._host", self.host):
+            voice.main()
+        self.assertEqual([args.args[0] for args in say.call_args_list],
+                         ["Speech recognition failed. Please try again.", "42", "Until next time, boss!"])
+        self.factory.assert_called_once()
+        self.assertTrue(self.host._closed)
+
+    def test_gui_text_handlers_share_process_host(self):
+        from shalini_dashboard import ShaliniAPI as Dashboard
+        from shalini_hud import ShaliniAPI as Hud
+        from shalini_overlay import Overlay
+        overlay = Overlay.__new__(Overlay)
+        overlay._brain, overlay._lock = None, Lock()
+        overlay._bubble = Mock()
+        overlay.root = SimpleNamespace(after=lambda delay, callback: callback())
+        with patch("brain.application._host", self.host):
+            self.assertEqual(Dashboard().ask("6 * 7"), "42")
+            self.assertEqual(Hud().ask("6 * 7"), "42")
+            overlay._ask_worker("6 * 7")
+            overlay._bubble.assert_called_once_with("42")
+        self.factory.assert_called_once()
+
+    @unittest.skipUnless(os.name == "nt", "NTFS writer required")
+    def test_text_and_voice_policy_approval_denial_and_no_fallback(self):
+        for source in ("text", "voice"):
+            approved = self.session(source)
+            denied = self.session(source, lambda *_: False)
+            path = f"{source}.txt"
+            payload = json.dumps({"tool": "write_text_file", "arguments": {"path": path, "content": "fixture"}})
+            with patch.object(self.core.backend, "generate", return_value=generation(payload)), \
+                    patch("tools.registry.dispatch", side_effect=AssertionError("legacy dispatch was reached")):
+                self.assertEqual(self.host.submit(denied.request("Write the file"))["failure"], "approval_denied")
+                self.assertFalse((self.root / path).exists())
+                result = self.host.submit(approved.request("Write the file"))
+                self.assertEqual(result["verification_status"], "VERIFIED", result)
+                self.assertEqual((self.root / path).read_text(), "fixture")
+                with patch.object(config, "STRICT_WRITE_TEXT_FILE", False):
+                    result = self.host.submit(approved.request("Write the file"))
+                    self.assertEqual(result["failure"], "tool_not_authorized")
+
+    def test_denies_unapproved_destination_and_forbidden_proposal(self):
+        voice = self.session("voice")
+        for proposal, reason in (
+            ({"tool": "write_text_file", "arguments": {"path": "../escaped.txt", "content": "fixture"}}, "unsafe_target"),
+            ({"tool": "delete_file", "arguments": {}}, "tool_not_authorized"),
+        ):
+            with patch.object(self.core.backend, "generate", return_value=generation(json.dumps(proposal))):
+                result = self.host.submit(voice.request("action"))
+                self.assertEqual(result["failure"], reason)
+                self.assertEqual(result["task_status"], "FAILED")
+
+    def test_invalid_model_output_reports_failure(self):
+        for text in (None, '{"tool":"write_text_file",'):
+            with patch.object(self.core.backend, "generate", return_value=generation(text)):
+                result = self.host.submit(self.session("text").request("action"))
+            self.assertEqual(result["task_status"], "FAILED")
+            self.assertEqual(result["verification_status"], "NOT_PERFORMED")
+            self.assertFalse(result["fallback_used"])
+
+    def test_voice_cancellation_blocks_pending_approval(self):
+        async def run():
+            ready, release, completed = Event(), Event(), Event()
+
+            def confirm(*_):
+                ready.set()
+                release.wait(5)
+                return True
+
+            voice = self.session("voice", confirm)
+            payload = '{"tool":"write_text_file","arguments":{"path":"pending.txt","content":"fixture"}}'
+            original = self.core.submit
+
+            def submit(request):
+                try:
+                    return original(request)
+                finally:
+                    completed.set()
+
+            with patch.object(self.core.backend, "generate", return_value=generation(payload)), \
+                    patch.object(self.core, "submit", side_effect=submit):
+                task = asyncio.create_task(voice.handle_async("Write the file"))
+                try:
+                    self.assertTrue(await asyncio.to_thread(ready.wait, 3))
+                    task.cancel()
+                    with self.assertRaises(asyncio.CancelledError):
+                        await task
+                finally:
+                    release.set()
+                    self.assertTrue(await asyncio.to_thread(completed.wait, 3))
+            self.assertFalse((self.root / "pending.txt").exists())
+        if os.name != "nt":
+            self.skipTest("NTFS writer required")
+        asyncio.run(run())
+
+    def test_livekit_entry_and_actual_chunk_adapter_with_transport_fixtures(self):
+        class Stream:
+            def __init__(stream, llm, *, chat_ctx, tools, conn_options):
+                stream._chat_ctx = chat_ctx
+                stream._event_ch = SimpleNamespace(send_nowait=Mock())
+
+        llm = SimpleNamespace(
+            LLM=object, LLMStream=Stream,
+            ChatChunk=lambda **kwargs: SimpleNamespace(**kwargs),
+            ChoiceDelta=lambda **kwargs: SimpleNamespace(**kwargs),
+        )
+        agents = SimpleNamespace(
+            APIConnectOptions=object, llm=llm, stt=SimpleNamespace(STT=object),
+            tts=SimpleNamespace(TTS=object, ChunkedStream=object),
+        )
+        dependencies = {"livekit": SimpleNamespace(rtc=Mock()), "livekit.agents": agents,
+                        "ears.stt": SimpleNamespace(STT=Mock()), "voice.tts": Mock()}
+        adapters = load_surface("voice/livekit_adapters.py", dependencies)
+        session = SimpleNamespace(start=AsyncMock())
+        agents.Agent = Mock()
+        agents.AgentSession = Mock(return_value=session)
+        agents.JobContext = object
+        agents.WorkerOptions = Mock()
+        agents.cli = Mock()
+        dependencies["livekit.plugins"] = SimpleNamespace(silero=SimpleNamespace(VAD=Mock()))
+        dependencies["voice.livekit_adapters"] = adapters
+        live = load_surface("shalini_live.py", dependencies)
+        live.ShaliniSTT = Mock(return_value=SimpleNamespace(last_lang="en"))
+        live.ShaliniTTS = Mock()
+        context = SimpleNamespace(connect=AsyncMock(), add_shutdown_callback=Mock(), room=object())
+
+        async def run():
+            with patch("brain.application._host", self.host):
+                await live.entrypoint(context)
+                adapter = agents.AgentSession.call_args.kwargs["llm"]
+                stream = adapter.chat(chat_ctx=SimpleNamespace(
+                    items=[SimpleNamespace(role="user", text_content="6 * 7")],
+                ))
+                await stream._run()
+                chunk = stream._event_ch.send_nowait.call_args.args[0]
+                self.assertEqual(chunk.delta.content, "42")
+                shutdown = context.add_shutdown_callback.call_args.args[0]
+                await shutdown()
+        asyncio.run(run())
+        self.assertEqual(self.session("text").handle("6 * 7"), "42")
+        self.factory.assert_called_once()
+
+    def test_startup_backend_preference_busy_timeout_and_close(self):
+        session = self.session("text")
+        from dataclasses import replace
+        result = self.host.submit(replace(session.request("go"), model_preference="t1"))
+        self.assertEqual(result["failure"], "backend_preference_mismatch")
+        self.factory.assert_not_called()
+        missing = CoreHost("t1", Mock(side_effect=ValueError("missing checkpoint")))
+        self.assertEqual(missing.submit(session.request("go"))["failure"], "backend_startup_failed")
+        start, release = Event(), Event()
+        results = []
+
+        def wait(*_, **__):
+            start.set()
+            release.wait(3)
+            raise TimeoutError("fixture timeout")
+
+        with patch.object(self.core.backend, "generate", side_effect=wait):
+            worker = Thread(target=lambda: results.append(self.host.submit(session.request("work"))))
+            worker.start()
+            try:
+                self.assertTrue(start.wait(2))
+                self.assertEqual(self.host.submit(self.session("voice").request("other"))["failure"], "busy")
+            finally:
+                release.set()
+                worker.join(3)
+        self.assertEqual(results[0]["failure"], "TimeoutError")
+        self.assertEqual(results[0]["verification_status"], "NOT_PERFORMED")
+        self.host.close()
+        self.assertEqual(self.host.submit(session.request("after shutdown"))["failure"], "closed")

@@ -18,6 +18,12 @@ MODEL = "qwen2.5:3b"
 STRICT_WRITE_TEXT_FILE = False
 STRICT_WRITE_PROJECT_ROOT = None
 
+# Opt in to the existing V3 Core for application text and speech requests.
+BRAIN_CORE_ENABLED = False
+BRAIN_CORE_BACKEND = "tools"  # tools, qwen or t1
+BRAIN_CORE_PROJECT_ID = "shalini_default"
+BRAIN_CORE_T1_CHECKPOINT = None
+
 # Ollama runs a local server on your machine at this address. Leave it unless you
 # deliberately changed Ollama's host/port.
 OLLAMA_HOST = "http://localhost:11434"

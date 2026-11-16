@@ -38,7 +38,7 @@ class CognitiveController:
 
     def process(
         self, user_request: str, *, authorized_tool: Optional[str] = None, route: Optional[TaskRoute] = None,
-        task=None,
+        task=None, conversation=(), instruction="",
     ) -> Dict[str, Any]:
         route = route or route_task(user_request, interpret_tool_result=authorized_tool is not None)
         intent = route.intent
@@ -78,7 +78,8 @@ class CognitiveController:
         if tool_result is not None:
             context += f"\nAuthorized tool result ({authorized_tool}):\n{tool_result}"
         prompt_messages = [
-            {"role": "system", "content": context},
+            {"role": "system", "content": context + instruction},
+            *conversation,
             {"role": "user", "content": user_request},
         ]
         options = None

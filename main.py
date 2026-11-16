@@ -13,6 +13,7 @@ Type to chat. Say 'exit', 'quit', or 'bye' — or press Ctrl+C — to leave.
 import sys
 
 import config
+from brain.application import application_session, close_application
 
 # Windows terminals default to cp1252, which crashes on the em-dashes / smart quotes
 # SHALINI naturally produces. Force UTF-8 so replies never blow up mid-sentence.
@@ -20,19 +21,17 @@ sys.stdout.reconfigure(encoding="utf-8")
 
 
 def main():
-    # The orchestrator delegates complex jobs to specialist departments and runs
-    # them in parallel; everyday messages take its fast single-agent path. Set
-    # config.ORCHESTRATOR_ENABLED = False to use the plain single agent instead.
-    if getattr(config, "ORCHESTRATOR_ENABLED", True):
-        from agents.orchestrator import Orchestrator
-        shalini = Orchestrator()
-        respond = shalini.handle
-    else:
-        from brain.agent import Agent
-        shalini = Agent()
-        respond = shalini.run
-    print(f"SHALINI online — brain: {config.MODEL}. (type 'exit' to leave)\n")
+    shalini = application_session("text", plain_legacy=not getattr(config, "ORCHESTRATOR_ENABLED", True))
+    respond = shalini.handle if hasattr(shalini, "handle") else shalini.run
+    backend = config.BRAIN_CORE_BACKEND if config.BRAIN_CORE_ENABLED else config.MODEL
+    print(f"SHALINI online — brain: {backend}. (type 'exit' to leave)\n")
+    try:
+        _chat_loop(respond)
+    finally:
+        close_application()
 
+
+def _chat_loop(respond):
     while True:
         try:
             user_text = input("you> ").strip()

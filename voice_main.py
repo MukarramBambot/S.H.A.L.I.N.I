@@ -12,7 +12,7 @@ import sys
 sys.stdout.reconfigure(encoding="utf-8")
 
 import config
-from agents.orchestrator import Orchestrator
+from brain.application import application_session, close_application
 from ears.mic import record_to_wav
 from ears.stt import STT
 from ears.wakeword import WakeWord
@@ -23,13 +23,26 @@ def main():
     print("Loading voice stack (first run downloads models)...")
     wake = WakeWord()
     stt = STT()
-    shalini = Orchestrator()  # full brain: memory + departments + task routing
-    print(f"Ready. Say 'Hey Shalini' to wake me (brain: {config.MODEL}).")
+    shalini = application_session("voice")
+    backend = config.BRAIN_CORE_BACKEND if config.BRAIN_CORE_ENABLED else config.MODEL
+    print(f"Ready. Say 'Hey Shalini' to wake me (brain: {backend}).")
+    try:
+        _voice_loop(wake, stt, shalini)
+    finally:
+        close_application()
 
+
+def _voice_loop(wake, stt, shalini):
     while True:
         wake.wait()
         print("listening...")
-        text = stt.transcribe(record_to_wav())
+        try:
+            text = stt.transcribe(record_to_wav())
+        except Exception:
+            if not config.BRAIN_CORE_ENABLED:
+                raise
+            say("Speech recognition failed. Please try again.")
+            continue
         print("you:", text)
         if not text:
             continue

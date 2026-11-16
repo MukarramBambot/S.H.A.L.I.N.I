@@ -36,8 +36,13 @@ class ShaliniSTT(stt.STT):
         frame = rtc.combine_audio_frames(buffer)
         with open("_lk_in.wav", "wb") as f:
             f.write(frame.to_wav_bytes())
-        text = await asyncio.get_event_loop().run_in_executor(
-            None, self._engine.transcribe, "_lk_in.wav")
+        try:
+            text = await asyncio.get_event_loop().run_in_executor(
+                None, self._engine.transcribe, "_lk_in.wav")
+        except Exception:
+            if not config.BRAIN_CORE_ENABLED:
+                raise
+            text = ""
         self.last_lang = self._engine.last_lang or "en"
         return stt.SpeechEvent(
             type=stt.SpeechEventType.FINAL_TRANSCRIPT,
@@ -70,9 +75,11 @@ class ShaliniLLMStream(llm.LLMStream):
         text = _last_user_text(self._chat_ctx)
         if not text:
             return
-        # Orchestrator is blocking (network + tools) → run off the event loop.
-        reply = await asyncio.get_event_loop().run_in_executor(
-            None, self._orch.handle, text, self._lang)
+        if hasattr(self._orch, "handle_async"):
+            reply = await self._orch.handle_async(text, self._lang)
+        else:
+            reply = await asyncio.get_event_loop().run_in_executor(
+                None, self._orch.handle, text, self._lang)
         self._event_ch.send_nowait(llm.ChatChunk(
             id=str(uuid.uuid4()),
             delta=llm.ChoiceDelta(role="assistant", content=reply or "")))

@@ -26,17 +26,23 @@ os.environ.setdefault("LIVEKIT_API_SECRET", "shalini-local-console-only-not-a-re
 from livekit.agents import Agent, AgentSession, JobContext, WorkerOptions, cli
 from livekit.plugins import silero
 
-from agents.orchestrator import Orchestrator
+from brain.application import application_session
 from voice.livekit_adapters import ShaliniSTT, ShaliniLLM, ShaliniTTS
 
 
 async def entrypoint(ctx: JobContext):
     await ctx.connect()
     ears = ShaliniSTT()
+    brain = application_session("voice")
+    if hasattr(brain, "handle_async"):
+        async def shutdown():
+            brain.cancel_pending()
+
+        ctx.add_shutdown_callback(shutdown)
     session = AgentSession(
         vad=silero.VAD.load(),         # local voice-activity detection (free)
         stt=ears,
-        llm=ShaliniLLM(Orchestrator(), ears),
+        llm=ShaliniLLM(brain, ears),
         tts=ShaliniTTS(),
         # Don't fire speculative LLM calls on interim transcripts — our brain can be
         # several calls per turn and that was burning the free-tier quota fast.
@@ -46,8 +52,10 @@ async def entrypoint(ctx: JobContext):
         min_endpointing_delay=0.8,
         min_interruption_words=2,      # ignore one-word noise as a "barge-in"
     )
+    instructions = ("You are SHALINI." if hasattr(brain, "handle_async")
+                    else "You are SHALINI. Your real persona and brain are the orchestrator.")
     await session.start(
-        agent=Agent(instructions="You are SHALINI. Your real persona and brain are the orchestrator."),
+        agent=Agent(instructions=instructions),
         room=ctx.room,
     )
 

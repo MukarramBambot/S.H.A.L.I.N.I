@@ -4,9 +4,12 @@ Research, Coding, and Resource Governance.
 """
 
 from typing import Callable, Dict, Any, Optional
+from collections import OrderedDict
 import os
+import json
 from pathlib import Path
 from threading import Lock
+from time import monotonic
 
 from .inference.cpu_runtime import CPURuntimeAdapter
 from .inference.interface import ModelConfig
@@ -20,9 +23,17 @@ from .knowledge.sqlite_store import BrainSQLiteStore
 from .resources.profiles import get_profile, ResourceProfile
 from .resources.monitor import ResourceMonitor
 from .resources.budget import ResourceBudget
+from .request import BrainRequest
 from .research.search import InternetResearchEngine
 from .coding.repository_map import RepositoryMapper
 from .coding.code_cache import CodeCacheIndex
+
+
+_DIRECT_READ_TOOLS = {
+    "what time is it": "get_time",
+    "get_time": "get_time",
+    "get_system_info": "get_system_info",
+}
 
 
 class ShaliniBrainCore:
@@ -49,6 +60,7 @@ class ShaliniBrainCore:
         self.computer = computer
         self._task_lock = Lock()
         self._active_task = None
+        self._conversations = OrderedDict()
         self.research_engine = InternetResearchEngine()
         
         # Initialize inference backend
@@ -94,23 +106,31 @@ class ShaliniBrainCore:
 
     def ask(
         self, prompt: str, *, authorized_tool: Optional[str] = None, timeout_seconds: float = 120,
-        max_tokens: int = 256, tool_calls: int = 1,
+        max_tokens: int = 256, tool_calls: int = 1, _request: BrainRequest | None = None,
     ) -> Dict[str, Any]:
         """Run one bounded task and persist metadata-only checkpoints."""
-        task = TaskRun(self.store, self.memory.project_id, timeout_seconds, max_tokens, tool_calls)
+        identity = {"task_id": _request.request_id, "cancelled": _request.cancelled} if _request else {}
+        task = TaskRun(self.store, self.memory.project_id, timeout_seconds, max_tokens, tool_calls, **identity)
         with self._task_lock:
             if self._active_task is not None:
                 raise RuntimeError("This Brain Core already has an active task.")
             self._active_task = task
+        result = None
         try:
             task.checkpoint("UNDERSTAND")
-            result = self._ask(prompt, authorized_tool, task)
-            task.checkpoint("REMEMBER")
+            result = self._ask(prompt, authorized_tool, task, _request)
+            state = result.get("task_status", "COMPLETED")
+            committed = result.get("verification_status") == "VERIFIED"
+            if not committed:
+                task.checkpoint("REMEMBER")
             with self._task_lock:
-                task.remaining()
-                task.checkpoint("RESPOND", "COMPLETED")
+                if not committed:
+                    task.remaining()
+                task.checkpoint("RESPOND", state, result.get("failure"))
+                if _request is not None and state == "COMPLETED" and not result.get("tool_result"):
+                    self._remember_conversation(_request, result)
                 self._active_task = None
-            return {**result, "task_id": task.task_id, "task_status": "COMPLETED"}
+            return {**result, "task_id": task.task_id, "task_status": state}
         except Exception as exc:
             failure = type(exc).__name__
             try:
@@ -119,9 +139,18 @@ class ShaliniBrainCore:
                 failure = str(stopped)
             state = failure if failure in ("CANCELLED", "DEADLINE_EXCEEDED") else "FAILED"
             if task.index or state != "FAILED":
-                task.checkpoint("STOP", state, failure)
+                try:
+                    task.checkpoint("STOP", state, failure)
+                except Exception:
+                    if _request is None:
+                        raise
+            if _request is not None and result and result.get("verification_status") == "VERIFIED":
+                return {**result, "task_id": task.task_id, "task_status": "INCOMPLETE",
+                        "failure": "write_committed_checkpoint_failed"}
             if state != "FAILED":
                 return {"task_id": task.task_id, "task_status": state, "failure": failure}
+            if _request is not None:
+                return {"task_id": task.task_id, "task_status": "FAILED", "failure": failure}
             raise
         finally:
             with self._task_lock:
@@ -156,7 +185,94 @@ class ShaliniBrainCore:
         with self._task_lock:
             return self._active_task.task_id if self._active_task is not None else None
 
-    def _ask(self, prompt, authorized_tool, task):
+    def submit(self, request: BrainRequest):
+        """Structured application boundary. The existing ask API remains available."""
+        if not isinstance(request.content, str) or not request.content.strip() or len(request.content) > 4096:
+            result = {"task_status": "FAILED", "failure": "invalid_input"}
+        elif request.source not in ("text", "voice"):
+            result = {"task_status": "FAILED", "failure": "invalid_source"}
+        elif monotonic() - request.issued_at >= request.timeout_seconds:
+            result = {"task_status": "DEADLINE_EXCEEDED", "failure": "DEADLINE_EXCEEDED"}
+        else:
+            try:
+                result = self.ask(
+                    request.content, timeout_seconds=request.timeout_seconds - (monotonic() - request.issued_at),
+                    max_tokens=request.max_tokens,
+                    tool_calls=request.tool_calls, _request=request,
+                    authorized_tool=_DIRECT_READ_TOOLS.get(request.content.strip().lower().rstrip("?.")),
+                )
+            except Exception as exc:
+                result = {"task_status": "FAILED", "failure": type(exc).__name__}
+        return {
+            "request_id": request.request_id, "task_id": request.request_id, "source": request.source,
+            "project_id": self.memory.project_id, "verification_status": "NOT_PERFORMED",
+            "backend": self.backend.health()["backend_type"], **result,
+        }
+
+    def _instruction(self, request):
+        if request is None:
+            return ""
+        import config
+
+        instruction = ""
+        if request.language and request.language in ("en", "hi", "kn", "ta", "te", "ml", "bn", "mr", "gu", "pa"):
+            instruction = f"\nReply in the user's language ({request.language})."
+        if config.STRICT_WRITE_TEXT_FILE and request.project_root and request.confirm and request.tool_calls:
+            instruction += (
+                '\nFor a user-requested file write, propose one JSON object with keys "tool" and "arguments".'
+                ' The only supported tool is "write_text_file". Its arguments are "path" and "content".'
+            )
+        return instruction
+
+    def _application_result(self, result, request, task, strict_at_start):
+        text = result["response"].strip()
+        if text.startswith("{") and '"tool"' in text:
+            import config
+            from tools.strict_write import TOOL, WriteContext, WriteRejected, _unique_object
+            from tools.registry import dispatch_strict_write
+
+            try:
+                proposal = json.loads(text, object_pairs_hook=_unique_object)
+            except (ValueError, WriteRejected, RecursionError):
+                return {"task_status": "FAILED", "failure": "invalid_proposal"}
+            if (type(proposal) is not dict or proposal.keys() != {"tool", "arguments"}
+                    or proposal["tool"] != TOOL or not task.tool_calls or not strict_at_start
+                    or not config.STRICT_WRITE_TEXT_FILE):
+                return {"task_status": "FAILED", "failure": "tool_not_authorized"}
+            project = self.store.get_project(self.memory.project_id)
+            registered_root = project.get("root_path") if project else None
+            if registered_root and (not request.project_root or Path(registered_root) != Path(request.project_root)):
+                return {"task_status": "FAILED", "failure": "project_scope_mismatch"}
+            task.checkpoint("AUTHORIZE_PROPOSAL")
+
+            def scope_current():
+                task.remaining()
+                return (config.STRICT_WRITE_TEXT_FILE
+                        and config.STRICT_WRITE_PROJECT_ROOT == request.project_root)
+
+            context = WriteContext(request.project_root, task.task_id, request.source, task.cancelled, scope_current)
+            task.checkpoint("ACT_PROPOSAL")
+            action = dispatch_strict_write(proposal["arguments"], context, request.confirm)
+            if action["status"] == "verified":
+                return {**result, "response": "File write verified.", "tool_result": action,
+                        "verification_status": "VERIFIED"}
+            return {**result, "response": "", "task_status": "FAILED", "tool_result": action,
+                    "failure": action["error"], "verification_status": "FAILED"}
+        return result
+
+    def _remember_conversation(self, request, result):
+        if result.get("execution_mode") == "UNAVAILABLE":
+            return
+        history = self._conversations.get(request.session_id, [])
+        self._conversations[request.session_id] = [
+            *history[-2:], {"role": "user", "content": request.content[:100]},
+            {"role": "assistant", "content": result["response"][:100]},
+        ]
+        self._conversations.move_to_end(request.session_id)
+        if len(self._conversations) > 16:
+            self._conversations.popitem(last=False)
+
+    def _ask(self, prompt, authorized_tool, task, request=None):
         mem_before = self.monitor.snapshot()
         route = route_task(prompt, interpret_tool_result=authorized_tool is not None)
         if route.response is not None:
@@ -165,7 +281,7 @@ class ShaliniBrainCore:
                 "execution_mode": "DETERMINISTIC" if route.kind == "deterministic" else "UNAVAILABLE",
             }
         else:
-            if self.tool_only:
+            if self.tool_only or (request is not None and authorized_tool is not None):
                 if authorized_tool is not None:
                     if not task.tool_calls:
                         raise PermissionError("The task's tool budget is zero.")
@@ -175,13 +291,28 @@ class ShaliniBrainCore:
                     value = tool()
                     task.checkpoint("OBSERVE")
                     return {"response": value, "tool_result": value, "execution_mode": "DETERMINISTIC"}
-                return {"response": "Language generation requires a configured transformer.", "execution_mode": "UNAVAILABLE"}
+                return {"response": "Language generation requires a configured transformer.",
+                        "execution_mode": "UNAVAILABLE",
+                        **({"task_status": "FAILED", "failure": "backend_unavailable"} if request else {})}
             if self.inference_error:
+                if request is not None:
+                    return {"task_status": "FAILED", "failure": "backend_startup_failed",
+                            "execution_mode": "UNAVAILABLE"}
                 raise LlamaBackendError(self.inference_error)
             if self.code_cache is not None:
                 inference_resources = self.inference_monitor.snapshot() if self.inference_monitor else {}
                 self.budget.check_memory(inference_resources.get("process_ram_mb", 0.0))
-            result = self.cognitive_controller.process(prompt, authorized_tool=authorized_tool, route=route, task=task)
+            if request is None:
+                result = self.cognitive_controller.process(prompt, authorized_tool=authorized_tool, route=route, task=task)
+            else:
+                import config
+
+                strict = config.STRICT_WRITE_TEXT_FILE
+                result = self.cognitive_controller.process(
+                    prompt, route=route, task=task, instruction=self._instruction(request),
+                    conversation=self._conversations.get(request.session_id, ()),
+                )
+                result = self._application_result(result, request, task, strict)
         mem_after = self.monitor.snapshot()
         result["resources"] = {
             "ram_before_mb": mem_before.get("process_ram_mb", 0.0),

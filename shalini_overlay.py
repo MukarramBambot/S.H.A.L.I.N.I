@@ -115,8 +115,8 @@ class Overlay:
         if self._brain is None:
             with self._lock:
                 if self._brain is None:
-                    from agents.orchestrator import Orchestrator
-                    self._brain = Orchestrator()
+                    from brain.application import application_session
+                    self._brain = application_session("text")
         return self._brain
 
     def act_ask(self):
