@@ -23,6 +23,12 @@ class ResourceBudget:
             raise BudgetExceededError(
                 f"RAM budget exceeded: {ram_mb:.1f} MB > limit {self.profile.max_ram_mb} MB"
             )
+        if stats.get("available") and stats["system_available_ram_mb"] < 256:
+            raise BudgetExceededError("System memory pressure: at least 256 MiB available RAM is required.")
+
+    def can_start_background(self):
+        stats = self.monitor.snapshot()
+        return self.profile.name != "ECO" and stats.get("available", False) and stats["system_available_ram_mb"] >= 512
 
     def allocate_tokens(self, requested_tokens: int) -> int:
         return min(requested_tokens, self.profile.max_generation_tokens)

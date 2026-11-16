@@ -79,6 +79,8 @@ class ShaliniBrainCore:
         self.inference_error = None
         self.inference_monitor = None
         try:
+            if model_path:
+                self.budget.check_memory()
             if not tool_only:
                 self.backend.load(cfg)
         except LlamaBackendError as exc:
@@ -261,4 +263,5 @@ class ShaliniBrainCore:
                 **({"execution_mode": "UNAVAILABLE"} if self.tool_only else {}),
             },
             "resources": self.monitor.snapshot(),
+            "background_work_allowed": self.budget.can_start_background(),
         }
