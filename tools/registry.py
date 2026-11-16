@@ -51,11 +51,18 @@ def needs_confirm(name):
 
 
 def dispatch(name, args):
-    """Run the tool the model chose. Returns a string the model reads back."""
+    """Compatibility dispatch for trusted callers and unchanged legacy tools."""
     entry = _TOOLS.get(name)
     if entry is None:
         return f"(no such tool: {name})"
     return entry["fn"](**args)
+
+
+def dispatch_strict_write(raw_arguments, context, confirm):
+    """Model-facing write gate. Never calls the compatibility writer."""
+    from .strict_write import execute_strict_write
+
+    return execute_strict_write(raw_arguments, context, confirm)
 
 
 def names():

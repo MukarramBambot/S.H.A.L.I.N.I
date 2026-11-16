@@ -25,3 +25,9 @@ Phase: 15 of 16 (Resource scheduling and optional neural components)
 Plan: CPU guard verified. Target hardware and isolation pending.
 Status: T1 research prototype and optional Windows button adapter verified. Target-hardware evaluation remains open.
 Last activity: 2026-11-16 — Verified trained T1 restoration and generation, Qwen regression, TOON migration and disposable Windows action.
+
+## V3.1 side-phase checkpoint
+
+2026-11-17 — Phase 02 is complete for the scoped, opt-in legacy writer on supported local NTFS. The combined suite had 64 passes, one environment skip for symbolic-link creation and zero failures. The native junction, transaction conflict and rollback checks passed. Phase 03 has not started. The original v3.0 resource and offline milestones remain open.
+
+[Phase 02 plan](OPENJARVIS-V3.1-PHASE-02-PLAN.md) · [Phase 02 verification](OPENJARVIS-V3.1-PHASE-02-VERIFICATION.md)

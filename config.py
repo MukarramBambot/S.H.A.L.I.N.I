@@ -13,6 +13,11 @@ As we add ears, voice, tools and memory, their settings land in this file too.
 # keeps replies snappy. Pull it with  `ollama pull qwen2.5:3b`.
 MODEL = "qwen2.5:3b"
 
+# Opt-in for the legacy Agent's model-facing text writer. Set a trusted
+# absolute project root on local NTFS before enabling it.
+STRICT_WRITE_TEXT_FILE = False
+STRICT_WRITE_PROJECT_ROOT = None
+
 # Ollama runs a local server on your machine at this address. Leave it unless you
 # deliberately changed Ollama's host/port.
 OLLAMA_HOST = "http://localhost:11434"

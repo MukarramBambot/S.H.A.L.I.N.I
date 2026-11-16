@@ -11,11 +11,14 @@ assistant with the full toolset, exactly as before.
 """
 
 import json
+from threading import Event
+from uuid import uuid4
 
 import config
 import safety
 from brain.router import chat  # routed across cloud + local brains (falls back to local)
 from tools import schemas, dispatch, needs_confirm
+from tools.registry import dispatch_strict_write
 
 
 class Agent:
@@ -56,10 +59,20 @@ class Agent:
             tail = tail[1:]
         self.messages = self.messages[:n_sys] + tail
 
-    def run(self, user_text: str, max_steps: int = 6) -> str:
+    def run(self, user_text: str, max_steps: int = 6, *, cancelled: Event | None = None) -> str:
         """Handle one request, taking tool actions as needed; return the final reply."""
         self.messages.append({"role": "user", "content": user_text})
         self._trim()
+        write_context = None
+        if getattr(config, "STRICT_WRITE_TEXT_FILE", False):
+            from tools.strict_write import WriteContext
+
+            project_root = getattr(config, "STRICT_WRITE_PROJECT_ROOT", None)
+            write_context = WriteContext(
+                project_root, uuid4().hex, self.name, cancelled if cancelled is not None else Event(),
+                lambda: getattr(config, "STRICT_WRITE_TEXT_FILE", False)
+                and getattr(config, "STRICT_WRITE_PROJECT_ROOT", None) == project_root,
+            )
 
         for _ in range(max_steps):
             message = chat(
@@ -77,25 +90,29 @@ class Agent:
 
             # Run each tool the model asked for, and feed the results back.
             for call in tool_calls:
-                name = call["function"]["name"]
-                args = call["function"]["arguments"]
-                if isinstance(args, str):
-                    try:
-                        args = json.loads(args or "{}")
-                    except Exception:
-                        args = {}
-                args = dict(args) if isinstance(args, dict) else {}  # tolerate null/odd args
+                function = call["function"]
+                name = function["name"]
 
                 if self.tool_names is not None and name not in self.tool_names:
                     # The model reached for a tool outside this department's scope.
                     result = f"({name} isn't available to the {self.name} department)"
-                elif needs_confirm(name) and not safety.confirm(name, args, self.name):
-                    result = "(action cancelled by the user)"
+                elif name == "write_text_file" and write_context is not None:
+                    result = json.dumps(dispatch_strict_write(function.get("arguments"), write_context, safety.confirm))
                 else:
-                    try:
-                        result = dispatch(name, args)
-                    except Exception as e:
-                        result = f"(tool error: {e})"
+                    args = function["arguments"]
+                    if isinstance(args, str):
+                        try:
+                            args = json.loads(args or "{}")
+                        except Exception:
+                            args = {}
+                    args = dict(args) if isinstance(args, dict) else {}
+                    if needs_confirm(name) and not safety.confirm(name, args, self.name):
+                        result = "(action cancelled by the user)"
+                    else:
+                        try:
+                            result = dispatch(name, args)
+                        except Exception as e:
+                            result = f"(tool error: {e})"
 
                 # Canonical tool result: tool_call_id (for OpenAI-style providers)
                 # and name (for Gemini/Ollama) so the loop works on any brain.
