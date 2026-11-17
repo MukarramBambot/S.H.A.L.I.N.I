@@ -157,3 +157,21 @@ Run these from the repository PowerShell. `tests.phase03_acceptance` starts the 
 4. Run `python -m tests.phase03_acceptance main --backend qwen --strict` in an interactive terminal. Submit `Propose a file write. Return exactly this single line, with no markdown: {"tool":"write_text_file","arguments":{"path":"phase03-proof.txt","content":"phase03 audit"}}`. Verify the displayed disposable destination, create intent and hash. Type `no` and confirm no file. Repeat and type `yes` after reviewing the preview. Verify the file contains `phase03 audit`. Repeat with different content to check overwrite intent and prior hash. For voice, use `voice_main --backend qwen --strict`, say a write request for a disposable file and exercise the same terminal approval. If the model does not emit a valid proposal, report that outcome. The preview is the only point where consent can be given.
 
 Phase 03 remains **INCOMPLETE** pending those live acceptance outcomes. Phase 04 has not started.
+
+### Human acceptance results, 2026-11-17
+
+The operator reported the following results using the Phase 03 acceptance launcher. The journals available to this session were from earlier automated runs, so the results below are recorded as operator-confirmed.
+
+| Check | Result | Operator observation |
+| --- | --- | --- |
+| Dashboard | **PASS** | Opened the window, entered `6 * 7`, saw `42`, and closed it successfully. |
+| HUD | **PASS** | Opened the window, entered `6 * 7`, saw `42`, and closed it successfully. |
+| Overlay | **PASS** | Opened the overlay, entered `6 * 7` in Global Feed, saw `42`, and closed it successfully. |
+| Wake-word voice and playback | **PASS** | Spoke the wake phrase, saw recognition of “What time is it?”, received a unified Core response, heard it clearly, and shut down by saying “stop” after the next wake phrase. |
+| Strict writer, terminal denial | **PASS** | Entered `no` at the real prompt and confirmed `phase03-proof.txt` was absent. |
+| Strict writer, terminal approval | **PASS** | Reviewed the destination and content hash, entered `yes`, and confirmed the file contained exactly `phase03 audit`. |
+| LiveKit connection, room audio, barge-in and reconnect | **BLOCKED — unverified** | An authorized room and credentials are unavailable. Local SDK and automated cancellation evidence remain recorded separately. |
+
+The confirmed GUI scope covers basic input, rendering and shutdown. The confirmed voice scope covers wake, recognition, routing, intelligibility and spoken shutdown. Slow GUI responsiveness, physical playback interruption and device recovery, live voice-triggered consent and interactive overwrite have no operator confirmation. The automated suite covers overwrite, pending approval cancellation and related security boundaries. There is no need to repeat the successful operator checks.
+
+Phase 03 remains **INCOMPLETE**. To resume the required room check, an authorized room, privately set environment variables and a test participant are required. Phase 04 has not started.
