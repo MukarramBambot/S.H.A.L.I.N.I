@@ -97,7 +97,7 @@ class ShaliniAPI:
             with self._lock:
                 if self._brain is None:
                     from brain.application import application_session
-                    self._brain = application_session("text")
+                    self._brain = application_session("text", history_channel="dashboard")
         return self._brain
 
     # ── data feeds ────────────────────────────────────────────────────────────
@@ -137,8 +137,13 @@ class ShaliniAPI:
         }
 
     def weather(self, refresh=False):
+        import config
+
         if self._weather and not refresh:
             return self._weather
+        if config.BRAIN_CORE_ENABLED and not refresh:
+            return {"temp": "--", "desc": "offline", "feels": "--",
+                    "humidity": "--", "wind": "--", "city": "", "days": []}
         # Open-Meteo first (free, no key, reliable); wttr.in as the backup.
         for source in (self._open_meteo, self._wttr):
             try:

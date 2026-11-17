@@ -61,7 +61,7 @@ class ShaliniAPI:
             with self._lock:
                 if self._brain is None:
                     from brain.application import application_session
-                    self._brain = application_session("text")
+                    self._brain = application_session("text", history_channel="hud")
         return self._brain
 
     # ── called from the front-end ───────────────────────────────────────────

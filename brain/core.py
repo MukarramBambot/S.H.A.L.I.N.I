@@ -133,7 +133,11 @@ class ShaliniBrainCore:
                     self._remember_conversation(_request, result)
                 self._active_task = None
             return {**result, "task_id": task.task_id, "task_status": state}
-        except Exception as exc:
+        except (Exception, KeyboardInterrupt) as exc:
+            if isinstance(exc, KeyboardInterrupt):
+                if _request is None:
+                    raise
+                task.cancelled.set()
             failure = type(exc).__name__
             try:
                 task.remaining()
@@ -221,6 +225,8 @@ class ShaliniBrainCore:
             instruction = f"\nReply in the user's language ({request.language})."
         if config.STRICT_WRITE_TEXT_FILE and request.project_root and request.confirm and request.tool_calls:
             instruction += (
+                '\nFor a requested file write, direct the user to the explicit /write command.'
+                if request.require_typed_writes else
                 '\nFor a user-requested file write, propose one JSON object with keys "tool" and "arguments".'
                 ' The only supported tool is "write_text_file". Its arguments are "path" and "content".'
             )
@@ -228,10 +234,11 @@ class ShaliniBrainCore:
 
     def _application_result(self, result, request, task, strict_at_start):
         text = result["response"].strip()
+        if request.require_typed_writes and text.startswith(("{", "```")) and '"tool"' in text:
+            return {"task_status": "FAILED", "failure": "typed_write_required"}
         if text.startswith("{") and '"tool"' in text:
             import config
-            from tools.strict_write import TOOL, WriteContext, WriteRejected, _unique_object
-            from tools.registry import dispatch_strict_write
+            from tools.strict_write import TOOL, WriteRejected, _unique_object
 
             try:
                 proposal = json.loads(text, object_pairs_hook=_unique_object)
@@ -241,29 +248,119 @@ class ShaliniBrainCore:
                     or proposal["tool"] != TOOL or not task.tool_calls or not strict_at_start
                     or not config.STRICT_WRITE_TEXT_FILE):
                 return {"task_status": "FAILED", "failure": "tool_not_authorized"}
-            project = self.store.get_project(self.memory.project_id)
-            registered_root = project.get("root_path") if project else None
-            if registered_root and (not request.project_root or Path(registered_root) != Path(request.project_root)):
-                return {"task_status": "FAILED", "failure": "project_scope_mismatch"}
-            task.checkpoint("AUTHORIZE_PROPOSAL")
-
-            def scope_current():
-                task.remaining()
-                return (config.STRICT_WRITE_TEXT_FILE
-                        and config.STRICT_WRITE_PROJECT_ROOT == request.project_root)
-
-            context = WriteContext(request.project_root, task.task_id, request.source, task.cancelled, scope_current)
-            task.checkpoint("ACT_PROPOSAL")
-            action = dispatch_strict_write(proposal["arguments"], context, request.confirm)
-            if action["status"] == "verified":
-                return {**result, "response": "File write verified.", "tool_result": action,
-                        "verification_status": "VERIFIED"}
-            return {**result, "response": "", "task_status": "FAILED", "tool_result": action,
-                    "failure": action["error"], "verification_status": "FAILED"}
+            return {**result, **self._write_proposal(proposal["arguments"], request, task)}
         return result
+
+    def _file_scope(self, request, task):
+        import config
+        from tools.strict_write import WriteContext, WriteRejected
+
+        if not task.tool_calls or not config.STRICT_WRITE_TEXT_FILE:
+            raise WriteRejected("tool_not_authorized")
+        project = self.store.get_project(self.memory.project_id)
+        registered = project.get("root_path") if project else None
+        if registered and (not request.project_root or Path(registered) != Path(request.project_root)):
+            raise WriteRejected("project_scope_mismatch")
+
+        def scope_current():
+            task.remaining()
+            return config.STRICT_WRITE_TEXT_FILE and config.STRICT_WRITE_PROJECT_ROOT == request.project_root
+
+        return WriteContext(request.project_root, task.task_id, request.source, task.cancelled, scope_current)
+
+    def _write_proposal(self, arguments, request, task):
+        from tools.registry import dispatch_strict_write
+        from tools.strict_write import WriteRejected
+
+        try:
+            context = self._file_scope(request, task)
+        except WriteRejected as exc:
+            return {"response": "", "task_status": "FAILED", "failure": exc.category}
+        task.checkpoint("AUTHORIZE_PROPOSAL")
+        task.checkpoint("ACT_PROPOSAL")
+        action = dispatch_strict_write(arguments, context, request.confirm)
+        if action["status"] == "verified":
+            return {"response": "File write verified.", "tool_result": action,
+                    "verification_status": "VERIFIED"}
+        return {"response": "", "task_status": "FAILED", "tool_result": action,
+                "failure": action["error"], "verification_status": "FAILED"}
+
+    def _typed_command(self, request, task):
+        from tools.strict_write import WriteRejected, _unique_object, _writer, prepare_request
+
+        command, _, argument = request.content.strip().partition(" ")
+        result = {"execution_mode": "DETERMINISTIC"}
+        try:
+            if command == "/help" and not argument:
+                response = ('/write {"path":"note.txt","content":"exact text"}\n'
+                            '/read {"path":"note.txt"}\n'
+                            '/remember {"title":"project label","content":"the label is amber"}\n'
+                            '/recall project label\n'
+                            '/correct {"id":"MEMORY_ID","content":"corrected text"}\n/forget MEMORY_ID\n'
+                            '/clear-history')
+            elif command == "/write" and argument:
+                return {**result, **self._write_proposal(argument, request, task)}
+            elif command == "/read" and argument:
+                data = json.loads(argument, object_pairs_hook=_unique_object)
+                if type(data) is not dict or data.keys() != {"path"}:
+                    raise ValueError("Expected path")
+                context = self._file_scope(request, task)
+                target = prepare_request({**data, "content": ""}, context).target
+                task.checkpoint("AUTHORIZE")
+                if not context.scope_current():
+                    raise WriteRejected("project_scope_mismatch")
+                task.checkpoint("ACT")
+                response = _writer().read_text(target)
+            elif command == "/remember" and argument:
+                data = json.loads(argument, object_pairs_hook=_unique_object)
+                if type(data) is not dict or data.keys() != {"title", "content"}:
+                    raise ValueError("Expected title and content")
+                task.checkpoint("ACT")
+                record = self.memories.save("semantic", data["title"], data["content"], "user_text",
+                                            verified=True, task_id=task.task_id)
+                response = f"Saved project memory {record.memory_id}."
+            elif command == "/recall" and argument:
+                records = self.memories.search(argument)
+                response = "\n".join(f'{r["entity_id"]} {r["title"]}: {r["content"]}' for r in records)
+                response = response or "No matching project memory."
+            elif command == "/correct" and argument:
+                data = json.loads(argument, object_pairs_hook=_unique_object)
+                if type(data) is not dict or data.keys() != {"id", "content"} or not isinstance(data["id"], str):
+                    raise ValueError("Expected a memory ID and corrected content")
+                record = self.memories.get(data["id"])
+                response = "No such project memory."
+                if record is not None:
+                    task.checkpoint("ACT")
+                    self.memories.put(replace(record, content=data["content"], source="user_text",
+                                              task_id=task.task_id, verified=True))
+                    response = f"Corrected project memory {record.memory_id}."
+            elif command == "/forget" and argument:
+                task.checkpoint("ACT")
+                response = "Forgot project memory." if self.memories.delete(argument) else "No such project memory."
+            elif command == "/clear-history" and not argument:
+                task.checkpoint("ACT")
+                if request.history_channel:
+                    self.store.clear_text_turns(self.memory.project_id, request.history_channel)
+                self._conversations.pop(request.session_id, None)
+                response = "Cleared this chat history."
+            else:
+                return {**result, "task_status": "FAILED", "failure": "unknown_command"}
+        except WriteRejected as exc:
+            return {**result, "task_status": "FAILED", "failure": exc.category}
+        except (ValueError, RecursionError):
+            return {**result, "task_status": "FAILED", "failure": "invalid_command"}
+        except OSError:
+            return {**result, "task_status": "FAILED", "failure": "filesystem_error"}
+        return {**result, "response": response, "tool_result": command}
 
     def _remember_conversation(self, request, result):
         if result.get("execution_mode") == "UNAVAILABLE":
+            return
+        if request.source == "text" and request.history_channel:
+            if (result.get("execution_mode") in ("GGUF_NEURAL", "RESEARCH_TRANSFORMER")
+                    and result["response"].strip() and '"tool"' not in result["response"]):
+                self.store.append_text_turn(self.memory.project_id, request.history_channel,
+                                            request.content, result["response"])
             return
         history = self._conversations.get(request.session_id, [])
         self._conversations[request.session_id] = [
@@ -274,7 +371,17 @@ class ShaliniBrainCore:
         if len(self._conversations) > 16:
             self._conversations.popitem(last=False)
 
+    def _conversation(self, request):
+        if request.source == "text" and request.history_channel:
+            turns = self.store.recent_text_turns(self.memory.project_id, request.history_channel)
+            return [message for user, assistant in turns for message in (
+                {"role": "user", "content": user}, {"role": "assistant", "content": assistant},
+            )]
+        return self._conversations.get(request.session_id, ())
+
     def _ask(self, prompt, authorized_tool, task, request=None):
+        if request is not None and request.source == "text" and prompt.lstrip().startswith("/"):
+            return self._typed_command(request, task)
         mem_before = self.monitor.snapshot()
         route = route_task(prompt, interpret_tool_result=authorized_tool is not None)
         if route.response is not None:
@@ -323,7 +430,7 @@ class ShaliniBrainCore:
                 strict = config.STRICT_WRITE_TEXT_FILE
                 result = self.cognitive_controller.process(
                     prompt, route=route, task=task, instruction=self._instruction(request),
-                    conversation=self._conversations.get(request.session_id, ()),
+                    conversation=self._conversation(request),
                 )
                 result = self._application_result(result, request, task, strict)
         mem_after = self.monitor.snapshot()

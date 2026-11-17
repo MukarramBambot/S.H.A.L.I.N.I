@@ -46,6 +46,18 @@ class BrainSQLiteStore:
                     updated_at REAL NOT NULL
                 );
             """)
+            conn.execute("""
+                CREATE TABLE IF NOT EXISTS text_chat_turns (
+                    id INTEGER PRIMARY KEY,
+                    project_id TEXT NOT NULL REFERENCES projects(project_id) ON DELETE CASCADE,
+                    channel TEXT NOT NULL,
+                    user_text TEXT NOT NULL,
+                    assistant_text TEXT NOT NULL
+                )
+            """)
+            conn.execute("""
+                CREATE INDEX IF NOT EXISTS text_chat_scope ON text_chat_turns(project_id, channel, id)
+            """)
 
             # Tasks and Checkpoints
             conn.execute("""
@@ -152,6 +164,32 @@ class BrainSQLiteStore:
             return dict(row) if row else None
 
     # --- Tasks & Checkpoints ---
+
+    def recent_text_turns(self, project_id, channel):
+        with self._get_connection() as conn:
+            rows = conn.execute(
+                "SELECT user_text, assistant_text FROM text_chat_turns "
+                "WHERE project_id = ? AND channel = ? ORDER BY id DESC LIMIT 2",
+                (project_id, channel),
+            ).fetchall()
+        return [tuple(row) for row in reversed(rows)]
+
+    def append_text_turn(self, project_id, channel, user_text, assistant_text):
+        with self._get_connection() as conn:
+            conn.execute(
+                "INSERT INTO text_chat_turns(project_id, channel, user_text, assistant_text) VALUES (?, ?, ?, ?)",
+                (project_id, channel, user_text[:100], assistant_text[:100]),
+            )
+            conn.execute(
+                "DELETE FROM text_chat_turns WHERE project_id = ? AND channel = ? AND id NOT IN "
+                "(SELECT id FROM text_chat_turns WHERE project_id = ? AND channel = ? ORDER BY id DESC LIMIT 2)",
+                (project_id, channel, project_id, channel),
+            )
+
+    def clear_text_turns(self, project_id, channel):
+        with self._get_connection() as conn:
+            conn.execute("DELETE FROM text_chat_turns WHERE project_id = ? AND channel = ?",
+                         (project_id, channel))
 
     def record_task_stage(self, project_id, task_id, index, stage, status, failure):
         now = time.time()

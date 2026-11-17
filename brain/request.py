@@ -22,3 +22,5 @@ class BrainRequest:
     issued_at: float = field(default_factory=monotonic)
     cancelled: Event = field(default_factory=Event, repr=False)
     confirm: Callable | None = field(default=None, repr=False)
+    history_channel: str | None = None
+    require_typed_writes: bool = False

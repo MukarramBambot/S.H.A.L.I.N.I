@@ -139,6 +139,16 @@ class UnifiedTests(unittest.TestCase):
             overlay._bubble.assert_called_once_with("42")
         self.factory.assert_called_once()
 
+    def test_dashboard_unified_startup_does_not_fetch_weather(self):
+        from shalini_dashboard import ShaliniAPI
+
+        dashboard = ShaliniAPI()
+        with patch.object(dashboard, "_open_meteo") as weather:
+            self.assertEqual(dashboard.weather()["desc"], "offline")
+            weather.assert_not_called()
+            dashboard.weather(refresh=True)
+            weather.assert_called_once()
+
     def test_overlay_drops_repeat_submission_while_request_is_pending(self):
         from shalini_overlay import Overlay
 
@@ -266,6 +276,96 @@ class UnifiedTests(unittest.TestCase):
             self.assertEqual(result["task_status"], "FAILED")
             self.assertEqual(result["verification_status"], "NOT_PERFORMED")
             self.assertFalse(result["fallback_used"])
+
+    @unittest.skipUnless(os.name == "nt", "NTFS writer required")
+    def test_typed_file_commands_use_exact_bytes_and_fresh_consent(self):
+        confirm = Mock(side_effect=[False, True, True])
+        session = UnifiedSession(self.host, "text", confirm=confirm, require_typed_writes=True)
+        target = self.root / "typed note.txt"
+        with patch.object(self.core.backend, "generate") as infer:
+            duplicate = session.request('/write {"path":"wrong.txt","path":"typed note.txt","content":"bad"}')
+            self.assertEqual(self.host.submit(duplicate)["failure"], "invalid_arguments")
+            denied = self.host.submit(session.request('/write {"path":"typed note.txt","content":"old draft"}'))
+            self.assertEqual(denied["failure"], "approval_denied")
+            self.assertFalse(target.exists())
+            created = self.host.submit(session.request('/write {"path":"typed note.txt","content":"café\\n"}'))
+            self.assertEqual(created["verification_status"], "VERIFIED")
+            self.assertEqual(target.read_bytes(), "café\n".encode())
+            self.assertEqual(session.handle('/read {"path":"typed note.txt"}'), "café\n")
+            self.assertEqual(self.host.submit(session.request('/read {"path":"../outside.txt"}'))["failure"],
+                             "unsafe_target")
+            overwritten = self.host.submit(session.request('/write {"path":"typed note.txt","content":"new"}'))
+            self.assertEqual(overwritten["verification_status"], "VERIFIED")
+            self.assertEqual(target.read_bytes(), b"new")
+            os.link(target, self.root / "linked.txt")
+            self.assertEqual(self.host.submit(session.request('/read {"path":"linked.txt"}'))["failure"],
+                             "unsafe_target")
+            infer.assert_not_called()
+        previews = [call.args[1] for call in confirm.call_args_list]
+        self.assertEqual([item["operation"] for item in previews], ["create", "create", "overwrite"])
+        self.assertEqual(len({item["task"] for item in previews}), 3)
+        self.assertEqual(len({item["content_sha256"] for item in previews}), 3)
+
+    def test_text_surface_never_authorizes_bare_or_fenced_model_proposals(self):
+        from tools.registry import dispatch_strict_write
+
+        confirm = Mock(return_value=True)
+        payload = '{"tool":"write_text_file","arguments":{"path":"invented.txt","content":"incorrect"}}'
+        with patch("brain.application._host", self.host), \
+                patch("tools.registry.dispatch_strict_write", wraps=dispatch_strict_write) as dispatch:
+            chat = application_session("text", history_channel="terminal")
+            chat.confirm = confirm
+            for output in (payload, f"```json\n{payload}\n```"):
+                with patch.object(self.core.backend, "generate", return_value=generation(output)):
+                    result = self.host.submit(chat.request("Create a disposable note."))
+                self.assertEqual(result["failure"], "typed_write_required")
+                self.assertFalse(result["fallback_used"])
+            dispatch.assert_not_called()
+        confirm.assert_not_called()
+        self.assertFalse((self.root / "invented.txt").exists())
+
+    def test_typed_memory_and_text_history_survive_restart_and_scope(self):
+        from dataclasses import replace
+
+        session = UnifiedSession(self.host, "text", history_channel="terminal")
+        response = session.handle('/remember {"title":"Juniper label","content":"Juniper is cobalt"}')
+        memory_id = response.removesuffix(".").split()[-1]
+        reply = replace(generation("stored reply"), execution_mode="GGUF_NEURAL")
+        with patch.object(self.core.backend, "generate", return_value=reply):
+            session.handle("first chat.")
+            session.handle("second chat.")
+            session.handle("third chat.")
+        reopened = ShaliniBrainCore("fixture", store=BrainSQLiteStore(self.store.db_path))
+        self.addCleanup(reopened.close)
+        host = CoreHost("qwen", lambda: reopened)
+        self.addCleanup(host.close)
+        terminal = UnifiedSession(host, "text", history_channel="terminal")
+        dashboard = UnifiedSession(host, "text", history_channel="dashboard")
+        with patch.object(reopened.backend, "generate", return_value=reply) as generate:
+            self.assertIn("[Model response · unverified]", terminal.handle("What is the Juniper label?"))
+            messages = generate.call_args.args[0]
+            self.assertIn("Juniper is cobalt", messages[0]["content"])
+            self.assertEqual([message["content"] for message in messages[1:-1:2]], ["second chat.", "third chat."])
+            dashboard.handle("What is the Juniper label?")
+            self.assertEqual(len(generate.call_args.args[0]), 2)
+        self.assertEqual(self.store.recent_text_turns("different-project", "terminal"), [])
+        self.assertIn("cobalt", dashboard.handle("/recall Juniper"))
+        terminal.handle('/correct ' + json.dumps({"id": memory_id, "content": "Juniper is amber"}))
+        self.assertIn("amber", dashboard.handle("/recall Juniper"))
+        terminal.handle("/forget " + memory_id)
+        self.assertEqual(dashboard.handle("/recall Juniper"), "No matching project memory.")
+        terminal.handle("/clear-history")
+        self.assertEqual(self.store.recent_text_turns("fixture", "terminal"), [])
+        self.assertTrue(self.store.recent_text_turns("fixture", "dashboard"))
+
+    def test_keyboard_interrupt_records_cancelled_and_allows_next_text_turn(self):
+        chat = self.session("text")
+        request = chat.request("Explain this policy.")
+        with patch.object(self.core.backend, "generate", side_effect=KeyboardInterrupt):
+            result = self.host.submit(request)
+        self.assertEqual(result["task_status"], "CANCELLED")
+        self.assertEqual(self.core.recover_task(request.request_id)["task_status"], "CANCELLED")
+        self.assertEqual(chat.handle("6 * 7"), "42")
 
     def test_reproduced_fenced_voice_proposal_never_reaches_dispatch(self):
         transcript = "Create a file named voiceproof.txt with the exact content phase 3 audit."

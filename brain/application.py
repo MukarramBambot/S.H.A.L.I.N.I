@@ -122,25 +122,38 @@ class CoreHost:
 
 
 class UnifiedSession:
-    def __init__(self, host, source, confirm=terminal_confirm):
+    def __init__(self, host, source, confirm=terminal_confirm, *, history_channel=None, require_typed_writes=False):
         self.host = host
         self.source = source
         self.session_id = uuid4().hex
         self.confirm = confirm
+        self.history_channel = history_channel
+        self.require_typed_writes = require_typed_writes
 
     def request(self, text, lang=None):
         return BrainRequest(text, self.source, self.session_id, language=lang,
-                            project_root=config.STRICT_WRITE_PROJECT_ROOT, confirm=self.confirm)
+                            project_root=config.STRICT_WRITE_PROJECT_ROOT, confirm=self.confirm,
+                            history_channel=self.history_channel, require_typed_writes=self.require_typed_writes)
 
     @staticmethod
     def render(result):
         if result["task_status"] == "COMPLETED":
-            return result.get("response", "")
+            response = result.get("response", "")
+            if (result.get("source") == "text" and result.get("verification_status") == "NOT_PERFORMED"
+                    and result.get("execution_mode") in ("GGUF_NEURAL", "RESEARCH_TRANSFORMER")):
+                return f"{response or 'The model returned no text.'}\n[Model response · unverified]"
+            return response
         if result.get("verification_status") == "VERIFIED":
             return "The file write committed, but I could not finish recording the task."
         if result.get("failure") == "commit_outcome_unknown":
             return "I could not confirm the write. Inspect the file before trying again."
         reason = result.get("failure", result["task_status"])
+        if reason == "typed_write_required":
+            return 'No file was written. Use /write {"path":"note.txt","content":"exact text"} to request approval.'
+        if reason in ("invalid_command", "unknown_command"):
+            return f"I hit a snag, boss — {reason}. Use /help for command syntax."
+        if reason == "backend_startup_failed":
+            return "I hit a snag, boss — backend_startup_failed. Check the configured local model and restart."
         return f"I hit a snag, boss — {reason}."
 
     def handle(self, text, lang=None):
@@ -162,7 +175,7 @@ _host = None
 _host_lock = Lock()
 
 
-def application_session(source, *, plain_legacy=False):
+def application_session(source, *, plain_legacy=False, history_channel=None):
     global _host
     if not config.BRAIN_CORE_ENABLED:
         if plain_legacy:
@@ -176,7 +189,7 @@ def application_session(source, *, plain_legacy=False):
         if _host is None:
             _host = CoreHost()
             atexit.register(_host.close)
-        return UnifiedSession(_host, source)
+        return UnifiedSession(_host, source, history_channel=history_channel, require_typed_writes=source == "text")
 
 
 def close_application():

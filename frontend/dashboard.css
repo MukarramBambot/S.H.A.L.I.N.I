@@ -145,7 +145,7 @@ h3 small{color:var(--mut);letter-spacing:1px;font-weight:400;float:right}
 .notif div{flex:1}.notif b{display:block;color:var(--ink);font-size:12px}.notif span{color:var(--mut)}
 .notif time{color:var(--mut);font-size:10px}
 .feed .feedbody{display:flex;flex-direction:column;gap:10px}
-.feed p{font-size:13px;color:var(--ink);line-height:1.5}
+.feed p{font-size:13px;color:var(--ink);line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
 .feed #feedrun{align-self:flex-start;padding:8px 18px;border-radius:8px;border:1px solid var(--cy);
   background:rgba(72,198,255,.14);color:var(--cy);cursor:pointer;font-size:12px;letter-spacing:1px}
 .feed #feedrun:hover{background:rgba(72,198,255,.3)}

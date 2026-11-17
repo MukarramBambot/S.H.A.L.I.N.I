@@ -1,16 +1,21 @@
 ---
 phase: v3.1-03
-status: gaps_found
+status: passed
+acceptance_scope: text_chat_first
+original_voice_inclusive_acceptance: incomplete_deferred
 covered_files:
   - .planning/OPENJARVIS-V3.1-PHASE-03-PLAN.md
   - brain/application.py
   - brain/cognition/reasoning.py
   - brain/core.py
+  - brain/knowledge/sqlite_store.py
   - brain/request.py
   - config.py
   - docs/SHALINI_BRAIN_V3_1_PHASE_03_FINAL_ACCEPTANCE.md
+  - docs/SHALINI_BRAIN_V3_1_PHASE_03_TEXT_FIRST_ACCEPTANCE.md
   - docs/SHALINI_BRAIN_V3_1_PHASE_03_UNIFIED_INTEGRATION.md
   - ears/wakeword.py
+  - frontend/dashboard.css
   - frontend/dashboard.js
   - main.py
   - requirements.txt
@@ -21,12 +26,12 @@ covered_files:
   - tests/phase03_acceptance.py
   - tests/test_llama_backend.py
   - tests/test_unified_application.py
+  - tools/windows_write.py
   - voice/livekit_adapters.py
   - voice/tts.py
   - voice_main.py
-covered_digest: "v2:sha256:a26f1bd2f20c621cd214fef2a1b347e7f9b1b98dc9c241f150b02b8b8000e14e"
-behavior_unverified: 4
-behavior_unverified_items:
+covered_digest: "v2:sha256:aed1a5220d9db80841039763978e4c69b7eb00ef39036f18c1c001169287d7a2"
+deferred_voice_items:
   - truth: "Physical playback recovers after a device reconnect."
     test: "Cycle a playback device safely, then ask another question."
     expected: "The next response is audible."
@@ -39,6 +44,8 @@ behavior_unverified_items:
     test: "Speak the disposable write request, verify arguments and exercise terminal denial and approval."
     expected: "The preview shows the intended scope and only the approved action commits."
     why_human: "Human terminal creation and overwrite passed. Natural spoken proposal generation failed. A valid native Qwen voice-source control reached the strict gate and failed closed on denial."
+behavior_unverified: 1
+behavior_unverified_items:
   - truth: "The strict writer denies the native Windows symbolic-link fixture."
     test: "Create a symlink in a disposable project and submit a strict write through it."
     expected: "The writer denies the action and the outside directory is unchanged."
@@ -82,3 +89,9 @@ The final run recorded 84 passes, zero failures, one symbolic-link permission sk
 The preceding independent audit fingerprint was `v2:sha256:61fd8e0d0c3e218e52513f6b7d4b6786c4ba4be37b9937b45ca4fb190a227d9d`. The operator confirmed audible playback interruption and recovery, spoken shutdown, and real overwrite denial and approval. The voice-triggered consent case failed because the spoken request did not yield the expected proposal. A native replay found transcription changes and Qwen formatting and argument errors. A valid control passed through the voice authorization boundary and wrote nothing after denial. The targeted rerun passed 50 tests with one permission skip and zero failures. Phase 03 remains **INCOMPLETE**. [Voice proposal diagnosis](../docs/SHALINI_BRAIN_V3_1_PHASE_03_FINAL_ACCEPTANCE.md#voice-triggered-consent-diagnosis)
 
 The preceding operator follow-up fingerprint was `v2:sha256:50c0e396ebafa8b587ab1253c4698793d53d8a80e1ca0e0233cb363c65da063b`. The original console transcript is unavailable. Reproduction fixtures now cover unchanged transcript forwarding, fenced proposals staying outside all dispatch, and mandatory trusted consent for a structurally valid proposal with changed bytes. The production path is unchanged. The full run passed 86 tests, with zero failures, one symbolic-link permission skip and six passed rebrand checks. Live voice-triggered consent remains failed.
+
+## Revised text-first acceptance, 2026-11-17
+
+The prior voice-inclusive verification fingerprint was `v2:sha256:a26f1bd2f20c621cd214fef2a1b347e7f9b1b98dc9c241f150b02b8b8000e14e`. The operator approved deferring all voice acceptance to a later milestone. Its original incomplete status and spoken-write failure remain recorded.
+
+The revised scope is **COMPLETE**. The actual CLI and three native text windows passed. Native Qwen and T1 produced output through the existing Core. SQLite retained project facts and prior turns across processes. Exact typed commands exercised real NTFS deny, create, overwrite, read and corrected preview paths. Ctrl+C in the actual terminal journaled cancellation and allowed a subsequent Qwen reply. Native GUI slow-inference tests and the full suite passed. Of 92 tests, 91 passed and one old symbolic-link fixture remained skipped for Windows permissions. No tests failed and all six rebrand checks passed. Phase 04 is ready for separate authorization and has not started. [Text-first acceptance](../docs/SHALINI_BRAIN_V3_1_PHASE_03_TEXT_FIRST_ACCEPTANCE.md)

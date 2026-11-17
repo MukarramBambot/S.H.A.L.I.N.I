@@ -21,10 +21,13 @@ sys.stdout.reconfigure(encoding="utf-8")
 
 
 def main():
-    shalini = application_session("text", plain_legacy=not getattr(config, "ORCHESTRATOR_ENABLED", True))
+    shalini = application_session("text", plain_legacy=not getattr(config, "ORCHESTRATOR_ENABLED", True),
+                                  history_channel="terminal")
     respond = shalini.handle if hasattr(shalini, "handle") else shalini.run
     backend = config.BRAIN_CORE_BACKEND if config.BRAIN_CORE_ENABLED else config.MODEL
     print(f"SHALINI online — brain: {backend}. (type 'exit' to leave)\n")
+    if config.BRAIN_CORE_ENABLED:
+        print("Use /help for local text commands.\n")
     try:
         _chat_loop(respond)
     finally:

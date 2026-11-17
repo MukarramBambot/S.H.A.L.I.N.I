@@ -117,7 +117,7 @@ class Overlay:
             with self._lock:
                 if self._brain is None:
                     from brain.application import application_session
-                    self._brain = application_session("text")
+                    self._brain = application_session("text", history_channel="overlay")
         return self._brain
 
     def act_ask(self):

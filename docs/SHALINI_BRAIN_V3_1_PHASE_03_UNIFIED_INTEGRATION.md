@@ -183,3 +183,7 @@ The operator subsequently authorized a temporary loopback LiveKit server. A real
 [Independent audit and acceptance matrix](SHALINI_BRAIN_V3_1_PHASE_03_FINAL_ACCEPTANCE.md)
 
 The operator then confirmed physical playback interruption and recovery and real terminal overwrite denial and approval. Voice-triggered consent failed at proposal generation. A native reproduction exercised STT, Qwen and the shared strict gate. [Voice proposal diagnosis](SHALINI_BRAIN_V3_1_PHASE_03_FINAL_ACCEPTANCE.md#voice-triggered-consent-diagnosis)
+
+## Approved text-first closure, 2026-11-17
+
+The revised text/chat-first Phase 03 is **COMPLETE**. The accepted text path includes deterministic scoped file commands, local chat history, durable project facts, explicit backend selection, typed approval and cancellation recovery. The historical voice-inclusive status above remains incomplete and deferred. Phase 04 has not started. [Text-first acceptance and command reference](SHALINI_BRAIN_V3_1_PHASE_03_TEXT_FIRST_ACCEPTANCE.md)

@@ -183,6 +183,17 @@ class WindowsWriter:
             finally:
                 self.close(handle)
 
+    def read_text(self, target):
+        with self._pin(target.parent) as ancestors:
+            pinned_target = ancestors[0] + str(target)[len(target.anchor):]
+            handle = self._handle(self.open(pinned_target, _READ, _SHARE_READ, None,
+                                            _EXISTING, _OPEN_REPARSE, None))
+            try:
+                self._metadata(handle, pinned_target)
+                return self._bytes(handle).decode("utf-8")
+            finally:
+                self.close(handle)
+
     def write_exact(self, target, payload, observed, timeout_ms, check_active):
         with self._pin(target.parent) as ancestors:
             if ancestors != observed[0]:

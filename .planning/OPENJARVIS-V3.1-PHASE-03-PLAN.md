@@ -19,3 +19,7 @@ must_haves:
   <verify>Run the actual CLI, isolated voice transport fixtures, live local backends, authorization and resource checks.</verify>
   <done>Record evidence and limitations. Keep the compatibility path selectable and leave Phase 04 untouched.</done>
 </task>
+
+## Approved text-first amendment
+
+2026-11-17. Preserve the voice implementation and its original evidence. For the revised acceptance, add a deterministic typed route for file operations and explicit durable project facts. Keep the existing strict writer and validate both native model paths and text interfaces. Record any unresolved behavior before closing the revised scope.
