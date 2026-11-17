@@ -303,7 +303,6 @@ class CodeCacheIndex:
         if not limit or not query.strip():
             return []
         root = self._project_root(project_id)
-        hits = self.store.search_fts(query=query, project_id=project_id, limit=limit * 3, entity_type="CODE_CHUNK")
         stale = {}
         results = []
         with self.store._get_connection() as conn:
@@ -312,33 +311,40 @@ class CodeCacheIndex:
                 SELECT * FROM code_chunks WHERE project_id = ? AND instr(lower(symbol_name), lower(?)) > 0
                 ORDER BY length(symbol_name), chunk_id LIMIT ?
             """, (project_id, query, limit * 3)).fetchall()
-            known = {row["chunk_id"] for row in rows}
-            for hit in hits:
-                if hit["entity_id"] not in known:
+            checked = {}
+            def validate(candidates):
+                for row in candidates:
+                    if len(results) == limit:
+                        return
+                    path = row["file_path"]
+                    if path not in checked:
+                        if len(checked) >= min(12, limit * 2):
+                            continue
+                        if not self._in_scope(path, root):
+                            checked[path] = False
+                            continue
+                        fingerprint = self._fingerprint(conn, project_id, path)
+                        snapshot = _source_snapshot(path) if fingerprint else None
+                        checked[path] = snapshot is not None and snapshot[1] == fingerprint
+                        if not checked[path]:
+                            stale[path] = fingerprint
+                    if checked[path]:
+                        results.append(CodeChunk(**{k: row[k] for k in row.keys() if k != "updated_at"}))
+
+            validate(rows)
+            if not results:
+                hits = self.store.search_fts(query=query, project_id=project_id, limit=limit * 3,
+                                             entity_type="CODE_CHUNK")
+                known = {row["chunk_id"] for row in rows}
+                fallback = []
+                for hit in hits:
+                    if hit["entity_id"] in known:
+                        continue
                     row = conn.execute("SELECT * FROM code_chunks WHERE chunk_id = ? AND project_id = ?",
                                        (hit["entity_id"], project_id)).fetchone()
                     if row:
-                        rows.append(row)
-            checked = {}
-            for row in rows:
-                if results and row["chunk_id"] not in known and results[0].chunk_id in known:
-                    break
-                if len(results) == limit:
-                    break
-                path = row["file_path"]
-                if path not in checked:
-                    if len(checked) >= min(12, limit * 2):
-                        continue
-                    if not self._in_scope(path, root):
-                        checked[path] = False
-                        continue
-                    fingerprint = self._fingerprint(conn, project_id, path)
-                    snapshot = _source_snapshot(path) if fingerprint else None
-                    checked[path] = snapshot is not None and snapshot[1] == fingerprint
-                    if not checked[path]:
-                        stale[path] = fingerprint
-                if checked[path]:
-                    results.append(CodeChunk(**{k: row[k] for k in row.keys() if k != "updated_at"}))
+                        fallback.append(row)
+                validate(fallback)
         for path, fingerprint in stale.items():
             self._prune(project_id, path, fingerprint)
         return results

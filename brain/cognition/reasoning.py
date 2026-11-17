@@ -39,7 +39,7 @@ class CognitiveController:
 
     def process(
         self, user_request: str, *, authorized_tool: Optional[str] = None, route: Optional[TaskRoute] = None,
-        task=None, conversation=(), instruction="",
+        task=None, conversation=(), instruction="", check_resources=None,
     ) -> Dict[str, Any]:
         route = route or route_task(user_request, interpret_tool_result=authorized_tool is not None)
         intent = route.intent
@@ -95,6 +95,9 @@ class CognitiveController:
         if task is not None:
             options = {"max_tokens": task.max_tokens, "timeout_seconds": task.remaining(),
                        "cancelled": task.cancelled}
+            task.progress = ("GENERATING", None)
+        if check_resources is not None:
+            options["check_resources"] = check_resources
         if len(scopes) > 1:
             options["context_alternatives"] = [prompt(*scope) for scope in scopes[1:]]
         gen_result = self.backend.generate(prompt(*scopes[0]), options=options)

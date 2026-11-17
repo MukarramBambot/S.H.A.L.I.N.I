@@ -25,7 +25,7 @@ from .knowledge.memory_manager import MemoryManager
 from .knowledge.sqlite_store import BrainSQLiteStore, TaskJournalConflict
 from .resources.profiles import get_profile, ResourceProfile
 from .resources.monitor import ResourceMonitor
-from .resources.budget import ResourceBudget
+from .resources.budget import BudgetExceededError, ResourceBudget
 from .request import BrainRequest
 from .research.search import InternetResearchEngine
 from .coding.repository_map import RepositoryMapper
@@ -46,13 +46,14 @@ class ShaliniBrainCore:
     """
 
     def __init__(
-        self, project_id: str = "shalini_default", profile_name: str = "ECO", *,
+        self, project_id: str = "shalini_default", profile_name: Optional[str] = None, *,
         model_path: Optional[str] = None, llama_server: Optional[str] = None,
         model_sha256: Optional[str] = None, store: Optional[BrainSQLiteStore] = None,
         tool_only: bool = False,
         t1_checkpoint: Optional[str] = None,
         auto_backend: bool = False,
         startup_cancelled=None,
+        defer_model=False,
         computer=None,
     ):
         self.profile: ResourceProfile = get_profile(profile_name)
@@ -65,6 +66,7 @@ class ShaliniBrainCore:
         self.computer = computer
         self._task_lock = Lock()
         self._active_task = None
+        self._unloading_model = False
         self._conversations = OrderedDict()
         self.research_engine = InternetResearchEngine()
         
@@ -75,22 +77,46 @@ class ShaliniBrainCore:
         self.requested_backend = ("auto" if auto_backend else "t1" if t1_checkpoint else
                                   "tools" if tool_only else "qwen" if qwen_path else "legacy")
         self.fallback_reason = None
-        try:
-            self._load_backend(t1_checkpoint if auto_backend or t1_checkpoint else qwen_path,
-                               prefer_t1=bool(auto_backend or t1_checkpoint), llama_server=llama_server,
-                               model_sha256=model_sha256)
-        except RuntimeError as exc:
-            from .inference.shalini_t1_backend import T1StartupError
-
-            if (not auto_backend or not qwen_path or not isinstance(exc, T1StartupError)
-                    or (startup_cancelled is not None and startup_cancelled.is_set())):
-                raise
-            self.backend.unload()
-            self.fallback_reason = "t1_startup_failed"
-            self._load_backend(qwen_path, prefer_t1=False, llama_server=llama_server, model_sha256=model_sha256)
+        self._selection = (t1_checkpoint, qwen_path, llama_server, model_sha256)
+        self._pending_model = bool(defer_model and self.requested_backend in ("t1", "qwen", "auto"))
+        self.inference_error = None
+        self.inference_monitor = None
+        self._llama_config = None
+        self.backend = CPURuntimeAdapter()
+        if not self._pending_model:
+            self._activate_model(startup_cancelled)
         self.cognitive_controller = CognitiveController(self.backend, self.memory, self.code_cache, self.memories)
 
-    def _load_backend(self, model_path, *, prefer_t1, llama_server, model_sha256):
+    def _activate_model(self, startup_cancelled=None, timeout=120):
+        from .inference.shalini_t1_backend import T1StartupError
+
+        t1_checkpoint, qwen_path, llama_server, model_sha256 = self._selection
+        prefer_t1 = self.requested_backend in ("t1", "auto")
+        self.fallback_reason = None
+        deadline = monotonic() + timeout
+        try:
+            try:
+                self._load_backend(t1_checkpoint if prefer_t1 else qwen_path, prefer_t1=prefer_t1,
+                                   llama_server=llama_server, model_sha256=model_sha256,
+                                   cancelled=startup_cancelled, timeout=timeout)
+            except T1StartupError:
+                if (self.requested_backend != "auto" or not qwen_path
+                        or (startup_cancelled is not None and startup_cancelled.is_set())):
+                    raise
+                remaining = deadline - monotonic()
+                if remaining <= 0:
+                    raise TimeoutError("Local model startup deadline expired.")
+                self.backend.unload()
+                self.fallback_reason = "t1_startup_failed"
+                self._load_backend(qwen_path, prefer_t1=False, llama_server=llama_server,
+                                   model_sha256=model_sha256, cancelled=startup_cancelled, timeout=remaining)
+        except BaseException:
+            self.budget.lease.release()
+            raise
+        if self.inference_error:
+            self.budget.lease.release()
+
+    def _load_backend(self, model_path, *, prefer_t1, llama_server, model_sha256, cancelled, timeout):
         if prefer_t1:
             from .inference.shalini_t1_backend import T1Backend
             self.backend = T1Backend()
@@ -104,7 +130,11 @@ class ShaliniBrainCore:
             context_window=1024 if prefer_t1 else 2048 if model_path and self.profile.name == "ECO" else self.profile.context_tokens,
             max_tokens=32 if prefer_t1 else self.budget.allocate_tokens(256) if model_path else self.profile.max_generation_tokens,
             extra_params={
-                "n_threads": 4 if self.profile.name == "ECO" else self.profile.cpu_threads,
+                "n_threads": 4 if self.profile.name == "ECO" and not prefer_t1 else self.profile.cpu_threads,
+                "load_cancelled": cancelled,
+                "load_timeout_seconds": timeout,
+                "graph_decode": prefer_t1,
+                "batch_size": 128 if self.profile.name == "LOW-END" else 256,
                 "sha256": model_sha256 or os.environ.get("SHALINI_GGUF_SHA256"),
             },
         )
@@ -116,7 +146,7 @@ class ShaliniBrainCore:
         self._llama_config = cfg if isinstance(self.backend, LlamaBackend) else None
         try:
             if model_path:
-                self.budget.check_memory()
+                self.budget.admit_model("t1" if prefer_t1 else "qwen", model_path)
             if not self.tool_only:
                 self.backend.load(cfg)
         except LlamaBackendError as exc:
@@ -169,11 +199,15 @@ class ShaliniBrainCore:
                 self._active_task = None
             return {**result, "task_id": task.task_id, "task_status": state}
         except (Exception, KeyboardInterrupt) as exc:
+            if isinstance(exc, BudgetExceededError) and self.budget.lease.held:
+                self.close()
+                self._pending_model = True
             if isinstance(exc, KeyboardInterrupt):
                 if _request is None:
                     raise
                 task.cancelled.set()
-            failure = "duplicate_or_closed_task" if isinstance(exc, TaskJournalConflict) else type(exc).__name__
+            failure = {"TaskJournalConflict": "duplicate_or_closed_task",
+                       "T1StartupError": "backend_startup_failed"}.get(type(exc).__name__, type(exc).__name__)
             try:
                 task.remaining()
             except TaskStopped as stopped:
@@ -623,6 +657,13 @@ class ShaliniBrainCore:
                 return {"response": "Language generation requires a configured transformer.",
                         "execution_mode": "UNAVAILABLE",
                         **({"task_status": "FAILED", "failure": "backend_unavailable"} if request else {})}
+            if self._pending_model:
+                task.checkpoint("LOAD_BACKEND")
+                self._activate_model(task.cancelled, min(120, task.remaining()))
+                if not self.inference_error:
+                    self._pending_model = False
+                    self.cognitive_controller.backend = self.backend
+                    task.checkpoint("BACKEND_READY")
             if self.inference_error:
                 if request is not None:
                     return {"task_status": "FAILED", "failure": "backend_startup_failed",
@@ -630,20 +671,27 @@ class ShaliniBrainCore:
                 raise LlamaBackendError(self.inference_error)
             if request is not None and self._llama_config and not self.backend.health()["loaded"]:
                 task.checkpoint("LOAD_BACKEND")
-                self.budget.check_memory()
+                self.budget.admit_model("qwen", self._llama_config.model_path)
                 cfg = replace(self._llama_config, extra_params={
                     **self._llama_config.extra_params, "load_timeout_seconds": min(120, task.remaining()),
+                    "load_cancelled": task.cancelled,
                 })
                 self.inference_monitor = None
-                self.backend.load(cfg)
+                try:
+                    self.backend.load(cfg)
+                except BaseException:
+                    self.budget.lease.release()
+                    raise
                 pid = self.backend.health()["pid"]
                 if pid is not None:
                     self.inference_monitor = ResourceMonitor(pid)
-            if self.code_cache is not None:
+            def check_resources():
                 inference_resources = self.inference_monitor.snapshot() if self.inference_monitor else {}
                 self.budget.check_memory(inference_resources.get("process_ram_mb", 0.0))
+            check_resources()
             if request is None:
-                result = self.cognitive_controller.process(prompt, authorized_tool=authorized_tool, route=route, task=task)
+                result = self.cognitive_controller.process(prompt, authorized_tool=authorized_tool, route=route,
+                                                           task=task, check_resources=check_resources)
             else:
                 import config
 
@@ -651,6 +699,7 @@ class ShaliniBrainCore:
                 result = self.cognitive_controller.process(
                     prompt, route=route, task=task, instruction=self._instruction(request),
                     conversation=self._conversation(request),
+                    check_resources=check_resources,
                 )
                 result = self._application_result(result, request, task, strict)
         mem_after = self.monitor.snapshot()
@@ -702,8 +751,21 @@ class ShaliniBrainCore:
         return content.decode("utf-8")
 
     def close(self):
-        self.backend.unload()
-        self.inference_monitor = None
+        self._unloading_model = True
+        try:
+            self.backend.unload()
+        finally:
+            self.budget.lease.release()
+            self.inference_monitor = None
+            self._unloading_model = False
+
+    @property
+    def model_idle_seconds(self):
+        return self.profile.idle_timeout_seconds if self.budget.lease.held else None
+
+    def unload_idle_model(self):
+        self.close()
+        self._pending_model = True
 
     def apply_reviewed_replacement(
         self, repository: str, relative_path: str, expected: str, replacement: str, *,
@@ -725,12 +787,24 @@ class ShaliniBrainCore:
 
     def status(self) -> Dict[str, Any]:
         """Return system health and resource metrics."""
+        health = self.backend.health()
+        active = self._active_task
+        if self._unloading_model:
+            state = "UNLOADING"
+        elif active is not None and active.cancelled.is_set():
+            state = "CANCELLING"
+        elif active is not None and active.progress[0] in ("LOAD_BACKEND", "GENERATING"):
+            state = "LOADING" if active.progress[0] == "LOAD_BACKEND" else "INFERENCING"
+        elif self.inference_error:
+            state = "FAILED"
+        else:
+            state = "READY" if health["loaded"] else "UNLOADED"
         return {
             "status": "ONLINE",
             "brain_version": "3.0.0",
             "profile": self.profile.name,
             "inference": {
-                **self.backend.health(), "error": self.inference_error,
+                **health, "error": self.inference_error, "state": state, "exclusive": self.budget.lease.held,
                 **({"execution_mode": "UNAVAILABLE"} if self.tool_only else {}),
             },
             "resources": self.monitor.snapshot(),

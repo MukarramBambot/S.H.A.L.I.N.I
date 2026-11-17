@@ -193,6 +193,14 @@ class ShaliniT1Tests(unittest.TestCase):
         with self.assertRaises(ValueError):
             backend.generate([{"role": "user", "content": "a" * 1024}])
         backend.unload()
+        compiled = T1Backend()
+        self.addCleanup(compiled.unload)
+        compiled.load(ModelConfig("SHALINI-T1", str(self.checkpoint), max_tokens=12, temperature=0,
+                                  extra_params={"graph_decode": True}))
+        optimized = compiled.generate(messages)
+        self.assertEqual((optimized.text, optimized.finish_reason), (generation.text, generation.finish_reason))
+        compiled.generate(retained)
+        self.assertEqual(compiled._decode.experimental_get_tracing_count(), 1)
         core = ShaliniBrainCore("t1", t1_checkpoint=str(self.checkpoint),
                                store=BrainSQLiteStore(str(self.root / "t1.db")))
         try:

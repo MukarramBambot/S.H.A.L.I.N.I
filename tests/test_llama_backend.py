@@ -121,6 +121,7 @@ class TestLlamaBackend(unittest.TestCase):
             with TemporaryDirectory() as directory:
                 store = BrainSQLiteStore(str(Path(directory) / "brain-test.db"))
                 core = ShaliniBrainCore(model_path="missing.gguf", store=store)
+                self.addCleanup(core.close)
                 self.assertEqual(core.status()["inference"]["execution_mode"], "UNAVAILABLE")
                 with self.assertRaisesRegex(LlamaBackendError, "SHALINI_LLAMA_SERVER"):
                     core.ask("Hello")
@@ -129,6 +130,7 @@ class TestLlamaBackend(unittest.TestCase):
         with TemporaryDirectory() as directory, patch.object(LlamaBackend, "load", return_value=True) as load:
             store = BrainSQLiteStore(str(Path(directory) / "qa.db"))
             core = ShaliniBrainCore(model_path="fixture.gguf", store=store)
+            self.addCleanup(core.close)
             result = GenerationResult("hello", 10, 1, 11, 0.1, 10, execution_mode="GGUF_NEURAL")
             with patch.object(core.backend, "generate", return_value=result) as generate:
                 self.assertEqual(core.submit(BrainRequest("6 * 7", "text", "s"))["response"], "42")
@@ -147,6 +149,7 @@ class TestLlamaBackend(unittest.TestCase):
             source.write_text("def subtotal(price, quantity):\n    return price + quantity\n", encoding="utf-8")
             store = BrainSQLiteStore(str(repo / "isolated.db"))
             core = ShaliniBrainCore(project_id="shop", model_path="fixture.gguf", store=store)
+            self.addCleanup(core.close)
             store.save_project("shop", "Shop", root_path=directory)
             core.index_repository(directory)
             core.memory.record_decision("subtotal_rule", "subtotal", "Multiply price by quantity.")
@@ -186,6 +189,7 @@ class TestLlamaBackend(unittest.TestCase):
             source.write_text(original, encoding="utf-8")
             store = BrainSQLiteStore(str(repo / "isolated.db"))
             core = ShaliniBrainCore(project_id="shop", model_path="fixture.gguf", store=store)
+            self.addCleanup(core.close)
             core.index_repository(directory)
 
             def verify():

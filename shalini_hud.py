@@ -110,6 +110,7 @@ def main():
     api.attach(window)
     from brain.application import close_application
 
+    window.events.closing += close_application
     try:
         webview.start(debug=False)
     finally:

@@ -1,0 +1,2896 @@
+{
+  "baseline_commit": "6000855e69b5889c9d33738efe333e677e966fba",
+  "host": "Intel Core 5 210H; Windows 11 x64 build 26300; 16788951040 bytes; AC power",
+  "target_results": null,
+  "results": {
+    "baseline-shalini_hud": {
+      "launcher": "shalini_hud",
+      "action": "complete",
+      "seconds_from_start": {
+        "window_created": 0.18112039999687113,
+        "interactive": 1.2356985000005807,
+        "loading": 1.6831108999977005,
+        "model_ready": 38.542253400002664,
+        "deterministic_reply": 38.73248620000231,
+        "generating": 38.94114879999688,
+        "first_model_reply": 45.09094550000009,
+        "window_closed": 46.45123919999605
+      },
+      "streaming_ui": false
+    },
+    "baseline-warm-shalini_dashboard": {
+      "launcher": "shalini_dashboard",
+      "action": "complete",
+      "seconds_from_start": {
+        "window_created": 0.09521680000034394,
+        "interactive": 1.292594899998221,
+        "loading": 1.4584289999984321,
+        "model_ready": 2.4124740999977803,
+        "deterministic_reply": 2.4531090000018594,
+        "generating": 2.5108632999981637,
+        "first_model_reply": 3.6366715999974986,
+        "window_closed": 4.019259599997895
+      },
+      "streaming_ui": false,
+      "runtime_warmup_seconds": 8.314192899997579,
+      "interactive_resources": {
+        "working_set_bytes": 466857984
+      }
+    },
+    "baseline-warm-shalini_overlay": {
+      "launcher": "shalini_overlay",
+      "action": "complete",
+      "seconds_from_start": {
+        "window_created": 0.26300220000121044,
+        "interactive": 0.5455914000049233,
+        "loading": 1.015882200001215,
+        "model_ready": 3.1220510999992257,
+        "deterministic_reply": 3.1948540000012144,
+        "generating": 3.505955600005109,
+        "first_model_reply": 6.004352600000857,
+        "window_closed": 6.0131966000044486
+      },
+      "streaming_ui": false,
+      "runtime_warmup_seconds": 9.41508249999606,
+      "interactive_resources": {
+        "working_set_bytes": 415649792
+      }
+    },
+    "baseline": {
+      "metadata": {
+        "platform": "Windows-11-10.0.26300-SP0",
+        "cpu": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+        "logical_cpus": 12,
+        "ram": 16788951040,
+        "on_ac_power": true,
+        "python": "3.14.4",
+        "tensorflow": "2.22.0rc0",
+        "settings": {
+          "profile": "ECO",
+          "samples": 5,
+          "cold_runs": 3,
+          "prompt": "Continue this character sequence: abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd",
+          "app_prompt": "Continue this character sequence: abcd",
+          "max_new_tokens": 24
+        },
+        "t1_sha256": "fa8fcee80d4b7962d4c25b27208e0bd647f09a4a963ec1b29328d034d8eb8b24",
+        "gguf_sha256": "1d9614638d18024d0fbb36575a15f1302a3adf044df10345688ec4f6e1c4ff32",
+        "server_sha256": "38c5affb81c9a8f88f5538c7d11bc445e13bc46a2c6eda05694b8b31a8d45995"
+      },
+      "runs": {
+        "t1": [
+          {
+            "imports_seconds": 1.243325299998105,
+            "database_seconds": 0.016965800001344178,
+            "core_seconds": 25.860281699999177,
+            "app_first_seconds": 2.8183999999964726,
+            "model": {
+              "loaded": true,
+              "backend_type": "shalini_t1",
+              "execution_mode": "RESEARCH_TRANSFORMER",
+              "model_name": "SHALINI-T1",
+              "cpu_only": true,
+              "load_seconds": 25.83522449999873,
+              "model_version": "2:48:a9802b5dcc1e"
+            },
+            "unload_seconds": 3.609999839682132e-05,
+            "available_bytes": 423305216,
+            "resources": {
+              "application": {
+                "rss": 436924416,
+                "peak": 436924416,
+                "private": 898199552,
+                "threads": 26,
+                "io": {
+                  "read_count": 7335,
+                  "write_count": 357,
+                  "read_bytes": 76088781,
+                  "write_bytes": 1074281,
+                  "other_count": 55492,
+                  "other_bytes": 3204272
+                }
+              },
+              "child": null
+            },
+            "cpu_percent": 87.6963983347193,
+            "runs": [
+              {
+                "seconds": 2.045077399998263,
+                "first": 0.1264993000004324,
+                "prompt": 415,
+                "output": 14,
+                "tokens_per_second": 6.84570667105895,
+                "text": "caaaaaaaaaaaa"
+              },
+              {
+                "seconds": 1.310408199999074,
+                "first": 0.0772588000036194,
+                "prompt": 415,
+                "output": 14,
+                "tokens_per_second": 10.683693829151782,
+                "text": "caaaaaaaaaaaa"
+              },
+              {
+                "seconds": 1.2594915000008768,
+                "first": 0.07108199999493081,
+                "prompt": 415,
+                "output": 14,
+                "tokens_per_second": 11.115597048483657,
+                "text": "caaaaaaaaaaaa"
+              },
+              {
+                "seconds": 1.226719400001457,
+                "first": 0.13424929999746382,
+                "prompt": 415,
+                "output": 14,
+                "tokens_per_second": 11.412552862523713,
+                "text": "caaaaaaaaaaaa"
+              },
+              {
+                "seconds": 1.4064170000056038,
+                "first": 0.08124590000079479,
+                "prompt": 415,
+                "output": 14,
+                "tokens_per_second": 9.954373418370382,
+                "text": "caaaaaaaaaaaa"
+              }
+            ],
+            "memory": {
+              "fts": [
+                0.007112599996617064,
+                0.007129799996619113,
+                0.0075488000002224,
+                0.008304400005727075,
+                0.011262299994996283,
+                0.011291799994069152,
+                0.0075923999975202605,
+                0.00758059999498073,
+                0.007221600004413631,
+                0.007227399997645989,
+                0.009657700000389013,
+                0.008662899999762885
+              ],
+              "toon": [
+                0.0008691999973962083,
+                8.840000373311341e-05,
+                7.529999857069924e-05,
+                5.0900001951958984e-05,
+                7.159999950090423e-05,
+                4.750000516651198e-05,
+                3.790000482695177e-05,
+                4.3000000005122274e-05,
+                3.94000016967766e-05,
+                3.9900005504023284e-05,
+                3.560000186553225e-05,
+                3.6499994166661054e-05
+              ],
+              "context": [
+                0.020709099997475278,
+                0.01962459999776911,
+                0.01461610000114888,
+                0.013516099999833386,
+                0.017009600000164937,
+                0.013505399998393841,
+                0.013548999995691702,
+                0.016814599999634083,
+                0.020888499995635357,
+                0.026124399999389425,
+                0.032637500000419095,
+                0.040007399999012705
+              ],
+              "codecache": [
+                0.03655150000122376,
+                0.026910699998552445,
+                0.02582049999909941,
+                0.02345950000017183,
+                0.019950100002461113,
+                0.023157700001320336,
+                0.023044200002914295,
+                0.02120190000277944,
+                0.030360500000824686,
+                0.021369100002630148,
+                0.027344599999196362,
+                0.025205799996911082
+              ]
+            },
+            "process_total_seconds": 40.374476000004506
+          },
+          {
+            "imports_seconds": 0.37515430000348715,
+            "database_seconds": 0.01247739999962505,
+            "core_seconds": 14.222249900005409,
+            "app_first_seconds": 2.6593730000022333,
+            "model": {
+              "loaded": true,
+              "backend_type": "shalini_t1",
+              "execution_mode": "RESEARCH_TRANSFORMER",
+              "model_name": "SHALINI-T1",
+              "cpu_only": true,
+              "load_seconds": 14.205806900004973,
+              "model_version": "2:48:a9802b5dcc1e"
+            },
+            "unload_seconds": 3.399999695830047e-05,
+            "available_bytes": 1018634240,
+            "resources": {
+              "application": {
+                "rss": 437166080,
+                "peak": 437166080,
+                "private": 898760704,
+                "threads": 26,
+                "io": {
+                  "read_count": 7323,
+                  "write_count": 283,
+                  "read_bytes": 76238803,
+                  "write_bytes": 614659,
+                  "other_count": 53436,
+                  "other_bytes": 3160302
+                }
+              },
+              "child": null
+            },
+            "cpu_percent": 74.71028127270388,
+            "runs": [
+              {
+                "seconds": 1.7516281999996863,
+                "first": 0.1568747000055737,
+                "prompt": 415,
+                "output": 14,
+                "tokens_per_second": 7.992563718717538,
+                "text": "caaaaaaaaaaaa"
+              },
+              {
+                "seconds": 1.831401300005382,
+                "first": 0.14441539999825181,
+                "prompt": 415,
+                "output": 14,
+                "tokens_per_second": 7.644419603698467,
+                "text": "caaaaaaaaaaaa"
+              },
+              {
+                "seconds": 2.1054600999996183,
+                "first": 0.18913980000070296,
+                "prompt": 415,
+                "output": 14,
+                "tokens_per_second": 6.649377967315808,
+                "text": "caaaaaaaaaaaa"
+              },
+              {
+                "seconds": 1.2060739999942598,
+                "first": 0.07692420000239508,
+                "prompt": 415,
+                "output": 14,
+                "tokens_per_second": 11.60791128908063,
+                "text": "caaaaaaaaaaaa"
+              },
+              {
+                "seconds": 1.3421581000002334,
+                "first": 0.10448729999916395,
+                "prompt": 415,
+                "output": 14,
+                "tokens_per_second": 10.430961896364941,
+                "text": "caaaaaaaaaaaa"
+              }
+            ],
+            "memory": {
+              "fts": [
+                0.006839099994977005,
+                0.006461599994509015,
+                0.006637300000875257,
+                0.0061373999997158535,
+                0.006481500000518281,
+                0.007506399997510016,
+                0.008204499994462822,
+                0.009257300000172108,
+                0.0074148999992758036,
+                0.009891100002278108,
+                0.007787200003804173,
+                0.01098239999555517
+              ],
+              "toon": [
+                0.0012325999996392056,
+                8.099999831756577e-05,
+                5.299999611452222e-05,
+                4.5000000682193786e-05,
+                4.61999952676706e-05,
+                4.850000550504774e-05,
+                5.1399998483248055e-05,
+                4.509999416768551e-05,
+                4.459999763639644e-05,
+                4.479999915929511e-05,
+                4.440000338945538e-05,
+                4.2400002712383866e-05
+              ],
+              "context": [
+                0.024727899995923508,
+                0.024208200004068203,
+                0.03679730000294512,
+                0.03381410000292817,
+                0.018746699999610428,
+                0.01804969999648165,
+                0.016087900003185496,
+                0.01600979999784613,
+                0.016751100003602915,
+                0.020789000001968816,
+                0.021271799996611662,
+                0.017540599998028483
+              ],
+              "codecache": [
+                0.025296899999375455,
+                0.024314599999343045,
+                0.026737199994386174,
+                0.026728200005891267,
+                0.028304500003287103,
+                0.03548800000135088,
+                0.04454229999828385,
+                0.04822719999356195,
+                0.03379069999937201,
+                0.05335159999958705,
+                0.03254860000015469,
+                0.024005699997360352
+              ]
+            },
+            "process_total_seconds": 28.849424
+          },
+          {
+            "imports_seconds": 0.6170666000034544,
+            "database_seconds": 0.014171399998303968,
+            "core_seconds": 6.697158499999205,
+            "app_first_seconds": 0.5728287999954773,
+            "model": {
+              "loaded": true,
+              "backend_type": "shalini_t1",
+              "execution_mode": "RESEARCH_TRANSFORMER",
+              "model_name": "SHALINI-T1",
+              "cpu_only": true,
+              "load_seconds": 6.681808400004229,
+              "model_version": "2:48:a9802b5dcc1e"
+            },
+            "unload_seconds": 1.8200000340584666e-05,
+            "available_bytes": 1129873408,
+            "resources": {
+              "application": {
+                "rss": 438534144,
+                "peak": 438534144,
+                "private": 898334720,
+                "threads": 26,
+                "io": {
+                  "read_count": 7325,
+                  "write_count": 283,
+                  "read_bytes": 76238803,
+                  "write_bytes": 614659,
+                  "other_count": 53436,
+                  "other_bytes": 3160262
+                }
+              },
+              "child": null
+            },
+            "cpu_percent": 104.31626445762362,
+            "runs": [
+              {
+                "seconds": 0.2773142999940319,
+                "first": 0.017960800003493205,
+                "prompt": 415,
+                "output": 14,
+                "tokens_per_second": 50.484233955123464,
+                "text": "caaaaaaaaaaaa"
+              },
+              {
+                "seconds": 0.2417492000022321,
+                "first": 0.01760659999854397,
+                "prompt": 415,
+                "output": 14,
+                "tokens_per_second": 57.911256789560156,
+                "text": "caaaaaaaaaaaa"
+              },
+              {
+                "seconds": 0.2645644000003813,
+                "first": 0.01595890000317013,
+                "prompt": 415,
+                "output": 14,
+                "tokens_per_second": 52.917172529561135,
+                "text": "caaaaaaaaaaaa"
+              },
+              {
+                "seconds": 0.31835770000179764,
+                "first": 0.05390520000219112,
+                "prompt": 415,
+                "output": 14,
+                "tokens_per_second": 43.97569149394203,
+                "text": "caaaaaaaaaaaa"
+              },
+              {
+                "seconds": 0.4669955000063055,
+                "first": 0.02534350000496488,
+                "prompt": 415,
+                "output": 14,
+                "tokens_per_second": 29.978875599038894,
+                "text": "caaaaaaaaaaaa"
+              }
+            ],
+            "memory": {
+              "fts": [
+                0.0018854000009014271,
+                0.0015644000013708137,
+                0.0029484999977285042,
+                0.002408500004094094,
+                0.0013834999990649521,
+                0.0019309999988763593,
+                0.002072000002954155,
+                0.001441000000340864,
+                0.00143680000473978,
+                0.0026016999981948175,
+                0.00221610000153305,
+                0.0013355000046431087
+              ],
+              "toon": [
+                0.00028339999698800966,
+                1.679999695625156e-05,
+                1.2200005585327744e-05,
+                9.200004569720477e-06,
+                8.800001523923129e-06,
+                9.099996532313526e-06,
+                8.39999847812578e-06,
+                8.299997716676444e-06,
+                8.200004231184721e-06,
+                8.499999239575118e-06,
+                8.499999239575118e-06,
+                8.39999847812578e-06
+              ],
+              "context": [
+                0.00427520000084769,
+                0.0025212000036844984,
+                0.004246399999829009,
+                0.003224000000045635,
+                0.003522200000588782,
+                0.002509700003429316,
+                0.0031253999986802228,
+                0.00298320000001695,
+                0.0059419000026537105,
+                0.00704569999652449,
+                0.007913699999335222,
+                0.009161300004052464
+              ],
+              "codecache": [
+                0.016373500002373476,
+                0.018125900001905393,
+                0.01734790000045905,
+                0.013737999994191341,
+                0.009710100006486755,
+                0.009091499996429775,
+                0.005300099997839425,
+                0.005904799996642396,
+                0.006578299995453563,
+                0.006314499994914513,
+                0.0068135999972582795,
+                0.006507200007035863
+              ]
+            },
+            "process_total_seconds": 10.999013699998613
+          }
+        ],
+        "qwen": [
+          {
+            "imports_seconds": 0.5012407000031089,
+            "database_seconds": 0.011033399998268578,
+            "core_seconds": 0.8551732999985688,
+            "app_first_seconds": 0.4686381999999867,
+            "model": {
+              "loaded": true,
+              "backend_type": "llama_server",
+              "cpu_only": true,
+              "execution_mode": "GGUF_NEURAL",
+              "model_name": "qwen2.5-coder-0.5b-instruct-q4_k_m.gguf",
+              "model_version": "local:491400064:1794772829066858100",
+              "pid": 37740,
+              "load_seconds": 0.8420812999975169
+            },
+            "unload_seconds": 0.06507380000402918,
+            "available_bytes": 1406808064,
+            "resources": {
+              "application": {
+                "rss": 43790336,
+                "peak": 43814912,
+                "private": 30822400,
+                "threads": 7,
+                "io": {
+                  "read_count": 858,
+                  "write_count": 246,
+                  "read_bytes": 7072246,
+                  "write_bytes": 613192,
+                  "other_count": 6381,
+                  "other_bytes": 441611
+                }
+              },
+              "child": {
+                "rss": 626274304,
+                "peak": 626274304,
+                "private": 192901120,
+                "threads": 32,
+                "io": {
+                  "read_count": 2910,
+                  "write_count": 174,
+                  "read_bytes": 11956964,
+                  "write_bytes": 6463,
+                  "other_count": 1646,
+                  "other_bytes": 215684
+                }
+              }
+            },
+            "cpu_percent": 393.84863145354177,
+            "runs": [
+              {
+                "seconds": 0.8227248999974108,
+                "first": 0.468598599996767,
+                "prompt": 130,
+                "output": 24,
+                "tokens_per_second": 65.09034823336304,
+                "text": "abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd"
+              },
+              {
+                "seconds": 0.9389150999995763,
+                "first": 0.5418594000002486,
+                "prompt": 130,
+                "output": 24,
+                "tokens_per_second": 58.04958444069225,
+                "text": "abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd"
+              },
+              {
+                "seconds": 0.8916883000056259,
+                "first": 0.5289290000000619,
+                "prompt": 130,
+                "output": 24,
+                "tokens_per_second": 63.51134920196609,
+                "text": "abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd"
+              },
+              {
+                "seconds": 0.8274578999989899,
+                "first": 0.49215490000642603,
+                "prompt": 130,
+                "output": 24,
+                "tokens_per_second": 68.73920346206492,
+                "text": "abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd"
+              },
+              {
+                "seconds": 0.8349956000020029,
+                "first": 0.49545650000072783,
+                "prompt": 130,
+                "output": 24,
+                "tokens_per_second": 67.90790507065375,
+                "text": "abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd"
+              }
+            ],
+            "memory": {
+              "fts": [
+                0.0017809999990276992,
+                0.0020359999980428256,
+                0.002009099996939767,
+                0.0015731000021332875,
+                0.001504799998656381,
+                0.001815399999031797,
+                0.0016383000038331375,
+                0.001485000000684522,
+                0.0014532999994116835,
+                0.001655899999605026,
+                0.0015595000004395843,
+                0.0015243000016198494
+              ],
+              "toon": [
+                0.0003375000014784746,
+                1.930000144056976e-05,
+                1.32000059238635e-05,
+                1.0799994925037026e-05,
+                1.0700001439545304e-05,
+                1.0899995686486363e-05,
+                1.1000003723893315e-05,
+                1.0299998393747956e-05,
+                1.0099996870849282e-05,
+                1.0199997632298619e-05,
+                1.030000566970557e-05,
+                1.030000566970557e-05
+              ],
+              "context": [
+                0.00273429999651853,
+                0.0026068999941344373,
+                0.002413700000033714,
+                0.0028928000028827228,
+                0.002965699997730553,
+                0.0028965999954380095,
+                0.003422000001592096,
+                0.0029238999995868653,
+                0.003180300001986325,
+                0.002824200004397426,
+                0.002795799999148585,
+                0.0029561999981524423
+              ],
+              "codecache": [
+                0.0053446000019903295,
+                0.00442779999866616,
+                0.004897599996183999,
+                0.0052471000017249025,
+                0.0049042000027839094,
+                0.0049588000038056634,
+                0.005467700000735931,
+                0.005219499995291699,
+                0.004585299997415859,
+                0.0049670000007608905,
+                0.004488800004764926,
+                0.0044210999985807575
+              ]
+            },
+            "process_total_seconds": 6.622969199997897
+          },
+          {
+            "imports_seconds": 0.451816200002213,
+            "database_seconds": 0.030694000000949018,
+            "core_seconds": 0.934525599994231,
+            "app_first_seconds": 0.4567299999980605,
+            "model": {
+              "loaded": true,
+              "backend_type": "llama_server",
+              "cpu_only": true,
+              "execution_mode": "GGUF_NEURAL",
+              "model_name": "qwen2.5-coder-0.5b-instruct-q4_k_m.gguf",
+              "model_version": "local:491400064:1794772829066858100",
+              "pid": 32556,
+              "load_seconds": 0.8760920999993687
+            },
+            "unload_seconds": 0.06765659999655327,
+            "available_bytes": 1441824768,
+            "resources": {
+              "application": {
+                "rss": 43917312,
+                "peak": 43941888,
+                "private": 30863360,
+                "threads": 7,
+                "io": {
+                  "read_count": 855,
+                  "write_count": 246,
+                  "read_bytes": 7072246,
+                  "write_bytes": 613192,
+                  "other_count": 6381,
+                  "other_bytes": 439329
+                }
+              },
+              "child": {
+                "rss": 626421760,
+                "peak": 626421760,
+                "private": 193003520,
+                "threads": 35,
+                "io": {
+                  "read_count": 2909,
+                  "write_count": 174,
+                  "read_bytes": 11903648,
+                  "write_bytes": 6463,
+                  "other_count": 1699,
+                  "other_bytes": 216372
+                }
+              }
+            },
+            "cpu_percent": 379.4707810946958,
+            "runs": [
+              {
+                "seconds": 0.9057248000026448,
+                "first": 0.5342348999984097,
+                "prompt": 130,
+                "output": 24,
+                "tokens_per_second": 62.11498834668806,
+                "text": "abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd"
+              },
+              {
+                "seconds": 1.120363300004101,
+                "first": 0.5998403000048711,
+                "prompt": 130,
+                "output": 24,
+                "tokens_per_second": 44.24421266461733,
+                "text": "abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd"
+              },
+              {
+                "seconds": 1.0335535999984131,
+                "first": 0.6192863000032958,
+                "prompt": 130,
+                "output": 24,
+                "tokens_per_second": 55.584287530269265,
+                "text": "abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd"
+              },
+              {
+                "seconds": 0.9207772000008845,
+                "first": 0.5597460999997566,
+                "prompt": 130,
+                "output": 24,
+                "tokens_per_second": 63.79673804504605,
+                "text": "abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd"
+              },
+              {
+                "seconds": 0.7838401999979396,
+                "first": 0.45305219999863766,
+                "prompt": 130,
+                "output": 24,
+                "tokens_per_second": 69.68028865816972,
+                "text": "abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd"
+              }
+            ],
+            "memory": {
+              "fts": [
+                0.002238199995190371,
+                0.0021554999984800816,
+                0.002345900000364054,
+                0.0017433999964850955,
+                0.001577700000780169,
+                0.0019701999990502372,
+                0.0017361999998684041,
+                0.0015007000038167462,
+                0.0015915000039967708,
+                0.001869699997769203,
+                0.0015434999950230122,
+                0.0014269000021158718
+              ],
+              "toon": [
+                0.0003203000014764257,
+                1.9299994164612144e-05,
+                1.290000363951549e-05,
+                1.0899995686486363e-05,
+                1.080000220099464e-05,
+                1.09999964479357e-05,
+                1.0399999155197293e-05,
+                1.0299998393747956e-05,
+                1.0400006431154907e-05,
+                1.0100004146806896e-05,
+                1.0299998393747956e-05,
+                1.0600000678095967e-05
+              ],
+              "context": [
+                0.003046300000278279,
+                0.002988500003993977,
+                0.0031742999999551103,
+                0.0055991999979596585,
+                0.0032078999938676134,
+                0.0026588999971863814,
+                0.003290499997092411,
+                0.002681599995412398,
+                0.0024820000035106204,
+                0.0033280999996350147,
+                0.0024320999946212396,
+                0.0033242999998037703
+              ],
+              "codecache": [
+                0.005078100002720021,
+                0.005146899995452259,
+                0.005191799995373003,
+                0.005184599998756312,
+                0.0051000000021304,
+                0.0052276999995228834,
+                0.005567399995925371,
+                0.005197999998927116,
+                0.004751100001158193,
+                0.005210400006035343,
+                0.005195600002480205,
+                0.005033000001276378
+              ]
+            },
+            "process_total_seconds": 7.122815399998217
+          },
+          {
+            "imports_seconds": 0.3683639000009862,
+            "database_seconds": 0.012400899999192916,
+            "core_seconds": 0.7518380999972578,
+            "app_first_seconds": 0.483589799994661,
+            "model": {
+              "loaded": true,
+              "backend_type": "llama_server",
+              "cpu_only": true,
+              "execution_mode": "GGUF_NEURAL",
+              "model_name": "qwen2.5-coder-0.5b-instruct-q4_k_m.gguf",
+              "model_version": "local:491400064:1794772829066858100",
+              "pid": 38836,
+              "load_seconds": 0.7359855999966385
+            },
+            "unload_seconds": 0.060909499996341765,
+            "available_bytes": 1437339648,
+            "resources": {
+              "application": {
+                "rss": 44146688,
+                "peak": 44171264,
+                "private": 31191040,
+                "threads": 7,
+                "io": {
+                  "read_count": 853,
+                  "write_count": 246,
+                  "read_bytes": 7072246,
+                  "write_bytes": 613192,
+                  "other_count": 6373,
+                  "other_bytes": 443718
+                }
+              },
+              "child": {
+                "rss": 626470912,
+                "peak": 626470912,
+                "private": 193032192,
+                "threads": 35,
+                "io": {
+                  "read_count": 2909,
+                  "write_count": 174,
+                  "read_bytes": 11903648,
+                  "write_bytes": 6463,
+                  "other_count": 1642,
+                  "other_bytes": 215600
+                }
+              }
+            },
+            "cpu_percent": 394.98171557470687,
+            "runs": [
+              {
+                "seconds": 0.832147499997518,
+                "first": 0.49930679999670247,
+                "prompt": 130,
+                "output": 24,
+                "tokens_per_second": 69.25166053438194,
+                "text": "abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd"
+              },
+              {
+                "seconds": 0.8502708999949391,
+                "first": 0.5143081999995047,
+                "prompt": 130,
+                "output": 24,
+                "tokens_per_second": 68.59610612712349,
+                "text": "abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd"
+              },
+              {
+                "seconds": 0.8698709000018425,
+                "first": 0.5466441000025952,
+                "prompt": 130,
+                "output": 24,
+                "tokens_per_second": 71.29572225666459,
+                "text": "abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd"
+              },
+              {
+                "seconds": 0.8617994999949588,
+                "first": 0.5331201999943005,
+                "prompt": 130,
+                "output": 24,
+                "tokens_per_second": 70.1025020497362,
+                "text": "abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd"
+              },
+              {
+                "seconds": 0.8651067000027979,
+                "first": 0.5281653999991249,
+                "prompt": 130,
+                "output": 24,
+                "tokens_per_second": 68.39131727624145,
+                "text": "abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd"
+              }
+            ],
+            "memory": {
+              "fts": [
+                0.0017567999966559,
+                0.0016168000001925975,
+                0.0014833000022917986,
+                0.0014866000055917539,
+                0.0014120000050752424,
+                0.001811899994208943,
+                0.001564999998663552,
+                0.0014620000001741573,
+                0.0014702999978908338,
+                0.001542000005429145,
+                0.0013988999999128282,
+                0.0012866000033682212
+              ],
+              "toon": [
+                0.00026509999588597566,
+                1.6999998479150236e-05,
+                1.1100004485342652e-05,
+                8.800001523923129e-06,
+                8.600000001024455e-06,
+                9.199997293762863e-06,
+                1.9800005247816443e-05,
+                8.600000001024455e-06,
+                7.90000194683671e-06,
+                8.200004231184721e-06,
+                7.90000194683671e-06,
+                8.39999847812578e-06
+              ],
+              "context": [
+                0.0025257000015699305,
+                0.0032655000031809323,
+                0.0028216999999131076,
+                0.0036366999993333593,
+                0.002534600003855303,
+                0.0027706000037142076,
+                0.002705200000491459,
+                0.0024410999976680614,
+                0.0032066999992821366,
+                0.002831300000252668,
+                0.003013699999428354,
+                0.0029582000061054714
+              ],
+              "codecache": [
+                0.004730099994048942,
+                0.00435519999882672,
+                0.005504199994902592,
+                0.005425499999546446,
+                0.004949100002704654,
+                0.005456300001242198,
+                0.005808000001707114,
+                0.0054178000063984655,
+                0.004971100002876483,
+                0.00445179999951506,
+                0.005146999996213708,
+                0.004850599994824734
+              ]
+            },
+            "process_total_seconds": 6.410141300002579
+          }
+        ]
+      },
+      "summary": {
+        "t1": {
+          "startup": {
+            "median": 14.222249900005409,
+            "min": 6.697158499999205,
+            "max": 25.860281699999177,
+            "n": 3
+          },
+          "tokens_per_second": {
+            "median": 11.115597048483657,
+            "min": 6.649377967315808,
+            "max": 57.911256789560156,
+            "n": 15
+          }
+        },
+        "qwen": {
+          "startup": {
+            "median": 0.8551732999985688,
+            "min": 0.7518380999972578,
+            "max": 0.934525599994231,
+            "n": 3
+          },
+          "tokens_per_second": {
+            "median": 67.90790507065375,
+            "min": 44.24421266461733,
+            "max": 71.29572225666459,
+            "n": 15
+          }
+        }
+      }
+    },
+    "cancel-loading": {
+      "launcher": "shalini_dashboard",
+      "action": "cancel-loading",
+      "seconds_from_start": {
+        "window_created": 0.09824620000290452,
+        "interactive": 1.464969900000142,
+        "loading": 1.6941220000007888,
+        "cancel_requested": 1.6951230999984546,
+        "window_closed": 2.215617800000473,
+        "task_cancelled_and_unloaded": 2.3241791000036756
+      },
+      "streaming_ui": false,
+      "runtime_warmup_seconds": 7.665078799996991,
+      "interactive_resources": {
+        "working_set_bytes": 466731008
+      }
+    },
+    "cancel-shalini_dashboard": {
+      "launcher": "shalini_dashboard",
+      "action": "cancel-generating",
+      "seconds_from_start": {
+        "window_created": 0.24965900000097463,
+        "interactive": 1.8069237000017893,
+        "loading": 2.3859542999998666,
+        "model_ready": 33.94550760000129,
+        "generating": 34.02937450000172,
+        "cancel_requested": 34.06713350000064,
+        "window_closed": 37.25091960000282,
+        "task_cancelled_and_unloaded": 37.255031400003645
+      },
+      "streaming_ui": false,
+      "runtime_warmup_seconds": null,
+      "interactive_resources": {
+        "working_set_bytes": 105713664
+      }
+    },
+    "cancel-shalini_hud": {
+      "launcher": "shalini_hud",
+      "action": "cancel-generating",
+      "seconds_from_start": {
+        "window_created": 0.09297479999804636,
+        "interactive": 1.7789807000008295,
+        "loading": 2.5296732999995584,
+        "model_ready": 5.632992300001206,
+        "generating": 5.808205699999235,
+        "cancel_requested": 5.822997999996005,
+        "window_closed": 6.589194899999711,
+        "task_cancelled_and_unloaded": 6.594088099998771
+      },
+      "streaming_ui": false,
+      "runtime_warmup_seconds": 10.051722000003792,
+      "interactive_resources": {
+        "working_set_bytes": 463917056
+      }
+    },
+    "cancel-shalini_overlay": {
+      "launcher": "shalini_overlay",
+      "action": "cancel-generating",
+      "seconds_from_start": {
+        "window_created": 0.38897739999811165,
+        "interactive": 0.6821050999933504,
+        "loading": 1.155507099996612,
+        "model_ready": 10.572485199998482,
+        "generating": 10.610580900000059,
+        "cancel_requested": 10.638124499993864,
+        "window_closed": 10.657652999994752,
+        "task_cancelled_and_unloaded": 11.27850749999925
+      },
+      "streaming_ui": false,
+      "runtime_warmup_seconds": null,
+      "interactive_resources": {
+        "working_set_bytes": 44789760
+      }
+    },
+    "lifecycle": {
+      "owner": {
+        "pid": 48656,
+        "backend": "llama_server"
+      },
+      "contender": "ModelBusyError",
+      "low_memory": "BudgetExceededError",
+      "backend_after_retry": "shalini_t1",
+      "output_tokens": 32,
+      "auto_backend": "llama_server",
+      "fallback_reason": "t1_startup_failed",
+      "native_crash_cleanup_seconds": 0.10569820000091568,
+      "offline_terminal_seconds": 11.256619599997066
+    },
+    "low-end-profile": {
+      "metadata": {
+        "platform": "Windows-11-10.0.26300-SP0",
+        "cpu": "Intel(R) Core(TM) 5 210H",
+        "logical_cpus": 12,
+        "ram": 16788951040,
+        "on_ac_power": true,
+        "python": "3.14.4",
+        "tensorflow": "2.22.0rc0",
+        "settings": {
+          "profile": "LOW-END",
+          "samples": 5,
+          "cold_runs": 2,
+          "prompt": "Continue this character sequence: abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd",
+          "app_prompt": "Continue this character sequence: abcd",
+          "max_new_tokens": 24
+        },
+        "empty_python_startup_seconds": [
+          0.052629600002546795,
+          0.06273850000434322,
+          0.04765439999755472
+        ],
+        "tf_environment": {
+          "TF_NUM_INTRAOP_THREADS": "4",
+          "TF_NUM_INTEROP_THREADS": "2",
+          "TF_ENABLE_ONEDNN_OPTS": null
+        },
+        "active_power_scheme": "Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)",
+        "gguf_bytes": 491400064,
+        "llama_version": "version: 1.0.0-dev (build 12359, commit b1b770d90)\nbuilt with Clang 20.1.8 for Windows x86_64",
+        "t1_sha256": "fa8fcee80d4b7962d4c25b27208e0bd647f09a4a963ec1b29328d034d8eb8b24",
+        "gguf_sha256": "1d9614638d18024d0fbb36575a15f1302a3adf044df10345688ec4f6e1c4ff32",
+        "server_sha256": "38c5affb81c9a8f88f5538c7d11bc445e13bc46a2c6eda05694b8b31a8d45995"
+      },
+      "runs": {
+        "t1": [
+          {
+            "imports_seconds": 0.7203934999997728,
+            "config_seconds": 0.001091000005544629,
+            "database_seconds": 0.01511200000095414,
+            "core_seconds": 10.02064380000229,
+            "paused_stream_cancel_seconds": 5.789999704575166e-05,
+            "app_first_seconds": 0.7766322000024957,
+            "model": {
+              "loaded": true,
+              "backend_type": "shalini_t1",
+              "execution_mode": "RESEARCH_TRANSFORMER",
+              "model_name": "SHALINI-T1",
+              "cpu_only": true,
+              "load_seconds": 10.003705099996296,
+              "graph_decode": true,
+              "tf_threads": [
+                2,
+                1
+              ],
+              "model_version": "2:48:a9802b5dcc1e"
+            },
+            "unload_seconds": 0.00023640000290470198,
+            "warm_core_seconds": 0.661150899999484,
+            "warm_checkpoint_seconds": 0.6517552000004798,
+            "before_model_working_set_bytes": 43089920,
+            "available_bytes": 1387749376,
+            "resources": {
+              "application": {
+                "rss": 445108224,
+                "peak": 445108224,
+                "private": 911724544,
+                "threads": 23,
+                "io": {
+                  "read_count": 7331,
+                  "write_count": 285,
+                  "read_bytes": 76262962,
+                  "write_bytes": 617357,
+                  "other_count": 53496,
+                  "other_bytes": 3172706
+                }
+              },
+              "child": null
+            },
+            "cpu_percent": 100.47915074977794,
+            "runs": [
+              {
+                "seconds": 0.083477899999707,
+                "first": 0.005935399996815249,
+                "prompt": 415,
+                "output": 14,
+                "tokens_per_second": 167.70905832620537,
+                "text": "caaaaaaaaaaaa"
+              },
+              {
+                "seconds": 0.051427400001557544,
+                "first": 0.003295599999546539,
+                "prompt": 415,
+                "output": 14,
+                "tokens_per_second": 272.2284229725009,
+                "text": "caaaaaaaaaaaa"
+              },
+              {
+                "seconds": 0.0518138999977964,
+                "first": 0.0038128000014694408,
+                "prompt": 415,
+                "output": 14,
+                "tokens_per_second": 270.19776547597087,
+                "text": "caaaaaaaaaaaa"
+              },
+              {
+                "seconds": 0.05830309999873862,
+                "first": 0.004032599994388875,
+                "prompt": 415,
+                "output": 14,
+                "tokens_per_second": 240.12445307887384,
+                "text": "caaaaaaaaaaaa"
+              },
+              {
+                "seconds": 0.048487799998838454,
+                "first": 0.0034758999972837046,
+                "prompt": 415,
+                "output": 14,
+                "tokens_per_second": 288.7324234206414,
+                "text": "caaaaaaaaaaaa"
+              }
+            ],
+            "memory": {
+              "fts": [
+                0.00346469999931287,
+                0.0022083000003476627,
+                0.003814399999100715,
+                0.003105600000708364,
+                0.0027275999964331277,
+                0.002054700002190657,
+                0.002591600001323968,
+                0.002872599994589109,
+                0.0021602999986498617,
+                0.002522299997508526,
+                0.0022404999981517904,
+                0.0016577999995206483
+              ],
+              "toon": [
+                0.00031090000265976414,
+                1.68999977177009e-05,
+                1.1500000255182385e-05,
+                8.999995770864189e-06,
+                8.800001523923129e-06,
+                8.700000762473792e-06,
+                8.199996955227107e-06,
+                8.39999847812578e-06,
+                8.100003469735384e-06,
+                8.299997716676444e-06,
+                8.199996955227107e-06,
+                8.300004992634058e-06
+              ],
+              "context": [
+                0.0044683000014629215,
+                0.0034506999945733696,
+                0.004129000000830274,
+                0.004017200000816956,
+                0.0033316000044578686,
+                0.004666799999540672,
+                0.004069299997354392,
+                0.008586599993577693,
+                0.005278299999190494,
+                0.003567500003555324,
+                0.0037108000033185817,
+                0.005837599994265474
+              ],
+              "codecache": [
+                0.006006600000546314,
+                0.0046498000010615215,
+                0.0050784999984898604,
+                0.004825900003197603,
+                0.006743999998434447,
+                0.0067186999949626625,
+                0.007367099999100901,
+                0.006024000002071261,
+                0.005573299997195136,
+                0.007060399999318179,
+                0.0074544000017340295,
+                0.007082600001012906
+              ]
+            },
+            "graph_pair": [
+              {
+                "eager": {
+                  "text": "caaaaaaaaaaaa",
+                  "output": 14,
+                  "first": 0.03728730000148062,
+                  "tokens_per_second": 28.599304138117432
+                },
+                "graph": {
+                  "text": "caaaaaaaaaaaa",
+                  "output": 14,
+                  "first": 0.005136200001288671,
+                  "tokens_per_second": 266.06460048324925
+                }
+              },
+              {
+                "graph": {
+                  "text": "caaaaaaaaaaaa",
+                  "output": 14,
+                  "first": 0.0045813999968231656,
+                  "tokens_per_second": 251.78497562763567
+                },
+                "eager": {
+                  "text": "caaaaaaaaaaaa",
+                  "output": 14,
+                  "first": 0.03325250000489177,
+                  "tokens_per_second": 29.743422614032834
+                }
+              },
+              {
+                "eager": {
+                  "text": "caaaaaaaaaaaa",
+                  "output": 14,
+                  "first": 0.03363530000206083,
+                  "tokens_per_second": 24.586606937768227
+                },
+                "graph": {
+                  "text": "caaaaaaaaaaaa",
+                  "output": 14,
+                  "first": 0.005500300001585856,
+                  "tokens_per_second": 223.4854471170847
+                }
+              },
+              {
+                "graph": {
+                  "text": "caaaaaaaaaaaa",
+                  "output": 14,
+                  "first": 0.0033288999984506518,
+                  "tokens_per_second": 299.06222629930124
+                },
+                "eager": {
+                  "text": "caaaaaaaaaaaa",
+                  "output": 14,
+                  "first": 0.03145120000408497,
+                  "tokens_per_second": 30.747545303121097
+                }
+              },
+              {
+                "eager": {
+                  "text": "caaaaaaaaaaaa",
+                  "output": 14,
+                  "first": 0.031952700002875645,
+                  "tokens_per_second": 30.69499610181413
+                },
+                "graph": {
+                  "text": "caaaaaaaaaaaa",
+                  "output": 14,
+                  "first": 0.005355599998438265,
+                  "tokens_per_second": 282.3855935209157
+                }
+              }
+            ],
+            "process_total_seconds": 16.576379899997846
+          },
+          {
+            "imports_seconds": 0.4257803999935277,
+            "config_seconds": 0.0014748999965377152,
+            "database_seconds": 0.01090709999698447,
+            "core_seconds": 8.035295300003781,
+            "paused_stream_cancel_seconds": 3.5400000342633575e-05,
+            "app_first_seconds": 0.645290100001148,
+            "model": {
+              "loaded": true,
+              "backend_type": "shalini_t1",
+              "execution_mode": "RESEARCH_TRANSFORMER",
+              "model_name": "SHALINI-T1",
+              "cpu_only": true,
+              "load_seconds": 8.018745300003502,
+              "graph_decode": true,
+              "tf_threads": [
+                2,
+                1
+              ],
+              "model_version": "2:48:a9802b5dcc1e"
+            },
+            "unload_seconds": 0.00013649999891640618,
+            "warm_core_seconds": 0.5243257999973139,
+            "warm_checkpoint_seconds": 0.5171171000038157,
+            "before_model_working_set_bytes": 43175936,
+            "available_bytes": 1422643200,
+            "resources": {
+              "application": {
+                "rss": 447082496,
+                "peak": 447082496,
+                "private": 911892480,
+                "threads": 23,
+                "io": {
+                  "read_count": 7329,
+                  "write_count": 285,
+                  "read_bytes": 76359595,
+                  "write_bytes": 617357,
+                  "other_count": 53498,
+                  "other_bytes": 3172706
+                }
+              },
+              "child": null
+            },
+            "cpu_percent": 104.01334503449576,
+            "runs": [
+              {
+                "seconds": 0.07807170000160113,
+                "first": 0.006562499998835847,
+                "prompt": 415,
+                "output": 14,
+                "tokens_per_second": 179.32234087016013,
+                "text": "caaaaaaaaaaaa"
+              },
+              {
+                "seconds": 0.05043400000431575,
+                "first": 0.005215199998929165,
+                "prompt": 415,
+                "output": 14,
+                "tokens_per_second": 277.59051431181325,
+                "text": "caaaaaaaaaaaa"
+              },
+              {
+                "seconds": 0.05297669999708887,
+                "first": 0.0038067999994382262,
+                "prompt": 415,
+                "output": 14,
+                "tokens_per_second": 264.2671212206369,
+                "text": "caaaaaaaaaaaa"
+              },
+              {
+                "seconds": 0.04893579999770736,
+                "first": 0.002739200004725717,
+                "prompt": 415,
+                "output": 14,
+                "tokens_per_second": 286.08912086153487,
+                "text": "caaaaaaaaaaaa"
+              },
+              {
+                "seconds": 0.048148300003958866,
+                "first": 0.004241299997374881,
+                "prompt": 415,
+                "output": 14,
+                "tokens_per_second": 290.7683137067952,
+                "text": "caaaaaaaaaaaa"
+              }
+            ],
+            "memory": {
+              "fts": [
+                0.003402599999390077,
+                0.0020176000034553,
+                0.003201799998350907,
+                0.0031514999936916865,
+                0.0035503999970387667,
+                0.0027215000009164214,
+                0.003750999996555038,
+                0.0023575000013806857,
+                0.002215000000433065,
+                0.0031670999960624613,
+                0.0030083000019658357,
+                0.0017998999974224716
+              ],
+              "toon": [
+                0.0004794000051333569,
+                5.8599995099939406e-05,
+                3.94000016967766e-05,
+                3.3499993151053786e-05,
+                3.460000152699649e-05,
+                3.229999856557697e-05,
+                3.189999551977962e-05,
+                3.109999670414254e-05,
+                1.889999839477241e-05,
+                1.8300001102034003e-05,
+                1.750000228639692e-05,
+                1.809999957913533e-05
+              ],
+              "context": [
+                0.005745800001022872,
+                0.004837799999222625,
+                0.005761600004916545,
+                0.006171000000904314,
+                0.0054355000029318035,
+                0.0061266000047908165,
+                0.0052496999996947125,
+                0.005508700000063982,
+                0.004950200003804639,
+                0.003972200000134762,
+                0.005514399999810848,
+                0.004239999994751997
+              ],
+              "codecache": [
+                0.005329500003426801,
+                0.00507859999925131,
+                0.00545639999472769,
+                0.005561099998885766,
+                0.0055808999968576245,
+                0.0062507999973604456,
+                0.0059812999970745295,
+                0.005660199996782467,
+                0.005739300002460368,
+                0.008751900000788737,
+                0.005936299996392336,
+                0.006662799998593982
+              ]
+            },
+            "graph_pair": [
+              {
+                "eager": {
+                  "text": "caaaaaaaaaaaa",
+                  "output": 14,
+                  "first": 0.03637159999925643,
+                  "tokens_per_second": 31.095342317308198
+                },
+                "graph": {
+                  "text": "caaaaaaaaaaaa",
+                  "output": 14,
+                  "first": 0.0037647999997716397,
+                  "tokens_per_second": 299.8179676332942
+                }
+              },
+              {
+                "graph": {
+                  "text": "caaaaaaaaaaaa",
+                  "output": 14,
+                  "first": 0.0032685999976820312,
+                  "tokens_per_second": 316.75784766340956
+                },
+                "eager": {
+                  "text": "caaaaaaaaaaaa",
+                  "output": 14,
+                  "first": 0.03288969999994151,
+                  "tokens_per_second": 32.03653263121374
+                }
+              },
+              {
+                "eager": {
+                  "text": "caaaaaaaaaaaa",
+                  "output": 14,
+                  "first": 0.029775300004985183,
+                  "tokens_per_second": 34.280998899306574
+                },
+                "graph": {
+                  "text": "caaaaaaaaaaaa",
+                  "output": 14,
+                  "first": 0.0037130999990040436,
+                  "tokens_per_second": 305.199731428409
+                }
+              },
+              {
+                "graph": {
+                  "text": "caaaaaaaaaaaa",
+                  "output": 14,
+                  "first": 0.0027168999949935824,
+                  "tokens_per_second": 351.9135298505585
+                },
+                "eager": {
+                  "text": "caaaaaaaaaaaa",
+                  "output": 14,
+                  "first": 0.03455289999692468,
+                  "tokens_per_second": 32.5749573036976
+                }
+              },
+              {
+                "eager": {
+                  "text": "caaaaaaaaaaaa",
+                  "output": 14,
+                  "first": 0.030476300002192147,
+                  "tokens_per_second": 31.58739283992628
+                },
+                "graph": {
+                  "text": "caaaaaaaaaaaa",
+                  "output": 14,
+                  "first": 0.00436259999696631,
+                  "tokens_per_second": 276.4918711661102
+                }
+              }
+            ],
+            "process_total_seconds": 13.774867599997378
+          }
+        ],
+        "qwen": [
+          {
+            "imports_seconds": 0.4207613999969908,
+            "config_seconds": 0.0010206000006292015,
+            "database_seconds": 0.01451670000096783,
+            "core_seconds": 0.988537000004726,
+            "paused_stream_cancel_seconds": 0.0016561000011279248,
+            "app_first_seconds": 0.6262253000022611,
+            "model": {
+              "loaded": true,
+              "backend_type": "llama_server",
+              "cpu_only": true,
+              "execution_mode": "GGUF_NEURAL",
+              "model_name": "qwen2.5-coder-0.5b-instruct-q4_k_m.gguf",
+              "model_version": "local:491400064:1794772829066858100",
+              "threads": 2,
+              "context": 1024,
+              "batch_size": 128,
+              "pid": 41220,
+              "load_seconds": 0.968005800001265
+            },
+            "unload_seconds": 4.990000161342323e-05,
+            "warm_core_seconds": 0.8699459999988903,
+            "warm_checkpoint_seconds": 0.8609776000012062,
+            "before_model_working_set_bytes": 42741760,
+            "available_bytes": 1419661312,
+            "resources": {
+              "application": {
+                "rss": 43655168,
+                "peak": 44097536,
+                "private": 31313920,
+                "threads": 7,
+                "io": {
+                  "read_count": 861,
+                  "write_count": 246,
+                  "read_bytes": 7103592,
+                  "write_bytes": 613192,
+                  "other_count": 6384,
+                  "other_bytes": 447806
+                }
+              },
+              "child": {
+                "rss": 612315136,
+                "peak": 612315136,
+                "private": 168546304,
+                "threads": 30,
+                "io": {
+                  "read_count": 2910,
+                  "write_count": 174,
+                  "read_bytes": 11951940,
+                  "write_bytes": 6463,
+                  "other_count": 1879,
+                  "other_bytes": 243208
+                }
+              }
+            },
+            "cpu_percent": 194.38823173473625,
+            "runs": [
+              {
+                "seconds": 1.484306699996523,
+                "first": 0.7937834999975166,
+                "prompt": 130,
+                "output": 24,
+                "tokens_per_second": 33.327295779750045,
+                "text": "abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd"
+              },
+              {
+                "seconds": 1.4968330999981845,
+                "first": 0.8616781000018818,
+                "prompt": 130,
+                "output": 24,
+                "tokens_per_second": 36.25021474311995,
+                "text": "abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd"
+              },
+              {
+                "seconds": 1.5469458999941708,
+                "first": 0.8905936000010115,
+                "prompt": 130,
+                "output": 24,
+                "tokens_per_second": 35.12764316423701,
+                "text": "abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd"
+              },
+              {
+                "seconds": 1.383307700001751,
+                "first": 0.7971070999992662,
+                "prompt": 130,
+                "output": 24,
+                "tokens_per_second": 39.309183821707215,
+                "text": "abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd"
+              },
+              {
+                "seconds": 1.5565579999965848,
+                "first": 0.8366936999955215,
+                "prompt": 130,
+                "output": 24,
+                "tokens_per_second": 31.98905139945146,
+                "text": "abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd"
+              }
+            ],
+            "memory": {
+              "fts": [
+                0.005411199999798555,
+                0.002995700000610668,
+                0.004936299999826588,
+                0.004063399996084627,
+                0.0036582000029738992,
+                0.005760399995779153,
+                0.004799700000148732,
+                0.004105800006072968,
+                0.004091999995580409,
+                0.004118700002436526,
+                0.003756099999009166,
+                0.004418100004841108
+              ],
+              "toon": [
+                0.0007377000001724809,
+                4.8000001697801054e-05,
+                3.229999856557697e-05,
+                2.8099995688535273e-05,
+                2.769999991869554e-05,
+                2.819999644998461e-05,
+                2.680000034160912e-05,
+                2.6200003048870713e-05,
+                2.600000152597204e-05,
+                2.5199995434377342e-05,
+                2.59000007645227e-05,
+                2.7800000680144876e-05
+              ],
+              "context": [
+                0.008572400001867209,
+                0.007757899998978246,
+                0.006781099997169804,
+                0.006840699999884237,
+                0.007952699997986201,
+                0.007763500005239621,
+                0.006436499999836087,
+                0.005164800000784453,
+                0.007216600002720952,
+                0.006892500001413282,
+                0.007322900004510302,
+                0.007029299995338079
+              ],
+              "codecache": [
+                0.010979099999531172,
+                0.009519200000795536,
+                0.006768100000044797,
+                0.007087300000421237,
+                0.007369599996309262,
+                0.00809560000197962,
+                0.005487400005222298,
+                0.006139400000392925,
+                0.010265500000969041,
+                0.013233500001661014,
+                0.009857299999566749,
+                0.009571000002324581
+              ]
+            },
+            "graph_pair": [],
+            "process_total_seconds": 11.062464300004649
+          },
+          {
+            "imports_seconds": 0.31834969999908935,
+            "config_seconds": 0.0009271999952034093,
+            "database_seconds": 0.011464199997135438,
+            "core_seconds": 0.9072279000029084,
+            "paused_stream_cancel_seconds": 0.002955299998575356,
+            "app_first_seconds": 0.6304640000016661,
+            "model": {
+              "loaded": true,
+              "backend_type": "llama_server",
+              "cpu_only": true,
+              "execution_mode": "GGUF_NEURAL",
+              "model_name": "qwen2.5-coder-0.5b-instruct-q4_k_m.gguf",
+              "model_version": "local:491400064:1794772829066858100",
+              "threads": 2,
+              "context": 1024,
+              "batch_size": 128,
+              "pid": 32296,
+              "load_seconds": 0.8931681999965804
+            },
+            "unload_seconds": 8.179999713320285e-05,
+            "warm_core_seconds": 0.7632114000007277,
+            "warm_checkpoint_seconds": 0.7515940000012051,
+            "before_model_working_set_bytes": 42844160,
+            "available_bytes": 1458794496,
+            "resources": {
+              "application": {
+                "rss": 43450368,
+                "peak": 44183552,
+                "private": 31145984,
+                "threads": 7,
+                "io": {
+                  "read_count": 856,
+                  "write_count": 246,
+                  "read_bytes": 7103592,
+                  "write_bytes": 613192,
+                  "other_count": 6382,
+                  "other_bytes": 454486
+                }
+              },
+              "child": {
+                "rss": 612732928,
+                "peak": 612732928,
+                "private": 168759296,
+                "threads": 33,
+                "io": {
+                  "read_count": 2909,
+                  "write_count": 174,
+                  "read_bytes": 11903648,
+                  "write_bytes": 6463,
+                  "other_count": 1829,
+                  "other_bytes": 242388
+                }
+              }
+            },
+            "cpu_percent": 195.3245032114393,
+            "runs": [
+              {
+                "seconds": 1.398983599996427,
+                "first": 0.791964399999415,
+                "prompt": 130,
+                "output": 24,
+                "tokens_per_second": 37.964069484150826,
+                "text": "abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd"
+              },
+              {
+                "seconds": 1.3265719000046374,
+                "first": 0.7565056999956141,
+                "prompt": 130,
+                "output": 24,
+                "tokens_per_second": 40.48561616467437,
+                "text": "abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd"
+              },
+              {
+                "seconds": 1.3767619999998715,
+                "first": 0.8707399999984773,
+                "prompt": 130,
+                "output": 24,
+                "tokens_per_second": 45.56241853241469,
+                "text": "abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd"
+              },
+              {
+                "seconds": 1.3778430000020307,
+                "first": 0.7364626999988104,
+                "prompt": 130,
+                "output": 24,
+                "tokens_per_second": 35.918642712575895,
+                "text": "abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd"
+              },
+              {
+                "seconds": 1.240777299994079,
+                "first": 0.7216235000014422,
+                "prompt": 130,
+                "output": 24,
+                "tokens_per_second": 44.38175253892569,
+                "text": "abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd"
+              }
+            ],
+            "memory": {
+              "fts": [
+                0.004606499998772051,
+                0.0056207000016001984,
+                0.004702699996414594,
+                0.0037725000001955777,
+                0.00532490000477992,
+                0.003686500000185333,
+                0.004946000000927597,
+                0.004688999993959442,
+                0.00255279999691993,
+                0.0036151000022073276,
+                0.004260600006091408,
+                0.004744300000311341
+              ],
+              "toon": [
+                0.00038470000436063856,
+                2.4000000848900527e-05,
+                1.5099998563528061e-05,
+                1.2399999832268804e-05,
+                1.1900003300979733e-05,
+                1.219999830937013e-05,
+                1.1500000255182385e-05,
+                1.1299998732283711e-05,
+                1.670000347075984e-05,
+                1.630000042496249e-05,
+                2.890000178012997e-05,
+                1.309999788645655e-05
+              ],
+              "context": [
+                0.006245899996429216,
+                0.007746700001007412,
+                0.010362399996665772,
+                0.00810300000011921,
+                0.010165300001972355,
+                0.006319899999652989,
+                0.0053948999993735924,
+                0.003919900002074428,
+                0.005386700002418365,
+                0.004762199998367578,
+                0.005976599997666199,
+                0.004845099996600766
+              ],
+              "codecache": [
+                0.0055269000004045665,
+                0.00710800000524614,
+                0.006412499998987187,
+                0.004997000003641006,
+                0.0069598999980371445,
+                0.005630899999232497,
+                0.006666199995379429,
+                0.006316499995591585,
+                0.006519100003060885,
+                0.00526009999884991,
+                0.006403699997463264,
+                0.0066214999969815835
+              ]
+            },
+            "graph_pair": [],
+            "process_total_seconds": 10.05428060000122
+          }
+        ]
+      },
+      "summary": {
+        "t1": {
+          "startup": {
+            "median": 9.027969550003036,
+            "min": 8.035295300003781,
+            "max": 10.02064380000229,
+            "n": 2
+          },
+          "tokens_per_second": {
+            "median": 271.2130942242359,
+            "min": 167.70905832620537,
+            "max": 290.7683137067952,
+            "n": 10
+          }
+        },
+        "qwen": {
+          "startup": {
+            "median": 0.9478824500038172,
+            "min": 0.9072279000029084,
+            "max": 0.988537000004726,
+            "n": 2
+          },
+          "tokens_per_second": {
+            "median": 37.10714211363539,
+            "min": 31.98905139945146,
+            "max": 45.56241853241469,
+            "n": 10
+          }
+        }
+      }
+    },
+    "optimized-shalini_hud": {
+      "launcher": "shalini_hud",
+      "action": "complete",
+      "seconds_from_start": {
+        "window_created": 0.37536139999428997,
+        "interactive": 2.5200439999971422,
+        "deterministic_reply": 3.354063699996914,
+        "loading": 3.3908013999971445,
+        "model_ready": 33.49659179999435,
+        "generating": 33.6303110000008,
+        "first_model_reply": 36.636784099995566,
+        "window_closed": 38.07752259999688
+      },
+      "streaming_ui": false,
+      "runtime_warmup_seconds": null,
+      "interactive_resources": {
+        "working_set_bytes": 106536960
+      }
+    },
+    "optimized-warm-shalini_dashboard": {
+      "launcher": "shalini_dashboard",
+      "action": "complete",
+      "seconds_from_start": {
+        "window_created": 0.08589110000320943,
+        "interactive": 1.3448270000008051,
+        "deterministic_reply": 1.5361124000046402,
+        "loading": 1.5471638000017265,
+        "model_ready": 2.4445138000010047,
+        "generating": 2.5032299000013154,
+        "first_model_reply": 3.2898723000034806,
+        "window_closed": 3.649518199999875
+      },
+      "streaming_ui": false,
+      "runtime_warmup_seconds": 7.859453900004155,
+      "interactive_resources": {
+        "working_set_bytes": 466952192
+      }
+    },
+    "optimized-warm-shalini_overlay": {
+      "launcher": "shalini_overlay",
+      "action": "complete",
+      "seconds_from_start": {
+        "window_created": 0.3037400000030175,
+        "interactive": 0.5853295999986585,
+        "deterministic_reply": 1.1964949999965029,
+        "loading": 1.3949929000009433,
+        "model_ready": 3.4835393999965163,
+        "generating": 3.597259000001941,
+        "first_model_reply": 4.994791799996165,
+        "window_closed": 5.007059999996272
+      },
+      "streaming_ui": false,
+      "runtime_warmup_seconds": 8.351770500004932,
+      "interactive_resources": {
+        "working_set_bytes": 416051200
+      }
+    },
+    "optimized": {
+      "metadata": {
+        "platform": "Windows-11-10.0.26300-SP0",
+        "cpu": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+        "logical_cpus": 12,
+        "ram": 16788951040,
+        "on_ac_power": true,
+        "python": "3.14.4",
+        "tensorflow": "2.22.0rc0",
+        "settings": {
+          "profile": "ECO",
+          "samples": 5,
+          "cold_runs": 3,
+          "prompt": "Continue this character sequence: abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd",
+          "app_prompt": "Continue this character sequence: abcd",
+          "max_new_tokens": 24
+        },
+        "t1_sha256": "fa8fcee80d4b7962d4c25b27208e0bd647f09a4a963ec1b29328d034d8eb8b24",
+        "gguf_sha256": "1d9614638d18024d0fbb36575a15f1302a3adf044df10345688ec4f6e1c4ff32",
+        "server_sha256": "38c5affb81c9a8f88f5538c7d11bc445e13bc46a2c6eda05694b8b31a8d45995"
+      },
+      "runs": {
+        "t1": [
+          {
+            "imports_seconds": 0.5349763000049279,
+            "database_seconds": 0.015960699995048344,
+            "core_seconds": 20.261573300005693,
+            "app_first_seconds": 2.3287773999982164,
+            "model": {
+              "loaded": true,
+              "backend_type": "shalini_t1",
+              "execution_mode": "RESEARCH_TRANSFORMER",
+              "model_name": "SHALINI-T1",
+              "cpu_only": true,
+              "load_seconds": 20.237466499995207,
+              "graph_decode": true,
+              "tf_threads": [
+                2,
+                1
+              ],
+              "model_version": "2:48:a9802b5dcc1e"
+            },
+            "unload_seconds": 0.00780990000203019,
+            "available_bytes": 1303781376,
+            "resources": {
+              "application": {
+                "rss": 440311808,
+                "peak": 440311808,
+                "private": 905515008,
+                "threads": 23,
+                "io": {
+                  "read_count": 7358,
+                  "write_count": 294,
+                  "read_bytes": 76416511,
+                  "write_bytes": 854296,
+                  "other_count": 53759,
+                  "other_bytes": 3176974
+                }
+              },
+              "child": null
+            },
+            "cpu_percent": 66.78792530667796,
+            "runs": [
+              {
+                "seconds": 0.22001290000480367,
+                "first": 0.015341599995736033,
+                "prompt": 415,
+                "output": 14,
+                "tokens_per_second": 63.63263244879882,
+                "text": "caaaaaaaaaaaa"
+              },
+              {
+                "seconds": 0.15539220000209752,
+                "first": 0.008178700001735706,
+                "prompt": 415,
+                "output": 14,
+                "tokens_per_second": 90.09461221226692,
+                "text": "caaaaaaaaaaaa"
+              },
+              {
+                "seconds": 0.1527607000025455,
+                "first": 0.008272500002931338,
+                "prompt": 415,
+                "output": 14,
+                "tokens_per_second": 91.64660805931574,
+                "text": "caaaaaaaaaaaa"
+              },
+              {
+                "seconds": 0.16106980000040494,
+                "first": 0.013012499999604188,
+                "prompt": 415,
+                "output": 14,
+                "tokens_per_second": 86.91883891309732,
+                "text": "caaaaaaaaaaaa"
+              },
+              {
+                "seconds": 0.14017120000062278,
+                "first": 0.0069518999953288585,
+                "prompt": 415,
+                "output": 14,
+                "tokens_per_second": 99.8778636405895,
+                "text": "caaaaaaaaaaaa"
+              }
+            ],
+            "memory": {
+              "fts": [
+                0.00937770000018645,
+                0.007729600001766812,
+                0.007769900003040675,
+                0.007850200003304053,
+                0.008388999995077029,
+                0.007283400002052076,
+                0.009098399998038076,
+                0.008890400000382215,
+                0.008205199999792967,
+                0.007730899997113738,
+                0.0066426999983377755,
+                0.009394100001372863
+              ],
+              "toon": [
+                0.0006560000038007274,
+                3.669999568955973e-05,
+                2.479999966453761e-05,
+                2.1200001356191933e-05,
+                2.1100000594742596e-05,
+                2.010000025620684e-05,
+                2.0300001779105514e-05,
+                2.059999678749591e-05,
+                1.8799997633323073e-05,
+                1.9099999917671084e-05,
+                1.8999999156221747e-05,
+                1.9999999494757503e-05
+              ],
+              "context": [
+                0.01433040000119945,
+                0.014731000002939254,
+                0.015935100003844127,
+                0.016545799997402355,
+                0.017245099996216595,
+                0.016511800000444055,
+                0.013973000000987668,
+                0.014206499996362254,
+                0.0141007999991416,
+                0.01709390000178246,
+                0.019487600002321415,
+                0.023668200003157835
+              ],
+              "codecache": [
+                0.024130499994498678,
+                0.019603999993705656,
+                0.018672799997148104,
+                0.01642310000170255,
+                0.01821380000183126,
+                0.018505300002289005,
+                0.022254700001212768,
+                0.017708400002447888,
+                0.01715459999832092,
+                0.01611859999684384,
+                0.016608500001893844,
+                0.016513900001882575
+              ]
+            },
+            "process_total_seconds": 27.08611910000036
+          },
+          {
+            "imports_seconds": 0.5039948999983608,
+            "database_seconds": 0.013364099999307655,
+            "core_seconds": 16.58215509999718,
+            "app_first_seconds": 1.7932788000034634,
+            "model": {
+              "loaded": true,
+              "backend_type": "shalini_t1",
+              "execution_mode": "RESEARCH_TRANSFORMER",
+              "model_name": "SHALINI-T1",
+              "cpu_only": true,
+              "load_seconds": 16.565952800003288,
+              "graph_decode": true,
+              "tf_threads": [
+                2,
+                1
+              ],
+              "model_version": "2:48:a9802b5dcc1e"
+            },
+            "unload_seconds": 0.0022380999944289215,
+            "available_bytes": 1333805056,
+            "resources": {
+              "application": {
+                "rss": 441626624,
+                "peak": 441626624,
+                "private": 906547200,
+                "threads": 23,
+                "io": {
+                  "read_count": 7336,
+                  "write_count": 285,
+                  "read_bytes": 76350271,
+                  "write_bytes": 617357,
+                  "other_count": 53496,
+                  "other_bytes": 3172298
+                }
+              },
+              "child": null
+            },
+            "cpu_percent": 89.53796505802163,
+            "runs": [
+              {
+                "seconds": 0.25089350000052946,
+                "first": 0.012364300004264805,
+                "prompt": 415,
+                "output": 14,
+                "tokens_per_second": 55.80056876710818,
+                "text": "caaaaaaaaaaaa"
+              },
+              {
+                "seconds": 0.1885441999984323,
+                "first": 0.01599119999445975,
+                "prompt": 415,
+                "output": 14,
+                "tokens_per_second": 74.25314594729727,
+                "text": "caaaaaaaaaaaa"
+              },
+              {
+                "seconds": 0.18399399999907473,
+                "first": 0.009597200005373452,
+                "prompt": 415,
+                "output": 14,
+                "tokens_per_second": 76.08943769943804,
+                "text": "caaaaaaaaaaaa"
+              },
+              {
+                "seconds": 0.19496200000139652,
+                "first": 0.01071830000000773,
+                "prompt": 415,
+                "output": 14,
+                "tokens_per_second": 71.80886531682953,
+                "text": "caaaaaaaaaaaa"
+              },
+              {
+                "seconds": 0.19771490000130143,
+                "first": 0.017522899994219188,
+                "prompt": 415,
+                "output": 14,
+                "tokens_per_second": 70.80902855529779,
+                "text": "caaaaaaaaaaaa"
+              }
+            ],
+            "memory": {
+              "fts": [
+                0.01021739999850979,
+                0.008844500000122935,
+                0.012187700005597435,
+                0.01584970000112662,
+                0.014438300000620075,
+                0.014334300001792144,
+                0.010603499998978805,
+                0.008865600000717677,
+                0.007639499999640975,
+                0.0071852000037324615,
+                0.006547900004079565,
+                0.006791700005123857
+              ],
+              "toon": [
+                0.0009229000061168335,
+                7.330000516958535e-05,
+                5.570000212173909e-05,
+                4.9200003559235483e-05,
+                5.0499998906161636e-05,
+                5.080000119050965e-05,
+                4.7900000936351717e-05,
+                4.430000262800604e-05,
+                4.4500004150904715e-05,
+                4.410000110510737e-05,
+                4.400000034365803e-05,
+                4.7299996367655694e-05
+              ],
+              "context": [
+                0.013302600003953557,
+                0.014593599997169804,
+                0.02088460000231862,
+                0.018597199996293057,
+                0.019585199996072333,
+                0.021345900000596885,
+                0.028522499997052364,
+                0.018316699999559205,
+                0.01577240000187885,
+                0.019495599997753743,
+                0.018384399998467416,
+                0.014479699995717965
+              ],
+              "codecache": [
+                0.022626699996180832,
+                0.015350599998782855,
+                0.011587799999688286,
+                0.015401299999211915,
+                0.013097000002744608,
+                0.01571690000128001,
+                0.016748900001402944,
+                0.016767400004027877,
+                0.015928900000290014,
+                0.014151900002616458,
+                0.01713970000128029,
+                0.01410520000354154
+              ]
+            },
+            "process_total_seconds": 22.63515219999681
+          },
+          {
+            "imports_seconds": 0.34657399999559857,
+            "database_seconds": 0.01998710000043502,
+            "core_seconds": 15.681545600004029,
+            "app_first_seconds": 1.5660890999934054,
+            "model": {
+              "loaded": true,
+              "backend_type": "shalini_t1",
+              "execution_mode": "RESEARCH_TRANSFORMER",
+              "model_name": "SHALINI-T1",
+              "cpu_only": true,
+              "load_seconds": 15.64853569999832,
+              "graph_decode": true,
+              "tf_threads": [
+                2,
+                1
+              ],
+              "model_version": "2:48:a9802b5dcc1e"
+            },
+            "unload_seconds": 0.004903000000922475,
+            "available_bytes": 1202663424,
+            "resources": {
+              "application": {
+                "rss": 440741888,
+                "peak": 440741888,
+                "private": 906489856,
+                "threads": 23,
+                "io": {
+                  "read_count": 7342,
+                  "write_count": 290,
+                  "read_bytes": 76430105,
+                  "write_bytes": 735027,
+                  "other_count": 53621,
+                  "other_bytes": 3174898
+                }
+              },
+              "child": null
+            },
+            "cpu_percent": 79.14226371515824,
+            "runs": [
+              {
+                "seconds": 0.3864398000005167,
+                "first": 0.02267819999542553,
+                "prompt": 415,
+                "output": 14,
+                "tokens_per_second": 36.22815248321027,
+                "text": "caaaaaaaaaaaa"
+              },
+              {
+                "seconds": 0.18417159999808064,
+                "first": 0.024186200003896374,
+                "prompt": 415,
+                "output": 14,
+                "tokens_per_second": 76.01606328090706,
+                "text": "caaaaaaaaaaaa"
+              },
+              {
+                "seconds": 0.2518761000028462,
+                "first": 0.01249140000436455,
+                "prompt": 415,
+                "output": 14,
+                "tokens_per_second": 55.58288380613246,
+                "text": "caaaaaaaaaaaa"
+              },
+              {
+                "seconds": 0.1255109999983688,
+                "first": 0.010477700001501944,
+                "prompt": 415,
+                "output": 14,
+                "tokens_per_second": 111.5440080963577,
+                "text": "caaaaaaaaaaaa"
+              },
+              {
+                "seconds": 0.11154070000338834,
+                "first": 0.010953900004096795,
+                "prompt": 415,
+                "output": 14,
+                "tokens_per_second": 125.51472242486118,
+                "text": "caaaaaaaaaaaa"
+              }
+            ],
+            "memory": {
+              "fts": [
+                0.006676500001049135,
+                0.00799179999739863,
+                0.006657500001892913,
+                0.00567120000050636,
+                0.006683100000373088,
+                0.00622789999761153,
+                0.006484799996542279,
+                0.0065847000005305745,
+                0.007057100003294181,
+                0.006854100000055041,
+                0.007022500001767185,
+                0.005971999999019317
+              ],
+              "toon": [
+                0.0008270000034826808,
+                6.420000136131421e-05,
+                4.86999997519888e-05,
+                4.3000000005122274e-05,
+                4.230000195093453e-05,
+                4.1799998143687844e-05,
+                3.959999594371766e-05,
+                3.8300000596791506e-05,
+                3.740000101970509e-05,
+                6.509999366244301e-05,
+                4.030000127386302e-05,
+                3.839999408228323e-05
+              ],
+              "context": [
+                0.014604399999370798,
+                0.01611350000166567,
+                0.012641000001167413,
+                0.010501400000066496,
+                0.012081799999577925,
+                0.011585699998249765,
+                0.013126700003340375,
+                0.015491500002099201,
+                0.011624300001130905,
+                0.015923999999358784,
+                0.012643000001844484,
+                0.017250599994440563
+              ],
+              "codecache": [
+                0.01708640000288142,
+                0.02374250000139,
+                0.013796400002320297,
+                0.01135200000135228,
+                0.01325850000284845,
+                0.014525699996738695,
+                0.02525910000258591,
+                0.03725809999741614,
+                0.016799299999547657,
+                0.014023199997609481,
+                0.018600299998070113,
+                0.029940000000351574
+              ]
+            },
+            "process_total_seconds": 21.40385669999523
+          }
+        ],
+        "qwen": [
+          {
+            "imports_seconds": 0.409264499998244,
+            "database_seconds": 0.013446899996779393,
+            "core_seconds": 0.7922150999947917,
+            "app_first_seconds": 0.4824979999975767,
+            "model": {
+              "loaded": true,
+              "backend_type": "llama_server",
+              "cpu_only": true,
+              "execution_mode": "GGUF_NEURAL",
+              "model_name": "qwen2.5-coder-0.5b-instruct-q4_k_m.gguf",
+              "model_version": "local:491400064:1794772829066858100",
+              "threads": 4,
+              "context": 2048,
+              "pid": 53432,
+              "load_seconds": 0.7742158999972162
+            },
+            "unload_seconds": 0.06952880000608275,
+            "available_bytes": 1263026176,
+            "resources": {
+              "application": {
+                "rss": 44122112,
+                "peak": 44146688,
+                "private": 31064064,
+                "threads": 7,
+                "io": {
+                  "read_count": 863,
+                  "write_count": 247,
+                  "read_bytes": 7190664,
+                  "write_bytes": 617176,
+                  "other_count": 6394,
+                  "other_bytes": 447653
+                }
+              },
+              "child": {
+                "rss": 626348032,
+                "peak": 626348032,
+                "private": 193024000,
+                "threads": 35,
+                "io": {
+                  "read_count": 2910,
+                  "write_count": 174,
+                  "read_bytes": 11910818,
+                  "write_bytes": 6463,
+                  "other_count": 1694,
+                  "other_bytes": 240068
+                }
+              }
+            },
+            "cpu_percent": 392.42248495899463,
+            "runs": [
+              {
+                "seconds": 1.0106626999986474,
+                "first": 0.6001111999939894,
+                "prompt": 130,
+                "output": 24,
+                "tokens_per_second": 56.44615037254459,
+                "text": "abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd"
+              },
+              {
+                "seconds": 0.9521135999966646,
+                "first": 0.5898836999986088,
+                "prompt": 130,
+                "output": 24,
+                "tokens_per_second": 63.710323011337664,
+                "text": "abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd"
+              },
+              {
+                "seconds": 0.9156234000038239,
+                "first": 0.5577489999996033,
+                "prompt": 130,
+                "output": 24,
+                "tokens_per_second": 64.30652403666032,
+                "text": "abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd"
+              },
+              {
+                "seconds": 0.9864916000005906,
+                "first": 0.57432219999464,
+                "prompt": 130,
+                "output": 24,
+                "tokens_per_second": 55.964474724739944,
+                "text": "abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd"
+              },
+              {
+                "seconds": 0.9162385000017821,
+                "first": 0.5580964999971911,
+                "prompt": 130,
+                "output": 24,
+                "tokens_per_second": 64.32522835456066,
+                "text": "abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd"
+              }
+            ],
+            "memory": {
+              "fts": [
+                0.005959099995379802,
+                0.005893399997148663,
+                0.007525200002419297,
+                0.005280999997921754,
+                0.0067483999955584295,
+                0.008934600002248771,
+                0.005886300001293421,
+                0.007185599999502301,
+                0.006514499997138046,
+                0.006302500005403999,
+                0.006347499998810235,
+                0.006414800001948606
+              ],
+              "toon": [
+                0.0009357000017189421,
+                7.589999586343765e-05,
+                5.769999552285299e-05,
+                4.949999856762588e-05,
+                4.900000203633681e-05,
+                4.730000364361331e-05,
+                4.550000448944047e-05,
+                4.4200001866556704e-05,
+                4.350000381236896e-05,
+                4.359999729786068e-05,
+                4.3000000005122274e-05,
+                4.400000034365803e-05
+              ],
+              "context": [
+                0.014695099998789374,
+                0.013552399999753106,
+                0.011749799996323418,
+                0.011310000001685694,
+                0.012214600006700493,
+                0.010424400003103074,
+                0.012353100006293971,
+                0.013713000000279862,
+                0.013385399994149338,
+                0.015488400000322144,
+                0.014608099998440593,
+                0.011682799995469395
+              ],
+              "codecache": [
+                0.011667699996905867,
+                0.012469899993448053,
+                0.014801600002101623,
+                0.012978300001122989,
+                0.016753399999288376,
+                0.017890899995109066,
+                0.026584300001559313,
+                0.028208199997607153,
+                0.028459499997552484,
+                0.016166100002010353,
+                0.014854100001684856,
+                0.013729999998759013
+              ]
+            },
+            "process_total_seconds": 7.397545399995579
+          },
+          {
+            "imports_seconds": 0.4175061000059941,
+            "database_seconds": 0.02854279999883147,
+            "core_seconds": 0.8055146999977296,
+            "app_first_seconds": 0.4870629000070039,
+            "model": {
+              "loaded": true,
+              "backend_type": "llama_server",
+              "cpu_only": true,
+              "execution_mode": "GGUF_NEURAL",
+              "model_name": "qwen2.5-coder-0.5b-instruct-q4_k_m.gguf",
+              "model_version": "local:491400064:1794772829066858100",
+              "threads": 4,
+              "context": 2048,
+              "pid": 53900,
+              "load_seconds": 0.778336000003037
+            },
+            "unload_seconds": 0.0820984000019962,
+            "available_bytes": 1313677312,
+            "resources": {
+              "application": {
+                "rss": 43528192,
+                "peak": 44150784,
+                "private": 31109120,
+                "threads": 7,
+                "io": {
+                  "read_count": 858,
+                  "write_count": 246,
+                  "read_bytes": 7095978,
+                  "write_bytes": 613192,
+                  "other_count": 6371,
+                  "other_bytes": 449405
+                }
+              },
+              "child": {
+                "rss": 625692672,
+                "peak": 625692672,
+                "private": 192901120,
+                "threads": 35,
+                "io": {
+                  "read_count": 2909,
+                  "write_count": 174,
+                  "read_bytes": 11903648,
+                  "write_bytes": 6463,
+                  "other_count": 1644,
+                  "other_bytes": 239232
+                }
+              }
+            },
+            "cpu_percent": 393.2824622335127,
+            "runs": [
+              {
+                "seconds": 0.9022105999974883,
+                "first": 0.5449520000038319,
+                "prompt": 130,
+                "output": 24,
+                "tokens_per_second": 64.52173961831183,
+                "text": "abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd"
+              },
+              {
+                "seconds": 0.8795899000033387,
+                "first": 0.5261519999985467,
+                "prompt": 130,
+                "output": 24,
+                "tokens_per_second": 65.26100144425435,
+                "text": "abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd"
+              },
+              {
+                "seconds": 0.844746299997496,
+                "first": 0.5041012000001501,
+                "prompt": 130,
+                "output": 24,
+                "tokens_per_second": 67.81340110742232,
+                "text": "abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd"
+              },
+              {
+                "seconds": 0.8283933999991859,
+                "first": 0.4792425999985426,
+                "prompt": 130,
+                "output": 24,
+                "tokens_per_second": 66.10772109439895,
+                "text": "abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd"
+              },
+              {
+                "seconds": 0.7777338000014424,
+                "first": 0.450714099999459,
+                "prompt": 130,
+                "output": 24,
+                "tokens_per_second": 70.49095417168532,
+                "text": "abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd"
+              }
+            ],
+            "memory": {
+              "fts": [
+                0.01449020000291057,
+                0.00718100000085542,
+                0.005681299997377209,
+                0.007632299995748326,
+                0.005370099999709055,
+                0.008997600001748651,
+                0.007906300001195632,
+                0.010087000002386048,
+                0.009064799996849615,
+                0.008201699994970113,
+                0.007790800002112519,
+                0.009084999997867271
+              ],
+              "toon": [
+                0.0007585999992443249,
+                5.3800002206116915e-05,
+                4.1300001612398773e-05,
+                3.640000068116933e-05,
+                3.609999839682132e-05,
+                3.500000457279384e-05,
+                3.3299998904112726e-05,
+                3.190000279573724e-05,
+                3.1400006264448166e-05,
+                3.119999746559188e-05,
+                3.0399998649954796e-05,
+                3.190000279573724e-05
+              ],
+              "context": [
+                0.014873699998133816,
+                0.014979799998400267,
+                0.011630400003923569,
+                0.016713900004106108,
+                0.016607999998086598,
+                0.01811190000444185,
+                0.02250369999819668,
+                0.016826700004457962,
+                0.014489599998341873,
+                0.016404599999077618,
+                0.014534399997501168,
+                0.017273899997235276
+              ],
+              "codecache": [
+                0.021703900005377363,
+                0.024655900000652764,
+                0.021002900000894442,
+                0.021658300000126474,
+                0.017745800003467593,
+                0.01810989999648882,
+                0.016957100000581704,
+                0.01910889999999199,
+                0.018067799996060785,
+                0.021387000000686385,
+                0.02523339999606833,
+                0.023513699998147786
+              ]
+            },
+            "process_total_seconds": 7.16834270000254
+          },
+          {
+            "imports_seconds": 0.2844196000005468,
+            "database_seconds": 0.009069499996257946,
+            "core_seconds": 0.866288799996255,
+            "app_first_seconds": 0.47593529999721795,
+            "model": {
+              "loaded": true,
+              "backend_type": "llama_server",
+              "cpu_only": true,
+              "execution_mode": "GGUF_NEURAL",
+              "model_name": "qwen2.5-coder-0.5b-instruct-q4_k_m.gguf",
+              "model_version": "local:491400064:1794772829066858100",
+              "threads": 4,
+              "context": 2048,
+              "pid": 50080,
+              "load_seconds": 0.8545813000018825
+            },
+            "unload_seconds": 0.06918130000121891,
+            "available_bytes": 1385263104,
+            "resources": {
+              "application": {
+                "rss": 43229184,
+                "peak": 44003328,
+                "private": 31051776,
+                "threads": 7,
+                "io": {
+                  "read_count": 858,
+                  "write_count": 246,
+                  "read_bytes": 7095978,
+                  "write_bytes": 613192,
+                  "other_count": 6379,
+                  "other_bytes": 447242
+                }
+              },
+              "child": {
+                "rss": 625664000,
+                "peak": 625664000,
+                "private": 193118208,
+                "threads": 35,
+                "io": {
+                  "read_count": 2909,
+                  "write_count": 174,
+                  "read_bytes": 11903648,
+                  "write_bytes": 6463,
+                  "other_count": 1630,
+                  "other_bytes": 239092
+                }
+              }
+            },
+            "cpu_percent": 392.1404447420066,
+            "runs": [
+              {
+                "seconds": 0.8682574999984354,
+                "first": 0.5349196000024676,
+                "prompt": 130,
+                "output": 24,
+                "tokens_per_second": 69.17605305502504,
+                "text": "abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd"
+              },
+              {
+                "seconds": 0.7505623000033665,
+                "first": 0.4133390999995754,
+                "prompt": 130,
+                "output": 24,
+                "tokens_per_second": 68.36224858296949,
+                "text": "abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd"
+              },
+              {
+                "seconds": 0.7216965999978129,
+                "first": 0.4116463000027579,
+                "prompt": 130,
+                "output": 24,
+                "tokens_per_second": 74.42594941624168,
+                "text": "abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd"
+              },
+              {
+                "seconds": 0.7084581000017351,
+                "first": 0.3854748000012478,
+                "prompt": 130,
+                "output": 24,
+                "tokens_per_second": 71.40661722017144,
+                "text": "abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd"
+              },
+              {
+                "seconds": 0.6866184000027715,
+                "first": 0.3593916999961948,
+                "prompt": 130,
+                "output": 24,
+                "tokens_per_second": 70.56015560048226,
+                "text": "abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd"
+              }
+            ],
+            "memory": {
+              "fts": [
+                0.008839900001476053,
+                0.010414600001240615,
+                0.010045800001535099,
+                0.007723999995505437,
+                0.0077301999990595505,
+                0.008307000003696885,
+                0.008380500003113411,
+                0.008483500001602806,
+                0.00865930000145454,
+                0.009306799998739734,
+                0.009327000007033348,
+                0.008499900002789218
+              ],
+              "toon": [
+                0.0008573000013711862,
+                6.209999992279336e-05,
+                0.0002575000034994446,
+                4.489999992074445e-05,
+                4.4399996113497764e-05,
+                3.899999865097925e-05,
+                4.1300001612398773e-05,
+                4.339999577496201e-05,
+                3.7099998735357076e-05,
+                3.809999907389283e-05,
+                3.760000254260376e-05,
+                3.779999678954482e-05
+              ],
+              "context": [
+                0.014361400004418101,
+                0.01534669999819016,
+                0.016422999993665144,
+                0.014520199998514727,
+                0.014693299999635201,
+                0.011896299998625182,
+                0.013859699996828567,
+                0.014503500002319925,
+                0.014288499995018356,
+                0.018625400000019,
+                0.017194699998071883,
+                0.015209500001219567
+              ],
+              "codecache": [
+                0.017551100005221087,
+                0.01873590000468539,
+                0.016887799996766262,
+                0.018572900000435766,
+                0.022260699995968025,
+                0.021284900001774076,
+                0.01958889999514213,
+                0.019323900000017602,
+                0.017085100000258535,
+                0.024538900004699826,
+                0.030836800004180986,
+                0.021418700001959223
+              ]
+            },
+            "process_total_seconds": 6.491398400001344
+          }
+        ]
+      },
+      "summary": {
+        "t1": {
+          "startup": {
+            "median": 16.58215509999718,
+            "min": 15.681545600004029,
+            "max": 20.261573300005693,
+            "n": 3
+          },
+          "tokens_per_second": {
+            "median": 76.01606328090706,
+            "min": 36.22815248321027,
+            "max": 125.51472242486118,
+            "n": 15
+          }
+        },
+        "qwen": {
+          "startup": {
+            "median": 0.8055146999977296,
+            "min": 0.7922150999947917,
+            "max": 0.866288799996255,
+            "n": 3
+          },
+          "tokens_per_second": {
+            "median": 66.10772109439895,
+            "min": 55.964474724739944,
+            "max": 74.42594941624168,
+            "n": 15
+          }
+        }
+      }
+    }
+  },
+  "cold_dashboard_timeouts": [
+    {
+      "revision": "baseline",
+      "interactive_seconds": 1.8552,
+      "close_seconds": 74.1105
+    },
+    {
+      "revision": "optimized",
+      "interactive_seconds": 1.2648,
+      "deterministic_reply_seconds": 1.6885,
+      "close_seconds": 75.1694
+    }
+  ]
+}

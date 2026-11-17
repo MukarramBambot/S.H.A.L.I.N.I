@@ -20,6 +20,8 @@ class ResourceProfile:
 
 
 PROFILES = {
+    "LOW-END": ResourceProfile("LOW-END", 1800, 2, 1024, 128, False, 1, 60),
+    "DEVELOPMENT": ResourceProfile("DEVELOPMENT", 6000, 4, 2048, 256, False, 1, 60),
     "ECO": ResourceProfile(
         name="ECO",
         max_ram_mb=1800,
@@ -54,5 +56,5 @@ PROFILES = {
 
 
 def get_profile(name: Optional[str] = None) -> ResourceProfile:
-    chosen = (name or os.environ.get("SHALINI_PROFILE", "ECO")).upper()
+    chosen = (name or os.environ.get("SHALINI_PROFILE", "ECO")).upper().replace("_", "-")
     return PROFILES.get(chosen, PROFILES["ECO"])

@@ -21,6 +21,7 @@ class T1Backend(InferenceBackend):
         self._cancelled = Event()
         self.model = None
         self.config = None
+        self._decode = None
         self.load_seconds = None
 
     def load(self, model_config):
@@ -30,12 +31,38 @@ class T1Backend(InferenceBackend):
             if not (Path(model_config.model_path) / "manifest.json").is_file():
                 raise T1StartupError("The T1 checkpoint manifest is missing.")
             started = monotonic()
+            cancellation = model_config.extra_params.get("load_cancelled")
+            timeout = model_config.extra_params.get("load_timeout_seconds", 120)
+
+            def check_load():
+                if cancellation is not None and cancellation.is_set():
+                    raise T1StartupError("T1 loading cancelled.")
+                if monotonic() - started >= timeout:
+                    raise T1StartupError("T1 loading timed out.")
+
             try:
+                check_load()
+                import tensorflow as tf
+
+                check_load()
+                threads = model_config.extra_params.get("n_threads")
+                if threads:
+                    try:
+                        tf.config.threading.set_intra_op_parallelism_threads(threads)
+                        tf.config.threading.set_inter_op_parallelism_threads(1)
+                    except RuntimeError:
+                        pass  # Initialized TensorFlow pools are immutable in this process.
                 from ..transformer.experiment import load_checkpoint
 
-                self.model, self.tokenizer, self.manifest = load_checkpoint(model_config.model_path)
+                model, tokenizer, manifest = load_checkpoint(model_config.model_path)
+                check_load()
             except (ImportError, OSError, ValueError, TypeError, KeyError, RecursionError, BadZipFile) as exc:
                 raise T1StartupError(str(exc)) from exc
+            self.model, self.tokenizer, self.manifest = model, tokenizer, manifest
+            self._decode = (tf.function(model.next_logits, input_signature=[tf.TensorSpec([1, None], tf.int32)])
+                            if model_config.extra_params.get("graph_decode", False) else None)
+            self._threads = (tf.config.threading.get_intra_op_parallelism_threads(),
+                             tf.config.threading.get_inter_op_parallelism_threads())
             self.config = model_config
             self.load_seconds = monotonic() - started
         return True
@@ -54,6 +81,7 @@ class T1Backend(InferenceBackend):
 
         options = options or {}
         cancellation = options.get("cancelled")
+        check_resources = options.get("check_resources")
         timeout = float(options.get("timeout_seconds", 120))
         if not 0 < timeout <= 300:
             raise ValueError("T1 timeout must be in (0, 300] seconds.")
@@ -85,10 +113,14 @@ class T1Backend(InferenceBackend):
             metrics.update(prompt=len(tokens), generated=0, reason="length",
                            model_version=self.health()["model_version"])
             decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
+            next_check = started + 0.5
             for index in range(limit):
                 self._check_stop(started, timeout, cancellation)
+                if check_resources is not None and monotonic() >= next_check:
+                    check_resources()
+                    next_check = monotonic() + 0.5
                 token = self.model.generate_token(tf.constant([tokens], dtype=tf.int32), temperature,
-                                                  seed=None if seed is None else (seed, index))
+                                                  seed=None if seed is None else (seed, index), decoder=self._decode)
                 self._check_stop(started, timeout, cancellation)
                 metrics["generated"] += 1
                 metrics.setdefault("first", monotonic() - started)
@@ -133,6 +165,7 @@ class T1Backend(InferenceBackend):
         self.cancel()
         with self._lock:
             self.model = None
+            self._decode = None
             self.config = None
         return True
 
@@ -141,6 +174,8 @@ class T1Backend(InferenceBackend):
             "loaded": self.model is not None, "backend_type": "shalini_t1",
             "execution_mode": "RESEARCH_TRANSFORMER" if self.model is not None else "UNAVAILABLE",
             "model_name": "SHALINI-T1", "cpu_only": True, "load_seconds": self.load_seconds,
+            "graph_decode": self._decode is not None,
+            "tf_threads": self._threads if self.model is not None else None,
             "model_version": (f'{self.manifest["version"]}:{self.manifest["steps"]}:'
                               f'{self.manifest.get("sha256", {}).get("model.npz", "reference")[:12]}'
                               if self.model is not None else None),

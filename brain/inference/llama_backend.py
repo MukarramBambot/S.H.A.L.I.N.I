@@ -22,10 +22,14 @@ class LlamaBackendError(RuntimeError):
     pass
 
 
-def _stop_process(process):
-    if process.poll() is None:
-        process.kill()
-    process.wait(timeout=5)
+def _stop_process(process, job=None):
+    try:
+        if process.poll() is None:
+            process.kill()
+        process.wait(timeout=5)
+    finally:
+        if job is not None:
+            job.close()
 
 
 def _drain_log(pipe, lines):
@@ -63,6 +67,9 @@ class LlamaBackend(InferenceBackend):
             if not model_config.model_path:
                 raise LlamaBackendError("Set SHALINI_GGUF_MODEL to a local instruction-tuned GGUF file.")
             model = Path(model_config.model_path).resolve()
+            cancellation = model_config.extra_params.get("load_cancelled")
+            if cancellation is not None and cancellation.is_set():
+                raise LlamaBackendError("Local model startup cancelled.")
             try:
                 GGUFModelManager.validate_for_inference(model, model_config.extra_params.get("sha256"))
                 stat = model.stat()
@@ -74,6 +81,9 @@ class LlamaBackend(InferenceBackend):
             threads = int(model_config.extra_params.get("n_threads", 4))
             if threads < 1:
                 raise ValueError("n_threads must be positive.")
+            batch = int(model_config.extra_params.get("batch_size", 256))
+            if not 1 <= batch <= 512:
+                raise ValueError("llama.cpp batch size must be in [1, 512].")
             timeout = float(model_config.extra_params.get("load_timeout_seconds", 120))
             if not 0 < timeout <= 1800:
                 raise ValueError("load_timeout_seconds must be in (0, 1800].")
@@ -90,20 +100,30 @@ class LlamaBackend(InferenceBackend):
                 "--host", "127.0.0.1", "--port", str(self._port), "--no-webui",
                 "--n-gpu-layers", "0", "--parallel", "1", "--threads", str(threads),
                 "--threads-batch", str(threads), "--ctx-size", str(model_config.context_window),
-                "--no-context-shift", "--batch-size", "256", "--jinja", "--check-tensors",
+                "--no-context-shift", "--batch-size", str(batch), "--jinja", "--check-tensors",
             ]
             log = deque(maxlen=20)
             start = monotonic()
             try:
+                if cancellation is not None and cancellation.is_set():
+                    raise LlamaBackendError("Local model startup cancelled.")
                 self._process = subprocess.Popen(
                     command, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                     stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace",
                     creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
                 )
                 self._cleanup = weakref.finalize(self, _stop_process, self._process)
+                if os.name == "nt":
+                    from .windows_job import KillOnCloseJob
+
+                    job = KillOnCloseJob(int(self._process._handle))
+                    self._cleanup.detach()
+                    self._cleanup = weakref.finalize(self, _stop_process, self._process, job)
                 reader = Thread(target=_drain_log, args=(self._process.stderr, log), daemon=True)
                 reader.start()
                 while self._process.poll() is None and monotonic() - start < timeout:
+                    if cancellation is not None and cancellation.is_set():
+                        raise LlamaBackendError("Local model startup cancelled.")
                     try:
                         headers = {"Authorization": f"Bearer {self._key}"}
                         with closing(HTTPConnection("127.0.0.1", self._port, timeout=0.5)) as conn:
@@ -191,6 +211,8 @@ class LlamaBackend(InferenceBackend):
                     raise ContextBudgetError("The templated prompt and output exceed the context window.")
 
                 started_generation = True
+                check_resources = options.get("check_resources")
+                next_check = monotonic() + 0.5
                 with self._post("/completion", {
                     "prompt": tokens, "n_predict": limit, "stream": True,
                     "cache_prompt": options.get("cache_prompt", True),
@@ -199,6 +221,9 @@ class LlamaBackend(InferenceBackend):
                     "stop": options.get("stop", config.stop_sequences),
                 }, timeout) as response:
                     for line in response:
+                        if check_resources is not None and monotonic() >= next_check:
+                            check_resources()
+                            next_check = monotonic() + 0.5
                         if line.startswith(b"data:"):
                             data = json.loads(line[5:].strip())
                             if "error" in data:
@@ -292,5 +317,8 @@ class LlamaBackend(InferenceBackend):
             "execution_mode": "GGUF_NEURAL" if loaded else "UNAVAILABLE",
             "model_name": config.model_name if config else None,
             "model_version": self._model_version if config else None,
+            "threads": config.extra_params.get("n_threads", 4) if config else None,
+            "context": config.context_window if config else None,
+            "batch_size": config.extra_params.get("batch_size", 256) if config else None,
             "pid": process.pid if loaded else None, "load_seconds": self.load_seconds,
         }

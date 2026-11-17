@@ -33,12 +33,12 @@ class BrainSQLiteStore:
     def _get_connection(self) -> Iterator[sqlite3.Connection]:
         with closing(sqlite3.connect(self.db_path, timeout=10.0)) as conn, conn:
             conn.row_factory = sqlite3.Row
-            conn.execute("PRAGMA journal_mode = WAL;")
             conn.execute("PRAGMA foreign_keys = ON;")
             yield conn
 
     def _init_db(self):
         with self._get_connection() as conn:
+            conn.execute("PRAGMA journal_mode = WAL;")
             # Projects table
             conn.execute("""
                 CREATE TABLE IF NOT EXISTS projects (

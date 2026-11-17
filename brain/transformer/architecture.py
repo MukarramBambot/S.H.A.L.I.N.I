@@ -50,10 +50,12 @@ class ShaliniTransformerModel(keras.Model):
         logits = self.lm_head(x)
         return logits
 
-    def generate_token(self, input_ids, temperature: float = 0.7, seed=None) -> int:
-        logits = self(input_ids)
-        next_token_logits = logits[0, -1, :]
-        tf.debugging.assert_all_finite(next_token_logits, "Non-finite T1 generation logits.")
+    def next_logits(self, input_ids):
+        logits = self(input_ids)[0, -1, :]
+        return tf.debugging.check_numerics(logits, "Non-finite T1 generation logits.")
+
+    def generate_token(self, input_ids, temperature: float = 0.7, seed=None, decoder=None) -> int:
+        next_token_logits = (decoder or self.next_logits)(input_ids)
         if temperature > 0:
             next_token_logits = next_token_logits / temperature
             scores = tf.expand_dims(next_token_logits, 0)

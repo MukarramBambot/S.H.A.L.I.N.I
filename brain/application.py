@@ -4,7 +4,7 @@ import asyncio
 import atexit
 import os
 import sys
-from threading import Lock
+from threading import Lock, Timer, current_thread
 from time import monotonic
 from uuid import uuid4
 
@@ -29,7 +29,7 @@ class CoreHost:
         self._active = None
         self._core = None
         self._closed = False
-        self._startup_error = None
+        self._idle_timer = None
 
     def _build(self):
         from .core import ShaliniBrainCore
@@ -50,6 +50,7 @@ class CoreHost:
                 raise ValueError("Configure BRAIN_CORE_T1_CHECKPOINT for the T1 backend.")
         else:
             raise ValueError("Select tools, qwen, t1 or auto.")
+        settings["defer_model"] = True
         return ShaliniBrainCore(project_id=self.project_id, **settings)
 
     def submit(self, request, *, settle_cancelled=False):
@@ -76,21 +77,21 @@ class CoreHost:
             with self._state:
                 if self._closed:
                     return failure("closed")
+                if self._idle_timer is not None:
+                    self._idle_timer.cancel()
+                    self._idle_timer = None
                 self._active = request
             if request.cancelled.is_set():
                 return failure("cancelled", "CANCELLED")
             if request.model_preference not in (None, self.mode):
                 return failure("backend_preference_mismatch")
-            if self._startup_error:
-                return failure(self._startup_error)
             if self._core is None:
                 try:
                     self._core = self._factory()
                 except Exception:
                     if request.cancelled.is_set():
                         return failure("cancelled", "CANCELLED")
-                    self._startup_error = "backend_startup_failed"
-                    return failure(self._startup_error)
+                    return failure("backend_startup_failed")
             if request.cancelled.is_set():
                 return failure("cancelled", "CANCELLED")
             return {"selected_backend": self.mode, "fallback_used": False, **self._core.submit(request),
@@ -102,8 +103,25 @@ class CoreHost:
                     if self._closed and self._core is not None:
                         self._core.close()
                         self._core = None
+                    elif self._core is not None and self._core.model_idle_seconds:
+                        timer = Timer(self._core.model_idle_seconds, self._unload_idle)
+                        timer.daemon = True
+                        self._idle_timer = timer
+                        timer.start()
                 finally:
                     self._slot.release()
+
+    def _unload_idle(self):
+        # Use the same admission slot as inference. A new request owns the next timer.
+        if not self._slot.acquire(blocking=False):
+            return
+        try:
+            with self._state:
+                if self._idle_timer is current_thread() and self._core is not None:
+                    self._idle_timer = None
+                    self._core.unload_idle_model()
+        finally:
+            self._slot.release()
 
     def cancel(self, request):
         request.cancelled.set()
@@ -120,6 +138,9 @@ class CoreHost:
     def close(self):
         with self._state:
             self._closed = True
+            if self._idle_timer is not None:
+                self._idle_timer.cancel()
+                self._idle_timer = None
             if self._active is not None:
                 self._active.cancelled.set()
                 if self._core is not None:
@@ -190,7 +211,11 @@ class UnifiedSession:
                       "unsupported_operation", "invalid_calculation"):
             return f"Task blocked — {reason}. Use /help for the supported operations and arguments."
         if reason == "backend_startup_failed":
-            return "I hit a snag, boss — backend_startup_failed. Check the configured local model and restart."
+            return "Local model startup failed. Check the configured model and try again."
+        if reason == "ModelBusyError":
+            return "Another SHALINI window or terminal owns the local model. Close it and retry."
+        if reason == "BudgetExceededError":
+            return "The local model exceeded the RAM budget. Free memory and retry."
         return f"I hit a snag, boss — {reason}."
 
     def handle(self, text, lang=None):

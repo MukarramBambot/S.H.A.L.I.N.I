@@ -6,6 +6,7 @@
 - [x] **Phase 04:** Bounded planning, authorization, verification and restart inspection.
 - [x] **Phase 05:** Memory, knowledge retrieval, cache validity and native context budgets for text applications.
 - [x] **Phase 06:** Custom neural engine integration for text applications.
+- [ ] **Phase 07:** Low-end performance optimization implemented on the development host. Actual i3/8 GB verification pending.
 
 ## Milestone v3.0 — SHALINI Brain V3
 
