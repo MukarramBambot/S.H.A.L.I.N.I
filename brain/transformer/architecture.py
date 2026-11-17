@@ -35,7 +35,14 @@ class ShaliniTransformerModel(keras.Model):
         self.lm_head = keras.layers.Dense(config.vocab_size, use_bias=False)
 
     def call(self, input_ids):
-        # input_ids: (batch, seq_len)
+        tf.debugging.assert_rank(input_ids, 2)
+        if not input_ids.dtype.is_integer:
+            raise ValueError("T1 input IDs must be integers.")
+        tf.debugging.assert_positive(tf.shape(input_ids))
+        tf.debugging.assert_less_equal(tf.shape(input_ids)[1], self.config.max_context_length)
+        input_ids = tf.cast(input_ids, tf.int64)
+        tf.debugging.assert_greater_equal(input_ids, tf.constant(0, tf.int64))
+        tf.debugging.assert_less(input_ids, tf.constant(self.config.vocab_size, tf.int64))
         x = self.token_embeddings(input_ids)
         for block in self.blocks:
             x = block(x)
@@ -43,12 +50,16 @@ class ShaliniTransformerModel(keras.Model):
         logits = self.lm_head(x)
         return logits
 
-    def generate_token(self, input_ids, temperature: float = 0.7) -> int:
+    def generate_token(self, input_ids, temperature: float = 0.7, seed=None) -> int:
         logits = self(input_ids)
         next_token_logits = logits[0, -1, :]
+        tf.debugging.assert_all_finite(next_token_logits, "Non-finite T1 generation logits.")
         if temperature > 0:
             next_token_logits = next_token_logits / temperature
-            token_id = tf.random.categorical(tf.expand_dims(next_token_logits, 0), num_samples=1)[0, 0]
+            scores = tf.expand_dims(next_token_logits, 0)
+            samples = (tf.random.categorical(scores, num_samples=1) if seed is None
+                       else tf.random.stateless_categorical(scores, num_samples=1, seed=seed))
+            token_id = samples[0, 0]
         else:
             token_id = tf.argmax(next_token_logits, axis=-1)
         return int(token_id.numpy())

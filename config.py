@@ -20,7 +20,7 @@ STRICT_WRITE_PROJECT_ROOT = None
 
 # Opt in to the existing V3 Core for application text and speech requests.
 BRAIN_CORE_ENABLED = False
-BRAIN_CORE_BACKEND = "tools"  # tools, qwen or t1
+BRAIN_CORE_BACKEND = "tools"  # tools, qwen, t1 or auto
 BRAIN_CORE_PROJECT_ID = "shalini_default"
 BRAIN_CORE_T1_CHECKPOINT = None
 BRAIN_WORKFLOW_MAX_STEPS = 4

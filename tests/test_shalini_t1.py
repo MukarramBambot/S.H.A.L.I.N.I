@@ -1,6 +1,10 @@
 from pathlib import Path
+from hashlib import sha256
+import json
+import shutil
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 try:
     import tensorflow as tf
@@ -27,6 +31,12 @@ class ShaliniT1Tests(unittest.TestCase):
         tokenizer = T1Tokenizer()
         text = "भारत 🧠 café"
         self.assertEqual(T1Tokenizer.restore(tokenizer.serialize()).decode(tokenizer.encode(text)), text)
+        for sample in ("", "  \r\n\t", "\0", "𐐷"):
+            self.assertEqual(tokenizer.decode(tokenizer.encode(sample)), sample)
+        self.assertEqual(tokenizer.decode([256, 65, 257]), "A")
+        for token in (-1, 258, True, 9.5):
+            with self.assertRaises(ValueError):
+                tokenizer.decode([token])
         x = tf.Variable(tf.ones((1, 4, 32)))
         for layer in (RMSNorm(32), GroupedQueryAttention(TINY_TEST_CONFIG), SwiGLUFeedForward(TINY_TEST_CONFIG)):
             with tf.GradientTape() as tape:
@@ -46,6 +56,92 @@ class ShaliniT1Tests(unittest.TestCase):
         b = model(tf.constant([[256, 97, 98, 101]]))
         self.assertEqual(tuple(a.shape), (1, 4, 258))
         tf.debugging.assert_near(a[:, :3], b[:, :3])
+        for ids in (tf.constant([1]), tf.constant([[258]]), tf.constant([[1.5]]),
+                    tf.constant([[]], dtype=tf.int32), tf.ones((1, 1025), tf.int32)):
+            with self.assertRaises((tf.errors.InvalidArgumentError, ValueError)):
+                model(ids)
+
+    def test_checkpoint_rejects_corruption_and_substituted_array_layout(self):
+        from brain.transformer.experiment import load_checkpoint
+        import numpy as np
+
+        target = self.root / "tampered"
+        shutil.copytree(self.checkpoint, target)
+        weights = target / "model.npz"
+        with weights.open("ab") as file:
+            file.write(b"unexpected")
+        with self.assertRaisesRegex(ValueError, "digest mismatch"):
+            load_checkpoint(target)
+        np.savez(weights, np.asarray([{"invalid": True}], dtype=object))
+        manifest_path = target / "manifest.json"
+        manifest = json.loads(manifest_path.read_text())
+        manifest["sha256"]["model.npz"] = sha256(weights.read_bytes()).hexdigest()
+        manifest_path.write_text(json.dumps(manifest))
+        with self.assertRaisesRegex(ValueError, "array names"):
+            load_checkpoint(target)
+        manifest["architecture"] = "module.to.execute"
+        manifest_path.write_text(json.dumps(manifest))
+        with self.assertRaisesRegex(ValueError, "architecture"):
+            load_checkpoint(target)
+
+    def test_attention_matches_numpy_reference_and_residual_identity(self):
+        import numpy as np
+        from brain.transformer.architecture import TransformerBlock
+        from brain.transformer.config import TransformerConfig
+
+        config = TransformerConfig(hidden_dim=4, intermediate_dim=8, num_heads=2, num_kv_heads=1)
+        block = TransformerBlock(config)
+        data = np.asarray([[[1., 2., 3., 4.], [2., -1., 3., 1.], [0., 1., -2., 1.]]], dtype=np.float32)
+        actual = block.attn(tf.constant(data)).numpy()
+        q, k, v = [data @ layer.kernel.numpy() for layer in (block.attn.q_proj, block.attn.k_proj, block.attn.v_proj)]
+        expected = np.empty_like(actual)
+
+        def rotate(vector, position):
+            c, s = np.cos(position), np.sin(position)
+            return np.asarray([c * vector[0] - s * vector[1], s * vector[0] + c * vector[1]])
+
+        for i in range(3):
+            heads = []
+            for head in range(2):
+                query = rotate(q[0, i, 2*head:2*head+2], i)
+                scores = np.asarray([query @ rotate(k[0, j], j) / np.sqrt(2) for j in range(i+1)])
+                probabilities = np.exp(scores - scores.max())
+                heads.extend(probabilities @ v[0, :i+1] / probabilities.sum())
+            expected[0, i] = heads @ block.attn.out_proj.kernel.numpy()
+        np.testing.assert_allclose(actual, expected, atol=1e-6)
+        block(tf.constant(data))
+        block.attn.out_proj.kernel.assign(tf.zeros_like(block.attn.out_proj.kernel))
+        block.ffn.w3.kernel.assign(tf.zeros_like(block.ffn.w3.kernel))
+        np.testing.assert_array_equal(block(tf.constant(data)).numpy(), data)
+
+    def test_auto_uses_valid_t1_without_starting_qwen(self):
+        from brain.core import ShaliniBrainCore
+        from brain.knowledge.sqlite_store import BrainSQLiteStore
+        from brain.request import BrainRequest
+
+        store = BrainSQLiteStore(str(self.root / "auto.db"))
+
+        class ForbiddenQwen:
+            def __init__(self, *args, **kwargs):
+                raise AssertionError("Unexpected Qwen startup")
+
+        with patch("brain.core.LlamaBackend", ForbiddenQwen):
+            core = ShaliniBrainCore("auto", t1_checkpoint=str(self.checkpoint),
+                                    model_path="unused.gguf", auto_backend=True, store=store)
+            self.addCleanup(core.close)
+            request = BrainRequest("Continue the sequence abc", "text", "qa", max_tokens=4)
+            answer = core.submit(request)
+            with patch.object(core.backend, "generate", side_effect=RuntimeError("generation failed")):
+                failure = core.submit(BrainRequest("Continue abc", "text", "qa"))
+        self.assertEqual(answer["requested_backend"], "auto")
+        self.assertEqual(answer["actual_backend"], "shalini_t1")
+        self.assertTrue(answer["model_version"].startswith("2:"))
+        self.assertFalse(answer["fallback_used"])
+        self.assertEqual(answer["generation_status"], "generated")
+        self.assertEqual(failure["generation_status"], "error")
+        self.assertFalse(failure["fallback_used"])
+        history = store.task_history("auto", request.request_id)
+        self.assertEqual(history[-1]["state_snapshot"]["details"]["inference"]["actual_backend"], "shalini_t1")
 
     def test_learning_checkpoint_resume_and_core_selection(self):
         from brain.core import ShaliniBrainCore
@@ -69,8 +165,16 @@ class ShaliniT1Tests(unittest.TestCase):
         messages = [{"role": "user", "content": "ab"}]
         generation = backend.generate(messages)
         self.assertEqual(generation.execution_mode, "RESEARCH_TRANSFORMER")
+        self.assertEqual(backend.count_tokens("é"), 2)
+        self.assertTrue(backend.capabilities()["exact_tokenization"])
+        self.assertEqual(generation.actual_backend, "shalini_t1")
+        self.assertTrue(generation.model_version.startswith("2:"))
         self.assertGreater(generation.completion_tokens, 0)
         self.assertEqual("".join(backend.stream(messages)), generation.text)
+        sampled = {"temperature": 0.7, "seed": 117, "max_tokens": 4}
+        self.assertEqual(backend.generate(messages, sampled).text, backend.generate(messages, sampled).text)
+        with patch.object(backend.model, "generate_token", side_effect=[27, 257]):
+            self.assertEqual(backend.generate(messages).text, "\ufffd")
         retained = [{"role": "system", "content": "Safety policy"}, {"role": "user", "content": "é"}]
         reduced = backend.generate([{"role": "system", "content": "é" * 600}, retained[-1]],
                                    {"context_alternatives": [retained]})

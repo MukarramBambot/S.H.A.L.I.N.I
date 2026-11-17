@@ -39,10 +39,33 @@ class GenerationResult:
     first_token_seconds: Optional[float] = None
     prompt_tokens_per_second: Optional[float] = None
     context_variant: int = 0
+    requested_backend: str | None = None
+    actual_backend: str | None = None
+    model_version: str | None = None
+    fallback_used: bool = False
+    fallback_reason: str | None = None
+    generation_status: str = "generated"
 
 
 class InferenceBackend(ABC):
     """Abstract Base Class for Model Inference Backends."""
+
+    def tokenize(self, text: str) -> list[int]:
+        raise NotImplementedError("This backend has no exact tokenizer.")
+
+    def count_tokens(self, text: str) -> int:
+        return len(self.tokenize(text))
+
+    def cancel(self):
+        """Optional cooperative interruption."""
+
+    def capabilities(self) -> dict:
+        exact = type(self).tokenize is not InferenceBackend.tokenize
+        return {"exact_tokenization": exact, "streaming": True,
+                "cancellation": type(self).cancel is not InferenceBackend.cancel}
+
+    def metrics(self) -> dict:
+        return {"load_seconds": self.health().get("load_seconds")}
 
     @abstractmethod
     def load(self, model_config: ModelConfig) -> bool:

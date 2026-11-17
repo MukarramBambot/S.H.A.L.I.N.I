@@ -51,6 +51,8 @@ class ShaliniBrainCore:
         model_sha256: Optional[str] = None, store: Optional[BrainSQLiteStore] = None,
         tool_only: bool = False,
         t1_checkpoint: Optional[str] = None,
+        auto_backend: bool = False,
+        startup_cancelled=None,
         computer=None,
     ):
         self.profile: ResourceProfile = get_profile(profile_name)
@@ -66,23 +68,41 @@ class ShaliniBrainCore:
         self._conversations = OrderedDict()
         self.research_engine = InternetResearchEngine()
         
-        # Initialize inference backend
-        if t1_checkpoint and (model_path or tool_only):
+        if (tool_only and (t1_checkpoint or auto_backend)) or (t1_checkpoint and model_path and not auto_backend):
             raise ValueError("Choose one inference mode.")
-        model_path = None if tool_only else t1_checkpoint or model_path or os.environ.get("SHALINI_GGUF_MODEL")
-        if t1_checkpoint:
+        self.code_cache = CodeCacheIndex(self.store)
+        qwen_path = None if tool_only else model_path or os.environ.get("SHALINI_GGUF_MODEL")
+        self.requested_backend = ("auto" if auto_backend else "t1" if t1_checkpoint else
+                                  "tools" if tool_only else "qwen" if qwen_path else "legacy")
+        self.fallback_reason = None
+        try:
+            self._load_backend(t1_checkpoint if auto_backend or t1_checkpoint else qwen_path,
+                               prefer_t1=bool(auto_backend or t1_checkpoint), llama_server=llama_server,
+                               model_sha256=model_sha256)
+        except RuntimeError as exc:
+            from .inference.shalini_t1_backend import T1StartupError
+
+            if (not auto_backend or not qwen_path or not isinstance(exc, T1StartupError)
+                    or (startup_cancelled is not None and startup_cancelled.is_set())):
+                raise
+            self.backend.unload()
+            self.fallback_reason = "t1_startup_failed"
+            self._load_backend(qwen_path, prefer_t1=False, llama_server=llama_server, model_sha256=model_sha256)
+        self.cognitive_controller = CognitiveController(self.backend, self.memory, self.code_cache, self.memories)
+
+    def _load_backend(self, model_path, *, prefer_t1, llama_server, model_sha256):
+        if prefer_t1:
             from .inference.shalini_t1_backend import T1Backend
             self.backend = T1Backend()
         elif model_path:
             self.backend = LlamaBackend(llama_server or os.environ.get("SHALINI_LLAMA_SERVER", "llama-server"))
         else:
             self.backend = CPURuntimeAdapter()
-        self.code_cache = CodeCacheIndex(self.store)
         cfg = ModelConfig(
             model_name=os.path.basename(model_path) if model_path else "SHALINI-Brain-V1",
             model_path=model_path,
-            context_window=1024 if t1_checkpoint else 2048 if model_path and self.profile.name == "ECO" else self.profile.context_tokens,
-            max_tokens=32 if t1_checkpoint else self.budget.allocate_tokens(256) if model_path else self.profile.max_generation_tokens,
+            context_window=1024 if prefer_t1 else 2048 if model_path and self.profile.name == "ECO" else self.profile.context_tokens,
+            max_tokens=32 if prefer_t1 else self.budget.allocate_tokens(256) if model_path else self.profile.max_generation_tokens,
             extra_params={
                 "n_threads": 4 if self.profile.name == "ECO" else self.profile.cpu_threads,
                 "sha256": model_sha256 or os.environ.get("SHALINI_GGUF_SHA256"),
@@ -97,7 +117,7 @@ class ShaliniBrainCore:
         try:
             if model_path:
                 self.budget.check_memory()
-            if not tool_only:
+            if not self.tool_only:
                 self.backend.load(cfg)
         except LlamaBackendError as exc:
             self.inference_error = str(exc)
@@ -105,8 +125,11 @@ class ShaliniBrainCore:
         if pid is not None:
             self.inference_monitor = ResourceMonitor(pid)
         
-        # Initialize cognitive controller
-        self.cognitive_controller = CognitiveController(self.backend, self.memory, self.code_cache, self.memories)
+    def _model_identity(self):
+        health = self.backend.health()
+        return {"requested_backend": self.requested_backend, "actual_backend": health["backend_type"],
+                "model_id": health.get("model_name"), "model_version": health.get("model_version"),
+                "fallback_used": self.fallback_reason is not None, "fallback_reason": self.fallback_reason}
 
     def ask(
         self, prompt: str, *, authorized_tool: Optional[str] = None, timeout_seconds: float = 120,
@@ -136,6 +159,10 @@ class ShaliniBrainCore:
                     "verification_status": result["verification_status"],
                     "recovery": result["recovery"],
                 }
+                if result.get("execution_mode") in ("GGUF_NEURAL", "RESEARCH_TRANSFORMER"):
+                    identity = self._model_identity()
+                    result.update(identity)
+                    details = {**(details or {}), "inference": identity}
                 task.checkpoint("RESPOND", state, result.get("failure"), details=details)
                 if _request is not None and state == "COMPLETED" and not result.get("tool_result"):
                     self._remember_conversation(_request, result)
@@ -270,6 +297,10 @@ class ShaliniBrainCore:
         return {
             "request_id": request.request_id, "task_id": request.request_id, "source": request.source,
             "project_id": self.memory.project_id, "verification_status": "NOT_PERFORMED",
+            **self._model_identity(), "generation_status": (
+                "generated" if result.get("execution_mode") in ("GGUF_NEURAL", "RESEARCH_TRANSFORMER")
+                else "cancelled" if status == "CANCELLED" else "error" if result.get("failure") else "not_requested"
+            ),
             "backend": self.backend.health()["backend_type"], "task_outcome": outcome, **result,
         }
 

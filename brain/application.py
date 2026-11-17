@@ -41,18 +41,23 @@ class CoreHost:
             settings["model_path"] = os.environ.get("SHALINI_GGUF_MODEL")
             if not settings["model_path"]:
                 raise ValueError("Configure SHALINI_GGUF_MODEL for the Qwen backend.")
-        elif self.mode == "t1":
+        elif self.mode in ("t1", "auto"):
             settings["t1_checkpoint"] = config.BRAIN_CORE_T1_CHECKPOINT
-            if not settings["t1_checkpoint"]:
+            settings["auto_backend"] = self.mode == "auto"
+            if settings["auto_backend"] and self._active is not None:
+                settings["startup_cancelled"] = self._active.cancelled
+            if self.mode == "t1" and not settings["t1_checkpoint"]:
                 raise ValueError("Configure BRAIN_CORE_T1_CHECKPOINT for the T1 backend.")
         else:
-            raise ValueError("Select tools, qwen or t1.")
+            raise ValueError("Select tools, qwen, t1 or auto.")
         return ShaliniBrainCore(project_id=self.project_id, **settings)
 
     def submit(self, request, *, settle_cancelled=False):
         def failure(category, status="FAILED"):
             return {"request_id": request.request_id, "task_id": request.request_id,
-                    "source": request.source, "selected_backend": self.mode, "fallback_used": False,
+                    "source": request.source, "selected_backend": self.mode, "requested_backend": self.mode,
+                    "actual_backend": None, "fallback_used": False, "fallback_reason": None,
+                    "generation_status": "cancelled" if status == "CANCELLED" else "error",
                     "task_status": status,
                     "verification_status": "NOT_PERFORMED", "failure": category}
 
@@ -82,11 +87,14 @@ class CoreHost:
                 try:
                     self._core = self._factory()
                 except Exception:
+                    if request.cancelled.is_set():
+                        return failure("cancelled", "CANCELLED")
                     self._startup_error = "backend_startup_failed"
                     return failure(self._startup_error)
             if request.cancelled.is_set():
                 return failure("cancelled", "CANCELLED")
-            return {"selected_backend": self.mode, "fallback_used": False, **self._core.submit(request)}
+            return {"selected_backend": self.mode, "fallback_used": False, **self._core.submit(request),
+                    "requested_backend": self.mode}
         finally:
             with self._state:
                 self._active = None
@@ -159,7 +167,11 @@ class UnifiedSession:
                 response += "\n[Some prior context was omitted to fit the model.]"
             if (result.get("source") == "text" and result.get("verification_status") == "NOT_PERFORMED"
                     and result.get("execution_mode") in ("GGUF_NEURAL", "RESEARCH_TRANSFORMER")):
-                return f"{response or 'The model returned no text.'}\n[Model response · unverified]"
+                response = response or "The model returned no text."
+                if result.get("model_id"):
+                    fallback = " · Auto fallback from T1" if result.get("fallback_used") else ""
+                    response += f'\n[Backend: {result["model_id"]}{fallback}]'
+                return f"{response}\n[Model response · unverified]"
             return response
         if result.get("verification_status") == "VERIFIED":
             return "The file write committed, but I could not finish recording the task."

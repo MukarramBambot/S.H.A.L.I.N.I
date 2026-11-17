@@ -93,7 +93,8 @@ class CognitiveController:
                 scopes.append(smaller)
         options = {}
         if task is not None:
-            options = {"max_tokens": task.max_tokens, "timeout_seconds": task.remaining()}
+            options = {"max_tokens": task.max_tokens, "timeout_seconds": task.remaining(),
+                       "cancelled": task.cancelled}
         if len(scopes) > 1:
             options["context_alternatives"] = [prompt(*scope) for scope in scopes[1:]]
         gen_result = self.backend.generate(prompt(*scopes[0]), options=options)
@@ -117,6 +118,7 @@ class CognitiveController:
             "code_locators": locators,
             "context_reduced": gen_result.context_variant > 0,
             "execution_mode": gen_result.execution_mode,
+            "model_name": gen_result.model_name,
             "tool_result": tool_result,
             "route": route.kind,
         }

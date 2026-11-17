@@ -49,6 +49,7 @@ class LlamaBackend(InferenceBackend):
         self._port = None
         self._key = None
         self.load_seconds = None
+        self._model_version = None
 
     def load(self, model_config: ModelConfig) -> bool:
         with self._lock:
@@ -64,6 +65,8 @@ class LlamaBackend(InferenceBackend):
             model = Path(model_config.model_path).resolve()
             try:
                 GGUFModelManager.validate_for_inference(model, model_config.extra_params.get("sha256"))
+                stat = model.stat()
+                identity = model_config.extra_params.get("sha256") or f"local:{stat.st_size}:{stat.st_mtime_ns}"
             except (OSError, ValueError) as exc:
                 raise LlamaBackendError(str(exc)) from exc
             if not 0 < model_config.max_tokens < model_config.context_window:
@@ -110,6 +113,7 @@ class LlamaBackend(InferenceBackend):
                                     if not json.load(response).get("chat_template"):
                                         raise LlamaBackendError("Use an instruct model with an embedded chat template.")
                                     self.config = model_config
+                                    self._model_version = identity
                                     self.load_seconds = monotonic() - start
                                     return True
                     except (OSError, HTTPException):
@@ -137,13 +141,13 @@ class LlamaBackend(InferenceBackend):
                     raise LlamaBackendError(f"llama-server {route} returned HTTP {response.status}: {details}")
                 yield response
 
-    def count_tokens(self, text: str) -> int:
-        """Count text tokens using the currently loaded model's tokenizer."""
+    def tokenize(self, text: str) -> list[int]:
+        """Return raw text IDs using the currently loaded model's tokenizer."""
         with self._lock:
             if not self.health()["loaded"] or self._active is not None:
                 raise LlamaBackendError("Token counting requires an idle, loaded llama-server.")
             with self._post("/tokenize", {"content": text, "add_special": False, "parse_special": False}, 10) as response:
-                return len(json.load(response)["tokens"])
+                return json.load(response)["tokens"]
 
     def _complete(self, messages, options, metrics):
         options = options or {}
@@ -155,6 +159,7 @@ class LlamaBackend(InferenceBackend):
                 raise LlamaBackendError("llama-server is unavailable. Load the GGUF before generating.")
             config = self.config
             metrics["model_name"] = config.model_name
+            metrics["model_version"] = self._model_version
             limit = min(int(options.get("max_tokens", config.max_tokens)), config.max_tokens)
             if limit < 1:
                 raise ValueError("max_tokens must be positive.")
@@ -256,6 +261,7 @@ class LlamaBackend(InferenceBackend):
             model_name=metrics["model_name"], first_token_seconds=metrics.get("first_token_seconds"),
             prompt_tokens_per_second=timings.get("prompt_per_second"),
             context_variant=metrics["context_variant"],
+            requested_backend="qwen", actual_backend="llama_server", model_version=metrics["model_version"],
         )
 
     def stream(self, messages, options=None):
@@ -285,5 +291,6 @@ class LlamaBackend(InferenceBackend):
             "loaded": loaded, "backend_type": "llama_server", "cpu_only": True,
             "execution_mode": "GGUF_NEURAL" if loaded else "UNAVAILABLE",
             "model_name": config.model_name if config else None,
+            "model_version": self._model_version if config else None,
             "pid": process.pid if loaded else None, "load_seconds": self.load_seconds,
         }
