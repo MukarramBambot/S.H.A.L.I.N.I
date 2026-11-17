@@ -8,6 +8,10 @@ from typing import List, Dict, Any, Optional, Iterator, Literal
 ExecutionMode = Literal["GGUF_NEURAL", "RESEARCH_TRANSFORMER", "SIMULATED_FALLBACK", "UNAVAILABLE"]
 
 
+class ContextBudgetError(ValueError):
+    """Required prompt and output reservation cannot fit the model."""
+
+
 @dataclass
 class ModelConfig:
     model_name: str
@@ -34,6 +38,7 @@ class GenerationResult:
     model_name: str = ""
     first_token_seconds: Optional[float] = None
     prompt_tokens_per_second: Optional[float] = None
+    context_variant: int = 0
 
 
 class InferenceBackend(ABC):

@@ -71,6 +71,11 @@ class ShaliniT1Tests(unittest.TestCase):
         self.assertEqual(generation.execution_mode, "RESEARCH_TRANSFORMER")
         self.assertGreater(generation.completion_tokens, 0)
         self.assertEqual("".join(backend.stream(messages)), generation.text)
+        retained = [{"role": "system", "content": "Safety policy"}, {"role": "user", "content": "é"}]
+        reduced = backend.generate([{"role": "system", "content": "é" * 600}, retained[-1]],
+                                   {"context_alternatives": [retained]})
+        self.assertEqual(reduced.context_variant, 1)
+        self.assertEqual(reduced.prompt_tokens, 1 + len("Safety policy\né".encode("utf-8")))
         stream = backend.stream(messages)
         try:
             self.assertTrue(next(stream))

@@ -73,6 +73,25 @@ class TestLlamaBackend(unittest.TestCase):
         self.assertEqual(len(self.requests), 2)
         self.assertTrue(self.backend.health()["loaded"])
 
+    def test_context_retry_counts_the_serialized_alternative(self):
+        required = [{"role": "system", "content": "Safety policy"}, *self.messages]
+
+        @contextmanager
+        def overflow_first(path, payload, timeout):
+            if path == "/tokenize" and sum(item[0] == path for item in self.requests) == 0:
+                self.requests.append((path, payload))
+                yield BytesIO(json.dumps({"tokens": [1] * 30}).encode())
+            else:
+                with self.reply(path, payload, timeout) as response:
+                    yield response
+
+        full = [{"role": "system", "content": "Safety policy and optional context"}, *self.messages]
+        with patch.object(self.backend, "_post", overflow_first):
+            result = self.backend.generate(full, {"context_alternatives": [required]})
+        self.assertEqual(result.context_variant, 1)
+        self.assertEqual(self.requests[2][1]["messages"], required)
+        self.assertEqual(self.requests[-1][1]["prompt"], [1, 2])
+
     def test_cancel_paused_stream_and_reap(self):
         with patch.object(self.backend, "_post", self.reply):
             stream = self.backend.stream(self.messages)
@@ -151,7 +170,13 @@ class TestLlamaBackend(unittest.TestCase):
             source.write_text("def invoice_total(price, quantity):\n    return price * quantity\n", encoding="utf-8")
             core.code_cache.index_file("shop", str(source), force=True)
             self.assertEqual(core.code_cache.search_symbols("shop", "subtotal"), [])
-            self.assertEqual(len(core.code_cache.search_symbols("another-project", "subtotal")), 1)
+            with store._get_connection() as conn:
+                self.assertEqual(conn.execute(
+                    "SELECT COUNT(*) FROM code_chunks WHERE project_id = ?", ("another-project",)
+                ).fetchone()[0], 1)
+            # A second project's index is independent, but its copy also becomes stale
+            # when both projects refer to the same physical source.
+            self.assertEqual(core.code_cache.search_symbols("another-project", "subtotal"), [])
 
     def test_reviewed_replacement_verifies_rolls_back_and_records(self):
         with TemporaryDirectory() as directory, patch.object(LlamaBackend, "load", return_value=True):

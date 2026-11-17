@@ -4,7 +4,7 @@ import codecs
 from threading import Event, RLock
 from time import monotonic
 
-from .interface import GenerationResult, InferenceBackend
+from .interface import ContextBudgetError, GenerationResult, InferenceBackend
 
 
 class T1Backend(InferenceBackend):
@@ -45,10 +45,16 @@ class T1Backend(InferenceBackend):
             temperature = float(options.get("temperature", self.config.temperature))
             if not 0 <= temperature <= 5:
                 raise ValueError("T1 temperature must be in [0, 5].")
-            prompt = "\n".join(message["content"] for message in messages)
-            tokens = [self.tokenizer.BOS, *self.tokenizer.encode(prompt)]
-            if len(tokens) + limit > min(self.config.context_window, self.model.config.max_context_length):
-                raise ValueError("T1 prompt and output exceed the context window.")
+            context_window = min(self.config.context_window, self.model.config.max_context_length)
+            for variant, candidate in enumerate((messages, *options.get("context_alternatives", ())[:3])):
+                self._check_stop(started, timeout)
+                prompt = "\n".join(message["content"] for message in candidate)
+                tokens = [self.tokenizer.BOS, *self.tokenizer.encode(prompt)]
+                if len(tokens) + limit <= context_window:
+                    metrics["context_variant"] = variant
+                    break
+            else:
+                raise ContextBudgetError("T1 prompt and output exceed the context window.")
             metrics.update(prompt=len(tokens), generated=0, reason="length")
             decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
             for _ in range(limit):
@@ -87,6 +93,7 @@ class T1Backend(InferenceBackend):
             text, metrics["prompt"], metrics["generated"], metrics["prompt"] + metrics["generated"],
             elapsed, metrics["generated"] / max(elapsed, 0.001), "RESEARCH_TRANSFORMER",
             metrics["reason"], "SHALINI-T1", metrics.get("first"),
+            context_variant=metrics["context_variant"],
         )
 
     def stream(self, messages, options=None):

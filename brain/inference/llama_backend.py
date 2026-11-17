@@ -14,7 +14,7 @@ from threading import Lock, RLock, Thread, Timer
 from time import monotonic, sleep
 import weakref
 
-from .interface import GenerationResult, InferenceBackend, ModelConfig
+from .interface import ContextBudgetError, GenerationResult, InferenceBackend, ModelConfig
 from .model_manager import GGUFModelManager
 
 
@@ -158,8 +158,6 @@ class LlamaBackend(InferenceBackend):
             limit = min(int(options.get("max_tokens", config.max_tokens)), config.max_tokens)
             if limit < 1:
                 raise ValueError("max_tokens must be positive.")
-            if sum(len(message["content"]) for message in messages) > config.context_window * 32:
-                raise ValueError("Messages are too large for the configured context window.")
             with self._interrupt_lock:
                 if self._active is not None:
                     raise LlamaBackendError("Close the current token stream before starting another request.")
@@ -173,12 +171,19 @@ class LlamaBackend(InferenceBackend):
             started_generation = False
             started_at = monotonic()
             try:
-                with self._post("/apply-template", {"messages": messages}, timeout) as response:
-                    prompt = json.load(response)["prompt"]
-                with self._post("/tokenize", {"content": prompt, "add_special": True}, timeout) as response:
-                    tokens = json.load(response)["tokens"]
-                if len(tokens) + limit > config.context_window:
-                    raise ValueError("The templated prompt and output exceed the context window. Shorten the input or reduce max_tokens.")
+                for variant, candidate in enumerate((messages, *options.get("context_alternatives", ())[:3])):
+                    # Bound data sent to the tokenizer separately from the actual token budget.
+                    if sum(len(message["content"]) for message in candidate) > config.context_window * 32:
+                        continue
+                    with self._post("/apply-template", {"messages": candidate}, timeout) as response:
+                        prompt = json.load(response)["prompt"]
+                    with self._post("/tokenize", {"content": prompt, "add_special": True}, timeout) as response:
+                        tokens = json.load(response)["tokens"]
+                    if len(tokens) + limit <= config.context_window:
+                        metrics["context_variant"] = variant
+                        break
+                else:
+                    raise ContextBudgetError("The templated prompt and output exceed the context window.")
 
                 started_generation = True
                 with self._post("/completion", {
@@ -250,6 +255,7 @@ class LlamaBackend(InferenceBackend):
             execution_mode="GGUF_NEURAL", finish_reason=metrics.get("stop_type", "stop"),
             model_name=metrics["model_name"], first_token_seconds=metrics.get("first_token_seconds"),
             prompt_tokens_per_second=timings.get("prompt_per_second"),
+            context_variant=metrics["context_variant"],
         )
 
     def stream(self, messages, options=None):

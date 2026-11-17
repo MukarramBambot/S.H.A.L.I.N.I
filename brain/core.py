@@ -517,13 +517,9 @@ class ShaliniBrainCore:
                 data = json.loads(argument, object_pairs_hook=_unique_object)
                 if type(data) is not dict or data.keys() != {"id", "content"} or not isinstance(data["id"], str):
                     raise ValueError("Expected a memory ID and corrected content")
-                record = self.memories.get(data["id"])
-                response = "No such project memory."
-                if record is not None:
-                    task.checkpoint("ACT")
-                    self.memories.put(replace(record, content=data["content"], source="user_text",
-                                              task_id=task.task_id, verified=True))
-                    response = f"Corrected project memory {record.memory_id}."
+                task.checkpoint("ACT")
+                corrected = self.memories.correct(data["id"], data["content"], task.task_id)
+                response = f'Corrected project memory {data["id"]}.' if corrected else "No such project memory."
             elif command == "/forget" and argument:
                 task.checkpoint("ACT")
                 response = "Forgot project memory." if self.memories.delete(argument) else "No such project memory."
@@ -544,7 +540,10 @@ class ShaliniBrainCore:
         return {**result, "response": response, "tool_result": command}
 
     def _remember_conversation(self, request, result):
-        if result.get("execution_mode") == "UNAVAILABLE":
+        # A generated answer can repeat recalled facts or source excerpts. Keeping
+        # the turn out of recall prevents those copies outliving their source.
+        if (result.get("execution_mode") == "UNAVAILABLE" or result.get("used_project_knowledge")
+                or result.get("code_locators")):
             return
         if request.source == "text" and request.history_channel:
             if (result.get("execution_mode") in ("GGUF_NEURAL", "RESEARCH_TRANSFORMER")

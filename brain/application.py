@@ -155,6 +155,8 @@ class UnifiedSession:
             return result["response"]
         if result["task_status"] == "COMPLETED":
             response = result.get("response", "")
+            if result.get("context_reduced"):
+                response += "\n[Some prior context was omitted to fit the model.]"
             if (result.get("source") == "text" and result.get("verification_status") == "NOT_PERFORMED"
                     and result.get("execution_mode") in ("GGUF_NEURAL", "RESEARCH_TRANSFORMER")):
                 return f"{response or 'The model returned no text.'}\n[Model response · unverified]"
@@ -164,6 +166,8 @@ class UnifiedSession:
         if result.get("failure") == "commit_outcome_unknown":
             return "I could not confirm the write. Inspect the file before trying again."
         reason = result.get("failure", result["task_status"])
+        if reason == "ContextBudgetError":
+            return "The required prompt exceeds this model's context budget. Shorten the request."
         if reason == "typed_write_required":
             return 'No file was written. Use /write {"path":"note.txt","content":"exact text"} to request approval.'
         if reason in ("invalid_command", "unknown_command"):

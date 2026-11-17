@@ -29,7 +29,7 @@ class TOONCodec:
             return str(data)
         if isinstance(data, str):
             # If string contains newlines or special symbols, quote it safely
-            if any(ch in data for ch in ("\n", "\r", "|", ":", "[", "]", "{", "}", "~")) or data == "":
+            if any(ch in data for ch in "\n\r|:[]{}~\x0b\x0c\x1c\x1d\x1e\x85\u2028\u2029") or data == "":
                 return json.dumps(data)
             return data
         
@@ -80,12 +80,17 @@ class TOONCodec:
             return "t" if val else "f"
         if isinstance(val, (int, float)):
             return str(val)
-        s = str(val).replace("|", "\\|").replace("\n", "\\n")
+        s = str(val).replace("\\", "\\\\").replace("|", "\\|").replace("\n", "\\n").replace("\r", "\\r")
+        s = re.sub(r"[\x0b\x0c\x1c-\x1e\x85\u2028\u2029]", lambda match: f"\\u{ord(match[0]):04x}", s)
         return s
 
     @classmethod
     def _decode_field(cls, s: str) -> Any:
-        s = s.replace("\\|", "|").replace("\\n", "\n")
+        def unescape(match):
+            token = match[1]
+            return chr(int(token[1:], 16)) if token.startswith("u") else {"n": "\n", "r": "\r"}.get(token, token)
+
+        s = re.sub(r"\\(u(?:000b|000c|001[cde]|0085|202[89])|[\\|nr])", unescape, s)
         if s == "~":
             return None
         if s == "t":
@@ -139,7 +144,7 @@ class TOONCodec:
                 if not line_str or not line_str.startswith("|"):
                     continue
                 # Split row by |
-                parts = line_str[1:-1].split("|")
+                parts = cls._table_fields(line_str[1:-1])
                 row = {}
                 for idx, col in enumerate(cols):
                     val = parts[idx] if idx < len(parts) else ""
@@ -149,6 +154,16 @@ class TOONCodec:
 
         # General hierarchical parser
         return cls._parse_lines(lines, 0)[0]
+
+    @staticmethod
+    def _table_fields(line):
+        fields, start, escaped = [], 0, False
+        for index, char in enumerate(line):
+            if char == "|" and not escaped:
+                fields.append(line[start:index])
+                start = index + 1
+            escaped = char == "\\" and not escaped
+        return [*fields, line[start:]]
 
     @classmethod
     def _parse_lines(cls, lines: List[str], start_idx: int) -> tuple[Any, int]:

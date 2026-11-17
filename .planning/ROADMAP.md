@@ -4,6 +4,7 @@
 
 - [x] **Phase 03:** Text-first unified Core acceptance.
 - [x] **Phase 04:** Bounded planning, authorization, verification and restart inspection.
+- [x] **Phase 05:** Memory, knowledge retrieval, cache validity and native context budgets for text applications.
 
 ## Milestone v3.0 — SHALINI Brain V3
 

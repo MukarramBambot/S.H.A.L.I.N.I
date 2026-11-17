@@ -212,7 +212,7 @@ class UnifiedTests(unittest.TestCase):
     def test_cancel_during_initialization_and_recall_prevents_generation(self):
         for step, target, name in (
             ("initialization", self.host, "_factory"),
-            ("recall", self.core.memory, "build_toon_context"),
+            ("recall", self.core.memory, "context_data"),
         ):
             with self.subTest(step=step):
                 start, release = Event(), Event()
@@ -350,10 +350,17 @@ class UnifiedTests(unittest.TestCase):
             self.assertEqual(len(generate.call_args.args[0]), 2)
         self.assertEqual(self.store.recent_text_turns("different-project", "terminal"), [])
         self.assertIn("cobalt", dashboard.handle("/recall Juniper"))
+        self.assertEqual(self.store.recent_text_turns("fixture", "dashboard"), [])
         terminal.handle('/correct ' + json.dumps({"id": memory_id, "content": "Juniper is amber"}))
         self.assertIn("amber", dashboard.handle("/recall Juniper"))
+        with patch.object(reopened.backend, "generate", return_value=reply) as generate:
+            dashboard.handle("What is the Juniper label?")
+            self.assertNotIn("cobalt", repr(generate.call_args.args[0]))
         terminal.handle("/forget " + memory_id)
         self.assertEqual(dashboard.handle("/recall Juniper"), "No matching project memory.")
+        with patch.object(reopened.backend, "generate", return_value=reply) as generate:
+            dashboard.handle("What is the Juniper label?")
+            self.assertNotIn("amber", repr(generate.call_args.args[0]))
         terminal.handle("/clear-history")
         self.assertEqual(self.store.recent_text_turns("fixture", "terminal"), [])
         self.assertTrue(self.store.recent_text_turns("fixture", "dashboard"))
