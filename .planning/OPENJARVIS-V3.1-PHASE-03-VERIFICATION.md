@@ -24,21 +24,21 @@ covered_files:
   - voice/livekit_adapters.py
   - voice/tts.py
   - voice_main.py
-covered_digest: "v2:sha256:61fd8e0d0c3e218e52513f6b7d4b6786c4ba4be37b9937b45ca4fb190a227d9d"
+covered_digest: "v2:sha256:50c0e396ebafa8b587ab1253c4698793d53d8a80e1ca0e0233cb363c65da063b"
 behavior_unverified: 4
 behavior_unverified_items:
-  - truth: "Physical playback recovers after interruption or device reconnect."
-    test: "Interrupt speech playback, test safe device reconnect, then ask another question."
-    expected: "Playback stops and the next response is audible."
-    why_human: "The Realtek endpoint confirmed interrupt and subsequent playback. Listening confirmation on the new playback path and a physical device cycle remain open."
+  - truth: "Physical playback recovers after a device reconnect."
+    test: "Cycle a playback device safely, then ask another question."
+    expected: "The next response is audible."
+    why_human: "The operator confirmed audible interruption, subsequent playback and spoken shutdown. Physical device cycling remains open."
   - truth: "A human room participant confirms intelligibility and any required same-room recovery."
     test: "Join the authorized room with a human participant and exercise the desired rejoin lifecycle."
     expected: "Speech is intelligible; a new request receives one reply after reconnect."
     why_human: "Real local WebRTC transport, repeated playback barge-in, controlled approval cancellation and fresh-room reconnect passed. The prior room name did not recover in the preliminary rapid-rejoin probe."
-  - truth: "Interactive overwrite and voice-triggered write consent use the intended disposable destination."
-    test: "Review and approve an overwrite in the terminal and exercise voice-triggered consent."
+  - truth: "A spoken write request produces a faithful proposal and reaches trusted consent."
+    test: "Speak the disposable write request, verify arguments and exercise terminal denial and approval."
     expected: "The preview shows the intended scope and only the approved action commits."
-    why_human: "The operator confirmed real terminal denial and approved creation. Overwrite and voice approval have automated policy coverage."
+    why_human: "Human terminal creation and overwrite passed. Natural spoken proposal generation failed. A valid native Qwen voice-source control reached the strict gate and failed closed on denial."
   - truth: "The strict writer denies the native Windows symbolic-link fixture."
     test: "Create a symlink in a disposable project and submit a strict write through it."
     expected: "The writer denies the action and the outside directory is unchanged."
@@ -76,3 +76,7 @@ The operator confirmed no authorized LiveKit test room is available. Live room c
 The prior operator evidence covered fingerprint `v2:sha256:8eff297b6119df79d40e5b3e81e7ff19c1cdc6caec138e3dba59e245a42dc921`. The operator authorized a temporary loopback server. The production agent connected and exchanged real WebRTC frames with an SDK participant, interrupted two long replies and answered each new question once. Fresh-room reconnect passed. The pending approval rerun used real room transport and strict dispatch with a controlled proposal and confirmer. A cancelled task could not commit after late simulated approval, and the next request completed. All three native GUI launchers stayed responsive and cancelled on shutdown during Qwen inference. Realtek endpoint playback stopped and recovered under the interruption probe.
 
 The final run recorded 84 passes, zero failures, one symbolic-link permission skip and six passed rebrand checks. No LiveKit or llama-server QA process remained. Phase 03 remains **INCOMPLETE** pending the operator-facing evidence. Phase 04 has not started. [Independent acceptance report](../docs/SHALINI_BRAIN_V3_1_PHASE_03_FINAL_ACCEPTANCE.md)
+
+## Operator follow-up, 2026-11-17
+
+The preceding independent audit fingerprint was `v2:sha256:61fd8e0d0c3e218e52513f6b7d4b6786c4ba4be37b9937b45ca4fb190a227d9d`. The operator confirmed audible playback interruption and recovery, spoken shutdown, and real overwrite denial and approval. The voice-triggered consent case failed because the spoken request did not yield the expected proposal. A native replay found transcription changes and Qwen formatting and argument errors. A valid control passed through the voice authorization boundary and wrote nothing after denial. The targeted rerun passed 50 tests with one permission skip and zero failures. Phase 03 remains **INCOMPLETE**. [Voice proposal diagnosis](../docs/SHALINI_BRAIN_V3_1_PHASE_03_FINAL_ACCEPTANCE.md#voice-triggered-consent-diagnosis)

@@ -181,3 +181,5 @@ Phase 03 remains **INCOMPLETE**. To resume the required room check, an authorize
 The operator subsequently authorized a temporary loopback LiveKit server. A real SDK participant and the production agent exchanged WebRTC audio, completed two barge-ins and recovered through a fresh room. Those tests used synthesized speech at the participant and captured the actual received audio and transcripts. The prior room blocker is resolved for that scope. The independent report records the exact conditions, the rapid same-room rejoin limitation, app-native slow and cancelled GUI requests, and the remaining operator-facing tests.
 
 [Independent audit and acceptance matrix](SHALINI_BRAIN_V3_1_PHASE_03_FINAL_ACCEPTANCE.md)
+
+The operator then confirmed physical playback interruption and recovery and real terminal overwrite denial and approval. Voice-triggered consent failed at proposal generation. A native reproduction exercised STT, Qwen and the shared strict gate. [Voice proposal diagnosis](SHALINI_BRAIN_V3_1_PHASE_03_FINAL_ACCEPTANCE.md#voice-triggered-consent-diagnosis)
