@@ -6,7 +6,12 @@ Piper voices can't. Without Sarvam it falls back to Piper (British for English, 
 Hindi) and finally the built-in Windows voice. More Piper voices: huggingface.co/rhasspy/piper-voices.
 """
 
+import io
+import os
+from pathlib import Path
 import re
+import subprocess
+from tempfile import TemporaryDirectory
 import wave
 
 import config
@@ -39,11 +44,7 @@ def say(text: str):
 
 
 def synth_bytes(text: str):
-    """Return WAV bytes for `text` (Sarvam if available, else Piper) WITHOUT playing it.
-
-    Used by the LiveKit pipeline, which wants the audio bytes rather than speaker output.
-    Returns None if nothing could synthesize it (e.g. Kannada with no Sarvam key).
-    """
+    """Return WAV bytes from Sarvam, Piper or Windows speech without playing them."""
     if not text:
         return None
     lang = _lang_of(text)
@@ -51,17 +52,22 @@ def synth_bytes(text: str):
         audio = sarvam.tts(text, lang)
         if audio:
             return audio
-    if lang == "kn":
-        return None  # no local Kannada voice
-    try:
-        import io
-        path = config.PIPER_MODEL_HI if lang == "hi" else config.PIPER_MODEL
-        buf = io.BytesIO()
-        with wave.open(buf, "wb") as wav_file:
-            _load(path).synthesize_wav(text, wav_file)
-        return buf.getvalue()
-    except Exception:
-        return None
+    if lang != "kn":
+        try:
+            path = config.PIPER_MODEL_HI if lang == "hi" else config.PIPER_MODEL
+            buf = io.BytesIO()
+            with wave.open(buf, "wb") as wav_file:
+                _load(path).synthesize_wav(text, wav_file)
+            return buf.getvalue()
+        except Exception:
+            if os.name != "nt":
+                return None
+    if os.name == "nt":
+        with TemporaryDirectory(prefix="shalini-speech-") as directory:
+            wav_path = Path(directory) / "speech.wav"
+            _say_windows(text, wav_path)
+            return wav_path.read_bytes()
+    return None
 
 
 def _play_bytes(wav_bytes: bytes):
@@ -93,11 +99,16 @@ def _piper(text: str, lang: str):
         _say_windows(text)  # fall back to the built-in voice if Piper fails
 
 
-def _say_windows(text: str):
-    import subprocess
-    safe = text.replace("'", "''")
+def _say_windows(text: str, wav_path: Path | None = None):
+    text = text.replace("\x00", " ").strip()
+    if not text:
+        raise ValueError("Windows speech requires nonempty text.")
     subprocess.run([
-        "powershell", "-NoProfile", "-Command",
-        "Add-Type -AssemblyName System.Speech; "
-        f"(New-Object System.Speech.Synthesis.SpeechSynthesizer).Speak('{safe}')",
-    ])
+        "powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
+        "$ErrorActionPreference = 'Stop'; Add-Type -AssemblyName System.Speech; "
+        "$voice = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
+        "try { if ($env:SHALINI_SPEECH_WAV) { $voice.SetOutputToWaveFile($env:SHALINI_SPEECH_WAV) }; "
+        "$voice.Speak($env:SHALINI_SPEECH_TEXT) } finally { $voice.Dispose() }",
+    ], env={**os.environ, "SHALINI_SPEECH_TEXT": text,
+            "SHALINI_SPEECH_WAV": str(wav_path) if wav_path else ""},
+        check=True, timeout=60)

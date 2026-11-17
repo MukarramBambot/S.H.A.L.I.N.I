@@ -183,8 +183,10 @@ class Overlay:
             pass
 
     def act_quit(self):
+        from brain.application import close_application
+
+        close_application()
         self.root.destroy()
-        os._exit(0)
 
     # ── housekeeping ──────────────────────────────────────────────────────────
     def _sink(self):
@@ -202,6 +204,7 @@ class Overlay:
                 act = self.hq.get_nowait()
                 if act == "quit":
                     self.act_quit()
+                    return
                 elif act == "voice":
                     self.act_voice()
         except queue.Empty:

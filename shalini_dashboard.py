@@ -238,12 +238,14 @@ class ShaliniAPI:
             return f"screenshot failed: {e}"
 
     def quit(self):
+        from brain.application import close_application
+
+        close_application()
         try:
             for w in list(webview.windows):
                 w.destroy()
         except Exception:
             pass
-        os._exit(0)
 
 
 WIN_TITLE = "SHALINI-DASHBOARD"

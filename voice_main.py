@@ -20,12 +20,13 @@ from voice.tts import say
 
 
 def main():
-    print("Loading voice stack (first run downloads models)...")
+    print("Loading voice stack...")
     wake = WakeWord()
     stt = STT()
     shalini = application_session("voice")
     backend = config.BRAIN_CORE_BACKEND if config.BRAIN_CORE_ENABLED else config.MODEL
-    print(f"Ready. Say 'Hey Shalini' to wake me (brain: {backend}).")
+    phrase = getattr(wake, "active_key", config.WAKEWORD).removesuffix("_v0.1").replace("_", " ")
+    print(f"Ready. Say '{phrase}' to wake me (brain: {backend}).", flush=True)
     try:
         _voice_loop(wake, stt, shalini)
     finally:

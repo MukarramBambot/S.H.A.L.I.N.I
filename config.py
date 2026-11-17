@@ -222,6 +222,7 @@ SARVAM_TTS_SPEAKER = "anushka"       # a Bulbul voice — swap freely (see Sarva
 SUPPORTED_LANGS = ["en", "hi", "kn"]  # English, Hindi, Kannada (+ Hinglish/mixed)
 
 WAKEWORD = "hey_shalini"     # Custom wake word ("Hey Shalini"). See ears/wakeword.py & docs/VOICE.md
+WAKEWORD_MODEL_DIR = None    # Optional offline ONNX assets directory
 WAKEWORD_THRESHOLD = 0.5     # raise to 0.6–0.7 if it false-triggers in your room
 
 SAMPLE_RATE = 16000          # Whisper + openWakeWord both expect 16 kHz mono

@@ -6,6 +6,7 @@ can run without crashing.
 """
 
 import os
+from pathlib import Path
 import sys
 
 import config
@@ -16,10 +17,23 @@ class WakeWord:
         import openwakeword
         from openwakeword.model import Model
 
-        openwakeword.utils.download_models()  # fetches default models (hey_jarvis, alexa, etc.)
-
         model_target = config.WAKEWORD
         self.active_key = model_target
+        if config.WAKEWORD_MODEL_DIR:
+            directory = Path(config.WAKEWORD_MODEL_DIR)
+            model = directory / f"{model_target}.onnx"
+            if not model.is_file():
+                model = directory / "hey_jarvis_v0.1.onnx"
+            assets = [model, directory / "melspectrogram.onnx", directory / "embedding_model.onnx"]
+            missing = [asset.name for asset in assets if not asset.is_file()]
+            if missing:
+                raise FileNotFoundError(f"Missing offline wake-word assets in {directory}: {', '.join(missing)}")
+            self.model = Model(wakeword_models=[str(model)], inference_framework="onnx",
+                               melspec_model_path=str(assets[1]), embedding_model_path=str(assets[2]))
+            self.active_key = model.stem
+            return
+
+        openwakeword.utils.download_models()  # fetches the default models for compatibility
 
         # Check for custom local model file (e.g. voices/hey_shalini.onnx or hey_shalini.onnx)
         custom_paths = [

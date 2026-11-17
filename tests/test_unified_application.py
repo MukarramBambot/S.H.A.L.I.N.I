@@ -1,5 +1,6 @@
 import asyncio
 import importlib.util
+import io
 import json
 import os
 from pathlib import Path
@@ -9,6 +10,7 @@ from tempfile import TemporaryDirectory
 from threading import Event, Lock, Thread
 from types import SimpleNamespace
 import unittest
+import wave
 from unittest.mock import AsyncMock, Mock, patch
 
 import config
@@ -135,6 +137,65 @@ class UnifiedTests(unittest.TestCase):
             overlay._ask_worker("6 * 7")
             overlay._bubble.assert_called_once_with("42")
         self.factory.assert_called_once()
+
+    @unittest.skipUnless(os.name == "nt", "Windows speech required")
+    def test_livekit_can_synthesize_without_piper_or_cloud(self):
+        from voice import tts
+
+        with patch.object(tts.sarvam, "available", return_value=False), \
+                patch.object(tts, "_load", side_effect=FileNotFoundError):
+            audio = tts.synth_bytes('The answer is "forty two".')
+        with wave.open(io.BytesIO(audio), "rb") as wav:
+            self.assertGreater(wav.getnframes(), wav.getframerate() // 4)
+            self.assertEqual(wav.getsampwidth(), 2)
+            self.assertTrue(any(wav.readframes(wav.getnframes())))
+
+    def test_wake_word_uses_configured_onnx_assets_without_downloading(self):
+        from ears.wakeword import WakeWord
+
+        factory = Mock()
+        package = SimpleNamespace(utils=SimpleNamespace(download_models=Mock()))
+        dependencies = {"openwakeword": package, "openwakeword.model": SimpleNamespace(Model=factory)}
+        for name in ("hey_jarvis_v0.1.onnx", "melspectrogram.onnx", "embedding_model.onnx"):
+            (self.root / name).touch()
+        with patch.dict(sys.modules, dependencies), \
+                patch.multiple(config, WAKEWORD_MODEL_DIR=str(self.root), WAKEWORD="hey_shalini"):
+            wake = WakeWord()
+        self.assertEqual(wake.active_key, "hey_jarvis_v0.1")
+        self.assertEqual(factory.call_args.kwargs["inference_framework"], "onnx")
+        self.assertEqual(factory.call_args.kwargs["wakeword_models"], [str(self.root / "hey_jarvis_v0.1.onnx")])
+        package.utils.download_models.assert_not_called()
+
+    def test_cancel_during_initialization_and_recall_prevents_generation(self):
+        for step, target, name in (
+            ("initialization", self.host, "_factory"),
+            ("recall", self.core.memory, "build_toon_context"),
+        ):
+            with self.subTest(step=step):
+                start, release = Event(), Event()
+                request = self.session("voice").request("Explain the project policy.")
+                results = []
+                original = getattr(target, name)
+
+                def delayed(*args, **kwargs):
+                    start.set()
+                    if not release.wait(3):
+                        raise TimeoutError("QA worker was not released")
+                    return original(*args, **kwargs)
+
+                with patch.object(target, name, side_effect=delayed), \
+                        patch.object(self.core.backend, "generate") as generate:
+                    worker = Thread(target=lambda: results.append(self.host.submit(request)))
+                    worker.start()
+                    try:
+                        self.assertTrue(start.wait(2))
+                        self.host.cancel(request)
+                    finally:
+                        release.set()
+                        worker.join(3)
+                    self.assertFalse(worker.is_alive())
+                    self.assertEqual(results[0]["task_status"], "CANCELLED")
+                    generate.assert_not_called()
 
     @unittest.skipUnless(os.name == "nt", "NTFS writer required")
     def test_text_and_voice_policy_approval_denial_and_no_fallback(self):

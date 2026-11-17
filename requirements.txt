@@ -15,6 +15,7 @@ keyring>=25
 # Phase 4–5 — voice (STT, mic, VAD, wake word). TTS default = Windows' built-in
 #   speech (no dependency); Kokoro/Piper are optional quality upgrades.
 faster-whisper>=1.2          # speech-to-text engine
+av>=14,<19                  # faster-whisper 1.2.1 uses av.open(metadata_errors=...)
 sounddevice>=0.5             # microphone capture
 soundfile>=0.12              # read/write wav
 webrtcvad-wheels>=2.0        # "stopped talking" detection (NOT plain webrtcvad on 3.13)

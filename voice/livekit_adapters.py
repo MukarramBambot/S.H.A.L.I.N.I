@@ -14,13 +14,14 @@ Built for livekit-agents 1.5.x.
 
 import asyncio
 import io
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import uuid
 import wave
 
 from livekit import rtc
 from livekit.agents import APIConnectOptions, llm, stt, tts
 
-import config
 import voice.tts as tts_engine
 from ears.stt import STT as LocalSTT
 
@@ -33,20 +34,19 @@ class ShaliniSTT(stt.STT):
         self.last_lang = "en"
 
     async def _recognize_impl(self, buffer, *, language=None, conn_options=None):
-        frame = rtc.combine_audio_frames(buffer)
-        with open("_lk_in.wav", "wb") as f:
-            f.write(frame.to_wav_bytes())
-        try:
-            text = await asyncio.get_event_loop().run_in_executor(
-                None, self._engine.transcribe, "_lk_in.wav")
-        except Exception:
-            if not config.BRAIN_CORE_ENABLED:
-                raise
-            text = ""
+        audio = rtc.combine_audio_frames(buffer).to_wav_bytes()
+        text = await asyncio.to_thread(self._transcribe_wav, audio)
         self.last_lang = self._engine.last_lang or "en"
         return stt.SpeechEvent(
             type=stt.SpeechEventType.FINAL_TRANSCRIPT,
             alternatives=[stt.SpeechData(language=self.last_lang, text=text or "")])
+
+    def _transcribe_wav(self, audio):
+        # The worker owns the file through transcription even if its awaiter is cancelled.
+        with TemporaryDirectory(prefix="shalini-transcript-") as directory:
+            wav_path = Path(directory) / "input.wav"
+            wav_path.write_bytes(audio)
+            return self._engine.transcribe(str(wav_path))
 
 
 # ── LLM: our orchestrator (keeps memory, departments, routing, multilingual) ──
