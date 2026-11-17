@@ -22,7 +22,7 @@ sys.stdout.reconfigure(encoding="utf-8")
 
 def main():
     shalini = application_session("text", plain_legacy=not getattr(config, "ORCHESTRATOR_ENABLED", True),
-                                  history_channel="terminal")
+                                  history_channel="terminal", on_progress=print)
     respond = shalini.handle if hasattr(shalini, "handle") else shalini.run
     backend = config.BRAIN_CORE_BACKEND if config.BRAIN_CORE_ENABLED else config.MODEL
     print(f"SHALINI online — brain: {backend}. (type 'exit' to leave)\n")

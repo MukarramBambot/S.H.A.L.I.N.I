@@ -14,6 +14,10 @@ DB_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data", "db")
 DEFAULT_DB_PATH = os.path.join(DB_DIR, "brain.db")
 
 
+class TaskJournalConflict(RuntimeError):
+    """A task ID is already claimed or the journal is no longer writable."""
+
+
 class BrainSQLiteStore:
     """Manages structured persistence for projects, tasks, checkpoints,
 
@@ -191,20 +195,29 @@ class BrainSQLiteStore:
             conn.execute("DELETE FROM text_chat_turns WHERE project_id = ? AND channel = ?",
                          (project_id, channel))
 
-    def record_task_stage(self, project_id, task_id, index, stage, status, failure):
+    def record_task_stage(self, project_id, task_id, index, stage, status, failure, details=None):
         now = time.time()
-        snapshot = json.dumps({"status": status, "failure": failure})
+        snapshot = {"status": status, "failure": failure}
+        if details is not None:
+            snapshot["details"] = details
+        snapshot = json.dumps(snapshot)
         with self._get_connection() as conn:
             conn.execute("""
                 INSERT INTO projects (project_id, name, created_at, updated_at) VALUES (?, ?, ?, ?)
                 ON CONFLICT(project_id) DO NOTHING
             """, (project_id, project_id, now, now))
-            conn.execute("""
-                INSERT INTO tasks (task_id, project_id, title, status, created_at, updated_at)
-                VALUES (?, ?, 'Brain task', ?, ?, ?)
-                ON CONFLICT(task_id) DO UPDATE SET status = excluded.status, updated_at = excluded.updated_at
-                WHERE tasks.project_id = excluded.project_id
-            """, (task_id, project_id, status, now, now))
+            if index == 1:
+                changed = conn.execute("""
+                    INSERT INTO tasks (task_id, project_id, title, status, created_at, updated_at)
+                    VALUES (?, ?, 'Brain task', ?, ?, ?) ON CONFLICT(task_id) DO NOTHING
+                """, (task_id, project_id, status, now, now)).rowcount
+            else:
+                changed = conn.execute("""
+                    UPDATE tasks SET status = ?, updated_at = ?
+                    WHERE task_id = ? AND project_id = ? AND status = 'IN_PROGRESS'
+                """, (status, now, task_id, project_id)).rowcount
+            if not changed:
+                raise TaskJournalConflict("Task identity already claimed or closed.")
             conn.execute("""
                 INSERT INTO checkpoints (checkpoint_id, task_id, step_index, step_name, state_snapshot, timestamp)
                 VALUES (?, ?, ?, ?, ?, ?)

@@ -1,5 +1,10 @@
 # Roadmap
 
+## Milestone v3.1 — Text-first Brain Core
+
+- [x] **Phase 03:** Text-first unified Core acceptance.
+- [x] **Phase 04:** Bounded planning, authorization, verification and restart inspection.
+
 ## Milestone v3.0 — SHALINI Brain V3
 
 - [x] **Phase 9: Baseline and neural audit** — Reproduce baseline and enumerate T1 gaps.

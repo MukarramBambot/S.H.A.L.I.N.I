@@ -24,3 +24,4 @@ class BrainRequest:
     confirm: Callable | None = field(default=None, repr=False)
     history_channel: str | None = None
     require_typed_writes: bool = False
+    on_progress: Callable[[str], None] | None = field(default=None, repr=False)

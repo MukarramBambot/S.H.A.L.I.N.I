@@ -202,6 +202,9 @@ class ShaliniAPI:
         except Exception as e:
             return f"I hit a snag, boss — {e}"
 
+    def task_progress(self):
+        return self._brain.task_progress() if hasattr(self._brain, "task_progress") else ""
+
     def voice(self):
         exe = PY_CONSOLE if os.path.exists(PY_CONSOLE) else "py"
         try:

@@ -44,6 +44,7 @@ class Overlay:
         self.hq = queue.Queue()
         self._hide_after = None
         self._ask_pending = False
+        self._last_progress = ""
 
         sw, sh = root.winfo_screenwidth(), root.winfo_screenheight()
         self.fx, self.fy = sw / L.RENDER_W, sh / L.RENDER_H
@@ -140,6 +141,7 @@ class Overlay:
         if not text or self._ask_pending:
             return
         self._ask_pending = True
+        self._last_progress = ""
         self._bubble("…")
         threading.Thread(target=self._ask_worker, args=(text,), daemon=True).start()
 
@@ -215,6 +217,11 @@ class Overlay:
                     self.act_voice()
         except queue.Empty:
             pass
+        if self._ask_pending and hasattr(self._brain, "task_progress"):
+            progress = self._brain.task_progress()
+            if progress and progress != self._last_progress:
+                self._last_progress = progress
+                self._bubble(progress)
         self.root.after(150, self._poll)
 
 

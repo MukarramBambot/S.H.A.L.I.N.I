@@ -6,6 +6,7 @@ Research, Coding, and Resource Governance.
 from typing import Callable, Dict, Any, Optional
 from collections import OrderedDict
 from dataclasses import replace
+from hashlib import sha256
 import os
 import json
 from pathlib import Path
@@ -17,10 +18,11 @@ from .inference.interface import ModelConfig
 from .inference.llama_backend import LlamaBackend, LlamaBackendError
 from .cognition.reasoning import CognitiveController, authorize_read_only_tool
 from .cognition.task_router import route_task
-from .cognition.task_state import TaskRun, TaskStopped
+from .cognition.task_state import TASK_STATUSES, TaskRun, TaskStopped
+from .cognition.workflow import Observation, PlanError, parse_plan
 from .knowledge.project_memory import ProjectMemory
 from .knowledge.memory_manager import MemoryManager
-from .knowledge.sqlite_store import BrainSQLiteStore
+from .knowledge.sqlite_store import BrainSQLiteStore, TaskJournalConflict
 from .resources.profiles import get_profile, ResourceProfile
 from .resources.monitor import ResourceMonitor
 from .resources.budget import ResourceBudget
@@ -122,13 +124,19 @@ class ShaliniBrainCore:
             task.checkpoint("UNDERSTAND")
             result = self._ask(prompt, authorized_tool, task, _request)
             state = result.get("task_status", "COMPLETED")
+            workflow = "plan_version" in result
             committed = result.get("verification_status") == "VERIFIED"
-            if not committed:
+            uncertain = result.get("failure") == "commit_outcome_unknown"
+            if not (committed or workflow or uncertain):
                 task.checkpoint("REMEMBER")
             with self._task_lock:
-                if not committed:
+                if not (committed or workflow or uncertain):
                     task.remaining()
-                task.checkpoint("RESPOND", state, result.get("failure"))
+                details = None if not workflow else {
+                    "verification_status": result["verification_status"],
+                    "recovery": result["recovery"],
+                }
+                task.checkpoint("RESPOND", state, result.get("failure"), details=details)
                 if _request is not None and state == "COMPLETED" and not result.get("tool_result"):
                     self._remember_conversation(_request, result)
                 self._active_task = None
@@ -138,12 +146,25 @@ class ShaliniBrainCore:
                 if _request is None:
                     raise
                 task.cancelled.set()
-            failure = type(exc).__name__
+            failure = "duplicate_or_closed_task" if isinstance(exc, TaskJournalConflict) else type(exc).__name__
             try:
                 task.remaining()
             except TaskStopped as stopped:
                 failure = str(stopped)
             state = failure if failure in ("CANCELLED", "DEADLINE_EXCEEDED") else "FAILED"
+            if result is not None and "plan_version" in result:
+                recovery = result["recovery"]
+                if any(step["committed"] for step in result["steps"]):
+                    recovery = "reconcile_before_retry"
+                try:
+                    task.checkpoint("STOP", "INCOMPLETE", "workflow_checkpoint_failed",
+                                    details={"recovery": recovery,
+                                             "verification_status": result["verification_status"]})
+                except Exception:
+                    pass  # The previous durable stage remains available for inspection.
+                return {**result, "task_id": task.task_id, "task_status": "INCOMPLETE",
+                        "failure": "workflow_checkpoint_failed", "recovery": recovery,
+                        "response": result["response"] + "\nCould not record the final outcome. Inspect task status."}
             if task.index or state != "FAILED":
                 try:
                     task.checkpoint("STOP", state, failure)
@@ -176,13 +197,41 @@ class ShaliniBrainCore:
 
     def recover_task(self, task_id: str) -> Optional[Dict[str, Any]]:
         """Read the last durable stage. Incomplete work requires a fresh submission."""
-        history = self.store.task_history(self.memory.project_id, task_id)
+        try:
+            history = self.store.task_history(self.memory.project_id, task_id)
+            if any(not isinstance(row["state_snapshot"], dict) or
+                   not isinstance(row["state_snapshot"].get("status"), str) or
+                   row["state_snapshot"]["status"] not in TASK_STATUSES or
+                   not isinstance(row["state_snapshot"].get("details", {}), dict) for row in history):
+                raise ValueError("Invalid journal snapshot")
+        except (ValueError, TypeError):
+            return {"task_id": task_id, "task_status": "BLOCKED", "failure": "journal_corrupt",
+                    "recovery": "reconcile_before_retry", "history": []}
         if not history:
             return None
-        status = history[-1]["state_snapshot"]["status"]
+        last = history[-1]["state_snapshot"]
+        status = last["status"]
+        active = task_id == self.active_task_id
+        unresolved_write = False
+        for row in history:
+            details = row["state_snapshot"].get("details", {})
+            if details.get("operation") != "write":
+                continue
+            if row["step_name"] == "WORKFLOW_EXECUTING":
+                unresolved_write = True
+            elif row["step_name"] == "WORKFLOW_OBSERVED":
+                unresolved_write = details.get("committed", False) or details.get("failure") == "commit_outcome_unknown"
+            elif row["step_name"] == "WORKFLOW_VERIFIED":
+                unresolved_write = False
+        recovery = last.get("details", {}).get("recovery", "inspection_only")
+        incomplete_proposal = status == "IN_PROGRESS" and history[-1]["step_name"] == "ACT_PROPOSAL"
+        if (unresolved_write or incomplete_proposal or last.get("failure") == "commit_outcome_unknown") and not active:
+            recovery = "reconcile_before_retry"
         return {
             "task_id": task_id,
-            "task_status": "INCOMPLETE" if status == "IN_PROGRESS" and task_id != self.active_task_id else status,
+            "task_status": "INCOMPLETE" if status == "IN_PROGRESS" and not active else status,
+            "failure": last.get("failure"),
+            "recovery": recovery,
             "history": history,
         }
 
@@ -190,6 +239,10 @@ class ShaliniBrainCore:
     def active_task_id(self) -> Optional[str]:
         with self._task_lock:
             return self._active_task.task_id if self._active_task is not None else None
+
+    def task_progress(self, task_id):
+        task = self._active_task
+        return task.progress if task is not None and task.task_id == task_id else None
 
     def submit(self, request: BrainRequest):
         """Structured application boundary. The existing ask API remains available."""
@@ -209,10 +262,15 @@ class ShaliniBrainCore:
                 )
             except Exception as exc:
                 result = {"task_status": "FAILED", "failure": type(exc).__name__}
+        status = result.get("task_status")
+        outcome = status
+        if status == "COMPLETED":
+            outcome = ("COMPLETED_VERIFIED" if result.get("verification_status") == "VERIFIED"
+                       else "COMPLETED_UNVERIFIED")
         return {
             "request_id": request.request_id, "task_id": request.request_id, "source": request.source,
             "project_id": self.memory.project_id, "verification_status": "NOT_PERFORMED",
-            "backend": self.backend.health()["backend_type"], **result,
+            "backend": self.backend.health()["backend_type"], "task_outcome": outcome, **result,
         }
 
     def _instruction(self, request):
@@ -285,6 +343,122 @@ class ShaliniBrainCore:
         return {"response": "", "task_status": "FAILED", "tool_result": action,
                 "failure": action["error"], "verification_status": "FAILED"}
 
+    def _read_scoped_text(self, context, target):
+        from tools.strict_write import WriteRejected, _writer
+
+        if not context.scope_current():
+            raise WriteRejected("project_scope_mismatch")
+        return _writer().read_text(target)
+
+    def _workflow(self, raw, request, task):
+        import config
+        from tools.registry import dispatch_strict_write
+        from tools.strict_write import WriteRejected, prepare_request
+
+        try:
+            seconds = config.BRAIN_WORKFLOW_STEP_SECONDS
+            if type(seconds) is not int or not 1 <= seconds <= 120:
+                raise PlanError("invalid_workflow_budget")
+            plan = parse_plan(raw, max_steps=config.BRAIN_WORKFLOW_MAX_STEPS,
+                              max_file_calls=config.BRAIN_WORKFLOW_MAX_FILE_CALLS)
+            targets = {}
+            for step in plan.steps:
+                if step.operation in ("read", "write"):
+                    context = self._file_scope(request, task)
+                    arguments = {"path": step.arguments["path"], "content": step.arguments.get("content", "")}
+                    targets[step.step_id] = prepare_request(arguments, context).target
+        except (PlanError, WriteRejected) as exc:
+            reason = str(exc) if isinstance(exc, PlanError) else exc.category
+            return {"task_status": "BLOCKED", "failure": reason}
+
+        task.checkpoint("WORKFLOW_PLAN", details={"version": plan.version, "steps": len(plan.steps)})
+        steps = []
+        failure = None
+        recovery = "inspection_only"
+        for step in plan.steps:
+            metadata = {"step_id": step.step_id, "operation": step.operation, "proposal": step.identity()}
+            committed = False
+            observing = False
+            try:
+                task.start_step_budget(seconds)
+                task.checkpoint("WORKFLOW_READY", details=metadata)
+                if request.on_progress:
+                    request.on_progress(f"Task {task.task_id}: step {step.step_id}/{len(plan.steps)} ({step.operation}).")
+                if step.operation == "write":
+                    context = self._file_scope(request, task)
+                    task.checkpoint("WORKFLOW_WAITING_AUTHORIZATION", details=metadata)
+                    observing = True
+                    if request.on_progress:
+                        request.on_progress("Waiting for trusted authorization.")
+
+                    def confirm(tool, preview, source):
+                        if request.confirm is None or request.confirm(tool, preview, source) is not True:
+                            return False
+                        task.checkpoint("WORKFLOW_EXECUTING", details={**metadata, "approval": "granted"})
+                        return True
+
+                    action = dispatch_strict_write(step.arguments, context, confirm)
+                    committed = action["status"] == "verified"
+                    observation = Observation("ntfs_commit_reported" if committed else None,
+                                              action.get("error"), committed)
+                else:
+                    task.checkpoint("WORKFLOW_EXECUTING", details=metadata)
+                    observing = True
+                    if step.operation == "read":
+                        value = self._read_scoped_text(self._file_scope(request, task), targets[step.step_id])
+                    else:
+                        value = route_task(step.arguments["expression"]).response
+                    observation = Observation(sha256(value.encode("utf-8")).hexdigest())
+                task.checkpoint("WORKFLOW_OBSERVED", details={
+                    **metadata, "evidence": observation.evidence,
+                    "failure": observation.failure, "committed": observation.committed,
+                }, after_effect=True)
+                observing = False
+                failure = observation.failure
+                if failure == "commit_outcome_unknown":
+                    recovery = "reconcile_before_retry"
+                else:
+                    task.remaining()
+                if failure is None:
+                    if committed:
+                        value = self._read_scoped_text(self._file_scope(request, task), targets[step.step_id])
+                    if value != step.expected:
+                        failure = "verification_mismatch"
+                    else:
+                        task.checkpoint("WORKFLOW_VERIFIED", details={
+                            **metadata, "evidence": sha256(value.encode("utf-8")).hexdigest(),
+                            "method": {"write": "scoped_readback", "read": "expected_text",
+                                       "calculate": "expected_calculation"}[step.operation],
+                        })
+            except (TaskStopped, WriteRejected, OSError, UnicodeError) as exc:
+                failure = str(exc) if isinstance(exc, TaskStopped) else getattr(exc, "category", "read_failed")
+                if observing:
+                    task.checkpoint("WORKFLOW_OBSERVED", details={**metadata, "failure": failure,
+                                    "committed": committed}, after_effect=True)
+            if committed and failure:
+                recovery = "reconcile_before_retry"
+            steps.append({**metadata, "status": "VERIFIED" if failure is None else "STOPPED",
+                          "failure": failure, "committed": committed})
+            if failure is not None:
+                break
+
+        verified = failure is None and len(steps) == len(plan.steps)
+        status = "COMPLETED" if verified else {
+            "CANCELLED": "CANCELLED", "cancelled": "CANCELLED", "approval_denied": "BLOCKED",
+            "DEADLINE_EXCEEDED": "DEADLINE_EXCEEDED",
+        }.get(failure, "FAILED")
+        lines = [f"Task {task.task_id}: {sum(step['status'] == 'VERIFIED' for step in steps)}/{len(plan.steps)} steps verified."]
+        for item in steps:
+            state = item["failure"] or "verified"
+            if item["committed"]:
+                state += " (write committed)"
+            lines.append(f"{item['step_id']}. {item['operation']}: {state}")
+        if recovery == "reconcile_before_retry":
+            lines.append("Inspect the external state before submitting a new task.")
+        return {"plan_version": plan.version, "steps": steps, "task_status": status, "failure": failure,
+                "response": "\n".join(lines), "verification_status": "VERIFIED" if verified else "FAILED",
+                "recovery": recovery, "execution_mode": "DETERMINISTIC", "tool_result": "workflow"}
+
     def _typed_command(self, request, task):
         from tools.strict_write import WriteRejected, _unique_object, _writer, prepare_request
 
@@ -297,7 +471,25 @@ class ShaliniBrainCore:
                             '/remember {"title":"project label","content":"the label is amber"}\n'
                             '/recall project label\n'
                             '/correct {"id":"MEMORY_ID","content":"corrected text"}\n/forget MEMORY_ID\n'
-                            '/clear-history')
+                            '/clear-history\n'
+                            '/task {"steps":[{"operation":"calculate","arguments":{"expression":"6 * 7","expected":"42"}}]}\n'
+                            '/task-status TASK_ID')
+            elif command == "/task" and argument:
+                return self._workflow(argument, request, task)
+            elif command == "/task-status" and argument:
+                saved = self.recover_task(argument)
+                if saved is None:
+                    response = "No such project task."
+                else:
+                    response = f"Task {argument}: {saved['task_status']}. Recovery: {saved['recovery']}."
+                    for row in saved["history"]:
+                        details = row["state_snapshot"].get("details", {})
+                        if row["step_name"] in ("WORKFLOW_OBSERVED", "WORKFLOW_VERIFIED"):
+                            response += f"\nStep {details.get('step_id')}: {row['step_name']}"
+                            if details.get("committed"):
+                                response += " (write committed)"
+                    if saved.get("failure"):
+                        response += f"\n{saved['failure']}"
             elif command == "/write" and argument:
                 return {**result, **self._write_proposal(argument, request, task)}
             elif command == "/read" and argument:
@@ -307,10 +499,8 @@ class ShaliniBrainCore:
                 context = self._file_scope(request, task)
                 target = prepare_request({**data, "content": ""}, context).target
                 task.checkpoint("AUTHORIZE")
-                if not context.scope_current():
-                    raise WriteRejected("project_scope_mismatch")
                 task.checkpoint("ACT")
-                response = _writer().read_text(target)
+                response = self._read_scoped_text(context, target)
             elif command == "/remember" and argument:
                 data = json.loads(argument, object_pairs_hook=_unique_object)
                 if type(data) is not dict or data.keys() != {"title", "content"}:

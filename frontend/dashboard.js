@@ -108,11 +108,22 @@ async function submitAsk() {
   if (askPending || !t || !api()) return;
   askPending = true;
   a.value = ""; feed("Processing…");
+  let live = true;
+  async function updateProgress() {
+    if (!live || !api().task_progress) return;
+    try {
+      const status = await api().task_progress();
+      if (live && status) feed("Processing… " + status);
+    } catch (_) { /* Keep the regular loading indicator. */ }
+    if (live) setTimeout(updateProgress, 400);
+  }
+  setTimeout(updateProgress, 400);
   try {
     feed((await api().ask(t)) || "…");
   } catch (e) {
     feed("comms dropped — " + e);
   } finally {
+    live = false;
     askPending = false;
   }
 }

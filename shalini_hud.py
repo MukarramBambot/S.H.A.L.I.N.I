@@ -80,6 +80,9 @@ class ShaliniAPI:
             # Most common cause: Ollama not running, or the model isn't pulled.
             return f"I hit a snag, boss — {e}"
 
+    def task_progress(self):
+        return self._brain.task_progress() if hasattr(self._brain, "task_progress") else ""
+
     def power_off(self):
         """'Switch off' → minimize the HUD, back to your normal desktop. SHALINI stays
         alive; bring it back from the taskbar (a global hotkey is the next upgrade)."""

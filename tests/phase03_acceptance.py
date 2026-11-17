@@ -24,8 +24,9 @@ def main():
         parser.error("--room belongs to shalini_live")
     if args.room and not all(os.environ.get(key) for key in ("LIVEKIT_URL", "LIVEKIT_API_KEY", "LIVEKIT_API_SECRET")):
         parser.error("Set LIVEKIT_URL, LIVEKIT_API_KEY and LIVEKIT_API_SECRET privately in this shell.")
-    if args.strict and (args.backend != "qwen" or args.surface not in ("main", "voice_main", "shalini_live")):
-        parser.error("--strict requires Qwen and a launcher with an interactive terminal.")
+    if args.strict and (args.surface not in ("main", "voice_main", "shalini_live")
+                        or (args.surface != "main" and args.backend != "qwen")):
+        parser.error("--strict requires an interactive terminal. Voice also requires Qwen.")
 
     repo = Path(__file__).resolve().parents[1]
     # The strict writer intentionally rejects AppData, including the default Windows temp directory.

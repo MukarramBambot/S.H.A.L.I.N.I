@@ -23,6 +23,9 @@ BRAIN_CORE_ENABLED = False
 BRAIN_CORE_BACKEND = "tools"  # tools, qwen or t1
 BRAIN_CORE_PROJECT_ID = "shalini_default"
 BRAIN_CORE_T1_CHECKPOINT = None
+BRAIN_WORKFLOW_MAX_STEPS = 4
+BRAIN_WORKFLOW_MAX_FILE_CALLS = 3
+BRAIN_WORKFLOW_STEP_SECONDS = 45
 
 # Ollama runs a local server on your machine at this address. Leave it unless you
 # deliberately changed Ollama's host/port.

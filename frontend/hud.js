@@ -141,11 +141,24 @@ async function send(text) {
   addLine("you", text);
   input.value = "";
   setState("thinking");
+  let live = true;
+  async function updateProgress() {
+    if (!live || !window.pywebview.api.task_progress) return;
+    try {
+      const status = await window.pywebview.api.task_progress();
+      if (live && status && STATE === "thinking")
+        document.getElementById("status-text").textContent = "PROCESSING · " + status;
+    } catch (_) { /* Keep the regular loading indicator. */ }
+    if (live) setTimeout(updateProgress, 400);
+  }
+  setTimeout(updateProgress, 400);
   try {
     const reply = await window.pywebview.api.ask(text);
     typeOut(addLine("shalini", ""), reply || "…");
   } catch (e) {
     typeOut(addLine("shalini", ""), "comms dropped, boss — " + e);
+  } finally {
+    live = false;
   }
   busy = false;
   input.focus();

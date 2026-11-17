@@ -120,23 +120,39 @@ class CoreHost:
                 self._core.close()
                 self._core = None
 
+    def progress(self, session_id):
+        active, core = self._active, self._core
+        if active is None or active.session_id != session_id or core is None:
+            return ""
+        progress = core.task_progress(active.request_id)
+        if progress is None:
+            return ""
+        stage, step = progress
+        label = stage.removeprefix("WORKFLOW_").replace("_", " ").lower()
+        return f"Task {active.request_id}: {'step ' + str(step) + ' · ' if step else ''}{label}"
+
 
 class UnifiedSession:
-    def __init__(self, host, source, confirm=terminal_confirm, *, history_channel=None, require_typed_writes=False):
+    def __init__(self, host, source, confirm=terminal_confirm, *, history_channel=None, require_typed_writes=False,
+                 on_progress=None):
         self.host = host
         self.source = source
         self.session_id = uuid4().hex
         self.confirm = confirm
         self.history_channel = history_channel
         self.require_typed_writes = require_typed_writes
+        self.on_progress = on_progress
 
     def request(self, text, lang=None):
         return BrainRequest(text, self.source, self.session_id, language=lang,
                             project_root=config.STRICT_WRITE_PROJECT_ROOT, confirm=self.confirm,
-                            history_channel=self.history_channel, require_typed_writes=self.require_typed_writes)
+                            history_channel=self.history_channel, require_typed_writes=self.require_typed_writes,
+                            on_progress=self.on_progress)
 
     @staticmethod
     def render(result):
+        if "plan_version" in result:
+            return result["response"]
         if result["task_status"] == "COMPLETED":
             response = result.get("response", "")
             if (result.get("source") == "text" and result.get("verification_status") == "NOT_PERFORMED"
@@ -152,6 +168,11 @@ class UnifiedSession:
             return 'No file was written. Use /write {"path":"note.txt","content":"exact text"} to request approval.'
         if reason in ("invalid_command", "unknown_command"):
             return f"I hit a snag, boss — {reason}. Use /help for command syntax."
+        if reason == "clarification_required":
+            return "Please specify at least one supported task step and its expected result. See /help."
+        if reason in ("invalid_plan_json", "invalid_plan", "invalid_step", "invalid_step_arguments",
+                      "unsupported_operation", "invalid_calculation"):
+            return f"Task blocked — {reason}. Use /help for the supported operations and arguments."
         if reason == "backend_startup_failed":
             return "I hit a snag, boss — backend_startup_failed. Check the configured local model and restart."
         return f"I hit a snag, boss — {reason}."
@@ -170,12 +191,15 @@ class UnifiedSession:
     def cancel_pending(self):
         self.host.cancel_session(self.session_id)
 
+    def task_progress(self):
+        return self.host.progress(self.session_id)
+
 
 _host = None
 _host_lock = Lock()
 
 
-def application_session(source, *, plain_legacy=False, history_channel=None):
+def application_session(source, *, plain_legacy=False, history_channel=None, on_progress=None):
     global _host
     if not config.BRAIN_CORE_ENABLED:
         if plain_legacy:
@@ -189,7 +213,8 @@ def application_session(source, *, plain_legacy=False, history_channel=None):
         if _host is None:
             _host = CoreHost()
             atexit.register(_host.close)
-        return UnifiedSession(_host, source, history_channel=history_channel, require_typed_writes=source == "text")
+        return UnifiedSession(_host, source, history_channel=history_channel, require_typed_writes=source == "text",
+                              on_progress=on_progress)
 
 
 def close_application():
