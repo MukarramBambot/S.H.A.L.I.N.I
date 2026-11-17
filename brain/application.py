@@ -5,6 +5,7 @@ import atexit
 import os
 import sys
 from threading import Lock
+from time import monotonic
 from uuid import uuid4
 
 import config
@@ -48,7 +49,7 @@ class CoreHost:
             raise ValueError("Select tools, qwen or t1.")
         return ShaliniBrainCore(project_id=self.project_id, **settings)
 
-    def submit(self, request):
+    def submit(self, request, *, settle_cancelled=False):
         def failure(category, status="FAILED"):
             return {"request_id": request.request_id, "task_id": request.request_id,
                     "source": request.source, "selected_backend": self.mode, "fallback_used": False,
@@ -56,7 +57,16 @@ class CoreHost:
                     "verification_status": "NOT_PERFORMED", "failure": category}
 
         if not self._slot.acquire(blocking=False):
-            return failure("busy")
+            with self._state:
+                previous = self._active
+                same_cancelled_session = (previous is not None
+                                          and previous.session_id == request.session_id
+                                          and previous.cancelled.is_set())
+            # A new voice turn can arrive while its cancelled predecessor is unwinding.
+            remaining = request.timeout_seconds - (monotonic() - request.issued_at)
+            wait = min(1.0, remaining) if settle_cancelled and same_cancelled_session else 0
+            if not self._slot.acquire(timeout=max(0, wait)):
+                return failure("busy")
         try:
             with self._state:
                 if self._closed:
@@ -139,7 +149,7 @@ class UnifiedSession:
     async def handle_async(self, text, lang=None):
         request = self.request(text, lang)
         try:
-            return self.render(await asyncio.to_thread(self.host.submit, request))
+            return self.render(await asyncio.to_thread(self.host.submit, request, settle_cancelled=True))
         except asyncio.CancelledError:
             self.host.cancel(request)
             raise

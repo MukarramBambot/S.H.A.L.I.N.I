@@ -70,13 +70,18 @@ async function loadWeather(refresh) {
     f.innerHTML = "";
     (w.days || []).forEach(d => {
       const dt = new Date(d.date);
-      f.innerHTML += `<div>${DAYS[dt.getDay()].slice(0,3)}<b>${d.max}°/${d.min}°</b></div>`;
+      const day = document.createElement("div");
+      const range = document.createElement("b");
+      day.textContent = (DAYS[dt.getDay()] || "").slice(0, 3);
+      range.textContent = `${d.max}°/${d.min}°`;
+      day.appendChild(range);
+      f.appendChild(day);
     });
   }
 }
 
 // ── actions ─────────────────────────────────────────────────────────────────
-function feed(msg) { const e = $("feedmsg"); if (e) e.innerHTML = msg; }
+function feed(msg) { const e = $("feedmsg"); if (e) e.textContent = msg; }
 function focusAsk(prefix) { const a = $("ask"); a.value = prefix || ""; a.focus(); }
 
 function doAct(name) {
@@ -97,11 +102,19 @@ document.querySelectorAll("[data-act]").forEach(b => b.addEventListener("click",
 }));
 
 // ── ask box ─────────────────────────────────────────────────────────────────
+let askPending = false;
 async function submitAsk() {
   const a = $("ask"), t = a.value.trim();
-  if (!t || !api()) return;
+  if (askPending || !t || !api()) return;
+  askPending = true;
   a.value = ""; feed("Processing…");
-  try { feed((await api().ask(t)) || "…"); } catch (e) { feed("comms dropped — " + e); }
+  try {
+    feed((await api().ask(t)) || "…");
+  } catch (e) {
+    feed("comms dropped — " + e);
+  } finally {
+    askPending = false;
+  }
 }
 $("asksend").addEventListener("click", submitAsk);
 $("ask").addEventListener("keydown", e => { if (e.key === "Enter") submitAsk(); });

@@ -12,6 +12,7 @@ from pathlib import Path
 import re
 import subprocess
 from tempfile import TemporaryDirectory
+from time import sleep
 import wave
 
 import config
@@ -31,16 +32,9 @@ def _lang_of(text: str) -> str:
 
 
 def say(text: str):
-    if not text:
-        return
-    lang = _lang_of(text)
-    # Sarvam first (natural Indian voices incl. Kannada); else the local stack.
-    if sarvam.available():
-        audio = sarvam.tts(text, lang)
-        if audio:
-            _play_bytes(audio)
-            return
-    _piper(text, lang)
+    audio = synth_bytes(text)
+    if audio:
+        _play_bytes(audio)
 
 
 def synth_bytes(text: str):
@@ -72,9 +66,16 @@ def synth_bytes(text: str):
 
 def _play_bytes(wav_bytes: bytes):
     import winsound
-    with open("_tts.wav", "wb") as f:
-        f.write(wav_bytes)
-    winsound.PlaySound("_tts.wav", winsound.SND_FILENAME)  # blocks until done
+    with wave.open(io.BytesIO(wav_bytes), "rb") as wav:
+        duration = wav.getnframes() / wav.getframerate()
+    with TemporaryDirectory(prefix="shalini-playback-") as directory:
+        path = Path(directory) / "speech.wav"
+        path.write_bytes(wav_bytes)
+        try:
+            winsound.PlaySound(str(path), winsound.SND_FILENAME | winsound.SND_ASYNC | winsound.SND_NODEFAULT)
+            sleep(duration + 0.1)
+        finally:
+            winsound.PlaySound(None, 0)
 
 
 def _load(path):
@@ -82,21 +83,6 @@ def _load(path):
         from piper import PiperVoice
         _voices[path] = PiperVoice.load(path)
     return _voices[path]
-
-
-def _piper(text: str, lang: str):
-    # Piper has no Kannada voice, so Kannada without Sarvam goes to the Windows voice.
-    if lang == "kn":
-        _say_windows(text)
-        return
-    try:
-        import winsound
-        path = config.PIPER_MODEL_HI if lang == "hi" else config.PIPER_MODEL
-        with wave.open("_tts.wav", "wb") as wav_file:
-            _load(path).synthesize_wav(text, wav_file)
-        winsound.PlaySound("_tts.wav", winsound.SND_FILENAME)
-    except Exception:
-        _say_windows(text)  # fall back to the built-in voice if Piper fails
 
 
 def _say_windows(text: str, wav_path: Path | None = None):

@@ -43,6 +43,7 @@ class Overlay:
         self._lock = threading.Lock()
         self.hq = queue.Queue()
         self._hide_after = None
+        self._ask_pending = False
 
         sw, sh = root.winfo_screenwidth(), root.winfo_screenheight()
         self.fx, self.fy = sw / L.RENDER_W, sh / L.RENDER_H
@@ -136,8 +137,9 @@ class Overlay:
     def _submit(self, _e=None):
         text = self.entry.get().strip()
         self._hide_ask()
-        if not text:
+        if not text or self._ask_pending:
             return
+        self._ask_pending = True
         self._bubble("…")
         threading.Thread(target=self._ask_worker, args=(text,), daemon=True).start()
 
@@ -146,7 +148,11 @@ class Overlay:
             reply = self._orchestrator().handle(text)
         except Exception as e:
             reply = f"I hit a snag, sir — {e}"
-        self.root.after(0, lambda: self._bubble(reply))
+        self.root.after(0, lambda: self._finish_ask(reply))
+
+    def _finish_ask(self, reply):
+        self._ask_pending = False
+        self._bubble(reply)
 
     def _bubble(self, text):
         if self._hide_after:

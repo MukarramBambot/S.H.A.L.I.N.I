@@ -28,6 +28,8 @@ def main():
     phrase = getattr(wake, "active_key", config.WAKEWORD).removesuffix("_v0.1").replace("_", " ")
     print(f"Ready. Say '{phrase}' to wake me (brain: {backend}).", flush=True)
     try:
+        if config.BRAIN_CORE_ENABLED:
+            print("Press Ctrl+C during a spoken reply to stop it and return to wake mode.", flush=True)
         _voice_loop(wake, stt, shalini)
     finally:
         close_application()
@@ -57,7 +59,12 @@ def _voice_loop(wake, stt, shalini):
             say("My apologies, boss — I had trouble just then. Please try again.")
             continue
         print("SHALINI:", reply)
-        say(reply)
+        try:
+            say(reply)
+        except KeyboardInterrupt:
+            if not config.BRAIN_CORE_ENABLED:
+                raise
+            print("Reply interrupted. Listening for the wake phrase.", flush=True)
 
 
 if __name__ == "__main__":

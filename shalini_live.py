@@ -10,6 +10,8 @@ departments + task-based key routing + multilingual replies) and voice (Sarvam/P
 plugged in via voice/livekit_adapters.py — so you keep everything we built.
 """
 
+import asyncio
+import logging
 import os
 import sys
 
@@ -19,15 +21,18 @@ sys.stdout.reconfigure(encoding="utf-8")
 # LiveKit worker still validates that credentials exist. These dummy values satisfy
 # that check for local use; set real LIVEKIT_* env vars only if you later want remote
 # (web/phone) access. The secret is 32+ chars to avoid a weak-key warning.
-os.environ.setdefault("LIVEKIT_URL", "ws://localhost:7880")
-os.environ.setdefault("LIVEKIT_API_KEY", "devkey")
-os.environ.setdefault("LIVEKIT_API_SECRET", "shalini-local-console-only-not-a-real-secret")
+if sys.argv[1:2] == ["console"]:
+    os.environ.setdefault("LIVEKIT_URL", "ws://localhost:7880")
+    os.environ.setdefault("LIVEKIT_API_KEY", "devkey")
+    os.environ.setdefault("LIVEKIT_API_SECRET", "shalini-local-console-only-not-a-real-secret")
 
 from livekit.agents import Agent, AgentSession, JobContext, WorkerOptions, cli
 from livekit.plugins import silero
 
 from brain.application import application_session
 from voice.livekit_adapters import ShaliniSTT, ShaliniLLM, ShaliniTTS
+
+logger = logging.getLogger(__name__)
 
 
 async def entrypoint(ctx: JobContext):
@@ -40,18 +45,23 @@ async def entrypoint(ctx: JobContext):
 
         ctx.add_shutdown_callback(shutdown)
     session = AgentSession(
-        vad=silero.VAD.load(),         # local voice-activity detection (free)
+        vad=await asyncio.to_thread(silero.VAD.load),
         stt=ears,
         llm=ShaliniLLM(brain, ears),
         tts=ShaliniTTS(),
-        # Don't fire speculative LLM calls on interim transcripts — our brain can be
-        # several calls per turn and that was burning the free-tier quota fast.
-        preemptive_generation=False,
-        # Wait a little longer after you pause before deciding your turn ended, so it
-        # stops chopping sentences into fragments ("Desktop.", "He always", …).
-        min_endpointing_delay=0.8,
-        min_interruption_words=2,      # ignore one-word noise as a "barge-in"
+        turn_handling={
+            "turn_detection": "vad",
+            "interruption": {"mode": "vad", "min_words": 2},
+            "endpointing": {"min_delay": 0.8},
+            "preemptive_generation": {"enabled": False},
+        },
     )
+
+    @session.on("conversation_item_added")
+    def on_conversation_item(event):
+        if getattr(event.item, "interrupted", False):
+            logger.info("LiveKit interrupted an assistant response")
+
     instructions = ("You are SHALINI." if hasattr(brain, "handle_async")
                     else "You are SHALINI. Your real persona and brain are the orchestrator.")
     await session.start(

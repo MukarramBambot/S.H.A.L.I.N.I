@@ -8,8 +8,10 @@ covered_files:
   - brain/core.py
   - brain/request.py
   - config.py
+  - docs/SHALINI_BRAIN_V3_1_PHASE_03_FINAL_ACCEPTANCE.md
   - docs/SHALINI_BRAIN_V3_1_PHASE_03_UNIFIED_INTEGRATION.md
   - ears/wakeword.py
+  - frontend/dashboard.js
   - main.py
   - requirements.txt
   - shalini_dashboard.py
@@ -22,21 +24,17 @@ covered_files:
   - voice/livekit_adapters.py
   - voice/tts.py
   - voice_main.py
-covered_digest: "v2:sha256:8eff297b6119df79d40e5b3e81e7ff19c1cdc6caec138e3dba59e245a42dc921"
-behavior_unverified: 5
+covered_digest: "v2:sha256:61fd8e0d0c3e218e52513f6b7d4b6786c4ba4be37b9937b45ca4fb190a227d9d"
+behavior_unverified: 4
 behavior_unverified_items:
   - truth: "Physical playback recovers after interruption or device reconnect."
     test: "Interrupt speech playback, test safe device reconnect, then ask another question."
     expected: "Playback stops and the next response is audible."
-    why_human: "The operator confirmed wake, STT, Core response, intelligibility and spoken shutdown. Interruption and device recovery remain open."
-  - truth: "All graphical text launchers remain responsive during slow inference."
-    test: "Launch the dashboard, HUD and Tk overlay with Qwen and close each during a longer request."
-    expected: "The UI remains responsive and leaves no orphaned model process."
-    why_human: "The operator confirmed physical input, rendering and normal close. Slow-inference responsiveness remains open."
-  - truth: "An authorized LiveKit room carries live audio and handles barge-in and reconnect."
-    test: "Join the test room, interrupt output twice, check task cancellation, disconnect and reconnect."
-    expected: "The previous response stops and the new turn produces one response with no stale authorized action."
-    why_human: "The installed SDK worked locally. Room credentials and a test participant are still required."
+    why_human: "The Realtek endpoint confirmed interrupt and subsequent playback. Listening confirmation on the new playback path and a physical device cycle remain open."
+  - truth: "A human room participant confirms intelligibility and any required same-room recovery."
+    test: "Join the authorized room with a human participant and exercise the desired rejoin lifecycle."
+    expected: "Speech is intelligible; a new request receives one reply after reconnect."
+    why_human: "Real local WebRTC transport, repeated playback barge-in, controlled approval cancellation and fresh-room reconnect passed. The prior room name did not recover in the preliminary rapid-rejoin probe."
   - truth: "Interactive overwrite and voice-triggered write consent use the intended disposable destination."
     test: "Review and approve an overwrite in the terminal and exercise voice-triggered consent."
     expected: "The preview shows the intended scope and only the approved action commits."
@@ -72,3 +70,9 @@ Phase 03 remains **INCOMPLETE** until the live user and room checks have evidenc
 The earlier blocker-resolution fingerprint was `v2:sha256:310604daf209afa7aafc9256cc153636d59d9a20681319017a64a82ee98b222d`. The operator confirmed real keyboard input and displayed answers in Dashboard, HUD and Overlay, intelligible physical voice interaction and spoken shutdown, and both denial and approval of a disposable terminal file creation. These observations are recorded separately from automated journal evidence. The unchanged regression suite ran again in 13.275 seconds with 81 passes, zero failures and one symbolic-link fixture skip. All six rebrand checks passed.
 
 The operator confirmed no authorized LiveKit test room is available. Live room connection, audio, interruption and reconnect stay unverified. Phase 03 remains **INCOMPLETE** and Phase 04 has not started. [Human acceptance results](../docs/SHALINI_BRAIN_V3_1_PHASE_03_UNIFIED_INTEGRATION.md#human-acceptance-results-2026-11-17)
+
+## Independent audit and real local room, 2026-11-17
+
+The prior operator evidence covered fingerprint `v2:sha256:8eff297b6119df79d40e5b3e81e7ff19c1cdc6caec138e3dba59e245a42dc921`. The operator authorized a temporary loopback server. The production agent connected and exchanged real WebRTC frames with an SDK participant, interrupted two long replies and answered each new question once. Fresh-room reconnect passed. The pending approval rerun used real room transport and strict dispatch with a controlled proposal and confirmer. A cancelled task could not commit after late simulated approval, and the next request completed. All three native GUI launchers stayed responsive and cancelled on shutdown during Qwen inference. Realtek endpoint playback stopped and recovered under the interruption probe.
+
+The final run recorded 84 passes, zero failures, one symbolic-link permission skip and six passed rebrand checks. No LiveKit or llama-server QA process remained. Phase 03 remains **INCOMPLETE** pending the operator-facing evidence. Phase 04 has not started. [Independent acceptance report](../docs/SHALINI_BRAIN_V3_1_PHASE_03_FINAL_ACCEPTANCE.md)

@@ -175,3 +175,9 @@ The operator reported the following results using the Phase 03 acceptance launch
 The confirmed GUI scope covers basic input, rendering and shutdown. The confirmed voice scope covers wake, recognition, routing, intelligibility and spoken shutdown. Slow GUI responsiveness, physical playback interruption and device recovery, live voice-triggered consent and interactive overwrite have no operator confirmation. The automated suite covers overwrite, pending approval cancellation and related security boundaries. There is no need to repeat the successful operator checks.
 
 Phase 03 remains **INCOMPLETE**. To resume the required room check, an authorized room, privately set environment variables and a test participant are required. Phase 04 has not started.
+
+### Independent audit and authorized local room
+
+The operator subsequently authorized a temporary loopback LiveKit server. A real SDK participant and the production agent exchanged WebRTC audio, completed two barge-ins and recovered through a fresh room. Those tests used synthesized speech at the participant and captured the actual received audio and transcripts. The prior room blocker is resolved for that scope. The independent report records the exact conditions, the rapid same-room rejoin limitation, app-native slow and cancelled GUI requests, and the remaining operator-facing tests.
+
+[Independent audit and acceptance matrix](SHALINI_BRAIN_V3_1_PHASE_03_FINAL_ACCEPTANCE.md)

@@ -105,7 +105,12 @@ def main():
         text_select=False,
     )
     api.attach(window)
-    webview.start(debug=False)
+    from brain.application import close_application
+
+    try:
+        webview.start(debug=False)
+    finally:
+        close_application()
 
 
 if __name__ == "__main__":

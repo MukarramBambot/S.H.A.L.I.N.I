@@ -138,6 +138,38 @@ class UnifiedTests(unittest.TestCase):
             overlay._bubble.assert_called_once_with("42")
         self.factory.assert_called_once()
 
+    def test_overlay_drops_repeat_submission_while_request_is_pending(self):
+        from shalini_overlay import Overlay
+
+        overlay = Overlay.__new__(Overlay)
+        overlay._ask_pending = False
+        overlay._hide_ask = Mock()
+        overlay._bubble = Mock()
+        overlay.entry = SimpleNamespace(get=lambda: "6 * 7")
+        with patch("shalini_overlay.threading.Thread") as worker:
+            overlay._submit()
+            overlay._submit()
+            worker.assert_called_once()
+            overlay._finish_ask("42")
+            overlay._submit()
+            self.assertEqual(worker.call_count, 2)
+
+    def test_windows_playback_stops_and_removes_wav_on_interrupt(self):
+        from voice import tts
+
+        pcm = io.BytesIO()
+        with wave.open(pcm, "wb") as wav:
+            wav.setparams((1, 2, 8000, 10, "NONE", "not compressed"))
+            wav.writeframes(b"\0" * 20)
+        play = Mock()
+        windows = SimpleNamespace(PlaySound=play, SND_FILENAME=1, SND_ASYNC=2, SND_NODEFAULT=4)
+        with patch.dict(sys.modules, {"winsound": windows}), patch.object(tts, "sleep", side_effect=KeyboardInterrupt):
+            with self.assertRaises(KeyboardInterrupt):
+                tts._play_bytes(pcm.getvalue())
+        self.assertEqual(play.call_args_list[0].args[1], 7)
+        self.assertFalse(Path(play.call_args_list[0].args[0]).exists())
+        self.assertEqual(play.call_args_list[1].args, (None, 0))
+
     @unittest.skipUnless(os.name == "nt", "Windows speech required")
     def test_livekit_can_synthesize_without_piper_or_cloud(self):
         from voice import tts
@@ -269,6 +301,32 @@ class UnifiedTests(unittest.TestCase):
             self.skipTest("NTFS writer required")
         asyncio.run(run())
 
+    def test_next_voice_turn_waits_for_cancelled_predecessor_to_release_slot(self):
+        async def run():
+            started, release = Event(), Event()
+            voice = self.session("voice")
+
+            def delayed(*args, **kwargs):
+                started.set()
+                self.assertTrue(release.wait(3))
+                return generation("stale")
+
+            with patch.object(self.core.backend, "generate", side_effect=delayed):
+                first = asyncio.create_task(voice.handle_async("Explain this policy."))
+                try:
+                    self.assertTrue(await asyncio.to_thread(started.wait, 2))
+                    first.cancel()
+                    with self.assertRaises(asyncio.CancelledError):
+                        await first
+                    second = asyncio.create_task(voice.handle_async("6 * 7"))
+                    await asyncio.sleep(0.05)
+                    self.assertFalse(second.done())
+                    release.set()
+                    self.assertEqual(await asyncio.wait_for(second, 2), "42")
+                finally:
+                    release.set()
+        asyncio.run(run())
+
     def test_livekit_entry_and_actual_chunk_adapter_with_transport_fixtures(self):
         class Stream:
             def __init__(stream, llm, *, chat_ctx, tools, conn_options):
@@ -287,7 +345,7 @@ class UnifiedTests(unittest.TestCase):
         dependencies = {"livekit": SimpleNamespace(rtc=Mock()), "livekit.agents": agents,
                         "ears.stt": SimpleNamespace(STT=Mock()), "voice.tts": Mock()}
         adapters = load_surface("voice/livekit_adapters.py", dependencies)
-        session = SimpleNamespace(start=AsyncMock())
+        session = SimpleNamespace(start=AsyncMock(), on=lambda _: lambda callback: callback)
         agents.Agent = Mock()
         agents.AgentSession = Mock(return_value=session)
         agents.JobContext = object
@@ -303,6 +361,9 @@ class UnifiedTests(unittest.TestCase):
         async def run():
             with patch("brain.application._host", self.host):
                 await live.entrypoint(context)
+                options = agents.AgentSession.call_args.kwargs["turn_handling"]
+                self.assertEqual(options["interruption"]["mode"], "vad")
+                self.assertFalse(options["preemptive_generation"]["enabled"])
                 adapter = agents.AgentSession.call_args.kwargs["llm"]
                 stream = adapter.chat(chat_ctx=SimpleNamespace(
                     items=[SimpleNamespace(role="user", text_content="6 * 7")],
