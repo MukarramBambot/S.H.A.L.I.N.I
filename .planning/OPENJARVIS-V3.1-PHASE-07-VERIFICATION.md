@@ -43,3 +43,5 @@ behavior_unverified_items:
 Development implementation passed G1–G5 and G7–G8. G6 is blocked on actual target-device evidence. Ten paired T1 samples retained exact greedy output and improved warm throughput. Qwen remained functional under ECO and LOW-END and its Windows child exited after the owner was terminated. The terminal ran T1 with networking and reference-backend access denied. Real GUI probes verified rendering, task cancellation and model unload. The full regression had 122 passes, one permissions skip and zero failures. All six rebrand checks passed.
 
 **IMPLEMENTED — TARGET HARDWARE VERIFICATION PENDING.** Phase 08 and voice development remain deferred. [Acceptance and benchmark instructions](../docs/SHALINI_BRAIN_V3_1_PHASE_07_ACCEPTANCE.md)
+
+2026-11-18 master audit follow-up. The fresh development regression, ownership probe, local model evaluations and warm-runtime GUI display probes ran against the same implementation. The roadmap now lists the scoped phases and the outstanding gates. G6 remains blocked. [Master audit and evidence](../docs/SHALINI_BRAIN_V3_1_MASTER_AUDIT.md)

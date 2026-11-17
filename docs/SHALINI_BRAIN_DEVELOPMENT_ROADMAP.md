@@ -1,5 +1,7 @@
 # SHALINI Brain V1 — Development Roadmap
 
+This is the historical Brain V1 plan. Current V3.1 phase status lives in the [GSD roadmap](../.planning/ROADMAP.md).
+
 ## Phase 1 (Completed):
 - [x] Native CPU-first inference adapter independent of Ollama.
 - [x] TOON serialization codec (>50% token compaction).

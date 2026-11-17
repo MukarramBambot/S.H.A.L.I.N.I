@@ -1,5 +1,7 @@
 # SHALINI — Build Roadmap (Phase by Phase)
 
+This is the original build plan. Current Brain V3.1 phase status lives in the [GSD roadmap](../.planning/ROADMAP.md).
+
 The exact order to build in, so you never feel stuck. Each phase has a clear goal, the
 tools used, and a **"definition of done"** — when that's true, move on.
 

@@ -2,11 +2,14 @@
 
 ## Milestone v3.1 — Text-first Brain Core
 
+- [x] **Phase 01:** Pinned OpenJarvis architecture study. [Comparison](../docs/SHALINI_OPENJARVIS_ARCHITECTURE_COMPARISON.md)
+- [x] **Phase 02:** Scoped NTFS writer and one-use authorization pilot. [Verification](OPENJARVIS-V3.1-PHASE-02-VERIFICATION.md)
 - [x] **Phase 03:** Text-first unified Core acceptance.
 - [x] **Phase 04:** Bounded planning, authorization, verification and restart inspection.
 - [x] **Phase 05:** Memory, knowledge retrieval, cache validity and native context budgets for text applications.
 - [x] **Phase 06:** Custom neural engine integration for text applications.
 - [ ] **Phase 07:** Low-end performance optimization implemented on the development host. Actual i3/8 GB verification pending.
+- [ ] **Phase 08:** Release verification has not started. Phase 07 acceptance is required.
 
 ## Milestone v3.0 — SHALINI Brain V3
 

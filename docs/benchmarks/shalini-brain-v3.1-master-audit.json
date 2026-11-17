@@ -1,0 +1,258 @@
+{
+  "audit_date": "2026-11-18",
+  "commit": "03bd66eaf824642f48803a2b6e9b1f8ec824749b",
+  "host": {
+    "cpu": "Intel Core 5 210H",
+    "ram_bytes": 16788951040,
+    "windows_build": 26300
+  },
+  "target_results": null,
+  "regression": {
+    "passed": 122,
+    "failed": 0,
+    "skipped": 1,
+    "rebrand_passed": 6
+  },
+  "models": {
+    "t1": {
+      "backend": {
+        "loaded": true,
+        "backend_type": "shalini_t1",
+        "execution_mode": "RESEARCH_TRANSFORMER",
+        "model_name": "SHALINI-T1",
+        "cpu_only": true,
+        "load_seconds": 5.759274700001697,
+        "graph_decode": true,
+        "tf_threads": [
+          2,
+          1
+        ],
+        "model_version": "2:48:a9802b5dcc1e"
+      },
+      "cold_start_seconds": 5.76748690000386,
+      "cpu_percent": 99.07231603247008,
+      "peak_ram_bytes": 476430336,
+      "case_results": [
+        {
+          "case": "instruction",
+          "text": "cdadabcdabcd",
+          "pass": false,
+          "input": 37,
+          "output": 13,
+          "seconds": 0.32296920000226237,
+          "first_token_seconds": 0.29586460000427905,
+          "tokens_per_second": 40.25151624337224,
+          "stop": "eos"
+        },
+        {
+          "case": "arithmetic",
+          "text": "",
+          "pass": false,
+          "input": 41,
+          "output": 1,
+          "seconds": 0.000978100004431326,
+          "first_token_seconds": 0.000960600002144929,
+          "tokens_per_second": 1000.0,
+          "stop": "eos"
+        },
+        {
+          "case": "multi_step",
+          "text": "aaaaaaadcdcdadadab",
+          "pass": false,
+          "input": 66,
+          "output": 19,
+          "seconds": 0.04318570000032196,
+          "first_token_seconds": 0.0018746999994618818,
+          "tokens_per_second": 439.9604498678579,
+          "stop": "eos"
+        },
+        {
+          "case": "logic",
+          "text": "dadcdcdadadcdadadcdadadcdabcdcdc",
+          "pass": false,
+          "input": 68,
+          "output": 32,
+          "seconds": 0.04880950000369921,
+          "first_token_seconds": 0.0009949000013875775,
+          "tokens_per_second": 655.6100758576662,
+          "stop": "length"
+        },
+        {
+          "case": "coding",
+          "text": "adadadadadadadab",
+          "pass": false,
+          "input": 69,
+          "output": 17,
+          "seconds": 0.01423860000068089,
+          "first_token_seconds": 0.0012610999983735383,
+          "tokens_per_second": 1193.937606168237,
+          "stop": "eos"
+        }
+      ],
+      "score": 0,
+      "memory": {
+        "retrieved": true,
+        "decoy_excluded": true,
+        "answer": ")\ufffdaadcad\ufffdc\ufffd\ufffdad\ufffd",
+        "verification": "NOT_PERFORMED",
+        "prompt_tokens": 510
+      }
+    },
+    "qwen": {
+      "backend": {
+        "loaded": true,
+        "backend_type": "llama_server",
+        "cpu_only": true,
+        "execution_mode": "GGUF_NEURAL",
+        "model_name": "qwen2.5-coder-0.5b-instruct-q4_k_m.gguf",
+        "model_version": "local:491400064:1794772829066858100",
+        "threads": 4,
+        "context": 2048,
+        "batch_size": 256,
+        "pid": 50428,
+        "load_seconds": 0.8635700000013458
+      },
+      "cold_start_seconds": 0.8733315999998013,
+      "cpu_percent": 378.37544253633735,
+      "peak_ram_bytes": 628621312,
+      "case_results": [
+        {
+          "case": "instruction",
+          "text": "Apricot",
+          "pass": true,
+          "input": 37,
+          "output": 3,
+          "seconds": 0.23103919999994105,
+          "first_token_seconds": 0.2027405999979237,
+          "tokens_per_second": 72.36937328122738,
+          "stop": "eos"
+        },
+        {
+          "case": "arithmetic",
+          "text": "43",
+          "pass": true,
+          "input": 44,
+          "output": 3,
+          "seconds": 0.16553339999518357,
+          "first_token_seconds": 0.13340099999913946,
+          "tokens_per_second": 63.991809048441795,
+          "stop": "eos"
+        },
+        {
+          "case": "multi_step",
+          "text": "12",
+          "pass": false,
+          "input": 47,
+          "output": 3,
+          "seconds": 0.16304030000173952,
+          "first_token_seconds": 0.1293251000024611,
+          "tokens_per_second": 60.492408202770555,
+          "stop": "eos"
+        },
+        {
+          "case": "logic",
+          "text": "No.",
+          "pass": false,
+          "input": 51,
+          "output": 3,
+          "seconds": 0.1903734000006807,
+          "first_token_seconds": 0.1562670999992406,
+          "tokens_per_second": 59.50432893993038,
+          "stop": "eos"
+        },
+        {
+          "case": "coding",
+          "text": "```python\ndef double(x):\n    return x * 2\n```",
+          "pass": true,
+          "input": 46,
+          "output": 16,
+          "seconds": 0.3652097000012873,
+          "first_token_seconds": 0.1416042999990168,
+          "tokens_per_second": 67.29444910520814,
+          "stop": "eos"
+        }
+      ],
+      "score": 3,
+      "memory": {
+        "retrieved": true,
+        "decoy_excluded": true,
+        "answer": "4b887f16ca5744499",
+        "verification": "NOT_PERFORMED",
+        "prompt_tokens": 149
+      }
+    }
+  },
+  "lifecycle": {
+    "owner": {
+      "pid": 46592,
+      "backend": "llama_server"
+    },
+    "contender": "ModelBusyError",
+    "low_memory": "BudgetExceededError",
+    "backend_after_retry": "shalini_t1",
+    "output_tokens": 17,
+    "auto_backend": "llama_server",
+    "fallback_reason": "t1_startup_failed",
+    "native_crash_cleanup_seconds": 0.10195389999717008,
+    "offline_terminal_seconds": 8.582772200003092
+  },
+  "gui": {
+    "shalini_dashboard": {
+      "launcher": "shalini_dashboard",
+      "action": "complete",
+      "seconds_from_start": {
+        "window_created": 0.09109589999570744,
+        "interactive": 1.6539161999971839,
+        "deterministic_reply": 1.8237168999985442,
+        "loading": 1.8350532999975258,
+        "model_ready": 2.59530359999917,
+        "generating": 2.6374929000012344,
+        "first_model_reply": 3.1694089000011445,
+        "window_closed": 3.5189160000008997
+      },
+      "streaming_ui": false,
+      "runtime_warmup_seconds": 7.325926299999992,
+      "interactive_resources": {
+        "working_set_bytes": 465973248
+      }
+    },
+    "shalini_hud": {
+      "launcher": "shalini_hud",
+      "action": "complete",
+      "seconds_from_start": {
+        "window_created": 0.10131389999878593,
+        "interactive": 1.328592199999548,
+        "deterministic_reply": 1.6541064999983064,
+        "loading": 1.6832904999973834,
+        "model_ready": 3.0310399000009056,
+        "generating": 3.115690099999483,
+        "first_model_reply": 5.1493178000018816,
+        "window_closed": 5.773552099999506
+      },
+      "streaming_ui": false,
+      "runtime_warmup_seconds": 7.234060599999793,
+      "interactive_resources": {
+        "working_set_bytes": 464859136
+      }
+    },
+    "shalini_overlay": {
+      "launcher": "shalini_overlay",
+      "action": "complete",
+      "seconds_from_start": {
+        "window_created": 0.3316717999987304,
+        "interactive": 0.615443900001992,
+        "deterministic_reply": 1.2533946999974432,
+        "loading": 1.4606681000004755,
+        "model_ready": 3.0352654999951483,
+        "generating": 3.15308759999607,
+        "first_model_reply": 4.512057499996445,
+        "window_closed": 4.524763399997028
+      },
+      "streaming_ui": false,
+      "runtime_warmup_seconds": 8.40449730000546,
+      "interactive_resources": {
+        "working_set_bytes": 415940608
+      }
+    }
+  }
+}
