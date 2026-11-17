@@ -24,7 +24,7 @@ covered_files:
   - voice/livekit_adapters.py
   - voice/tts.py
   - voice_main.py
-covered_digest: "v2:sha256:50c0e396ebafa8b587ab1253c4698793d53d8a80e1ca0e0233cb363c65da063b"
+covered_digest: "v2:sha256:a26f1bd2f20c621cd214fef2a1b347e7f9b1b98dc9c241f150b02b8b8000e14e"
 behavior_unverified: 4
 behavior_unverified_items:
   - truth: "Physical playback recovers after a device reconnect."
@@ -80,3 +80,5 @@ The final run recorded 84 passes, zero failures, one symbolic-link permission sk
 ## Operator follow-up, 2026-11-17
 
 The preceding independent audit fingerprint was `v2:sha256:61fd8e0d0c3e218e52513f6b7d4b6786c4ba4be37b9937b45ca4fb190a227d9d`. The operator confirmed audible playback interruption and recovery, spoken shutdown, and real overwrite denial and approval. The voice-triggered consent case failed because the spoken request did not yield the expected proposal. A native replay found transcription changes and Qwen formatting and argument errors. A valid control passed through the voice authorization boundary and wrote nothing after denial. The targeted rerun passed 50 tests with one permission skip and zero failures. Phase 03 remains **INCOMPLETE**. [Voice proposal diagnosis](../docs/SHALINI_BRAIN_V3_1_PHASE_03_FINAL_ACCEPTANCE.md#voice-triggered-consent-diagnosis)
+
+The preceding operator follow-up fingerprint was `v2:sha256:50c0e396ebafa8b587ab1253c4698793d53d8a80e1ca0e0233cb363c65da063b`. The original console transcript is unavailable. Reproduction fixtures now cover unchanged transcript forwarding, fenced proposals staying outside all dispatch, and mandatory trusted consent for a structurally valid proposal with changed bytes. The production path is unchanged. The full run passed 86 tests, with zero failures, one symbolic-link permission skip and six passed rebrand checks. Live voice-triggered consent remains failed.

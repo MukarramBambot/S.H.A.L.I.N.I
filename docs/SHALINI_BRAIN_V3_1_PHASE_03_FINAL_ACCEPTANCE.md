@@ -65,4 +65,8 @@ A positive routing control used the same Qwen backend and voice-source request w
 
 The probe logs are `%TEMP%\shalini-voice-proposal-audit.log` and `%TEMP%\shalini-voice-proposal-prompt-probe.log`. Targeted strict-writer and unified-application tests reran with **50 passed, zero failed and one symbolic-link fixture skipped**. The final full regression results above still apply because this follow-up changed documentation only.
 
+The operator confirmed that the original console output is unavailable. Two regression tests now use the reproduced transcript and outputs as fixtures. The first drives the real voice loop through the shared request contract, checks the recognized transcript and English language hint, and verifies that fenced output reaches neither writer dispatch nor confirmation. The second sends bare JSON with invented content to the native NTFS authorization path, checks that the preview hash identifies those proposed bytes, and verifies that trusted denial leaves the file absent. These tests preserve the existing boundary. They do not measure STT accuracy or Qwen reliability.
+
+The updated full regression ran 87 tests in 32.030 seconds. **86 passed, zero failed, and one symbolic-link fixture skipped.** All six rebrand checks passed.
+
 **Phase 03 remains INCOMPLETE.** Natural voice-triggered consent failed before a correct proposal reached trusted approval. Human room listening and the documented same-room/device-cycle limitations remain open. Phase 04 has not started.

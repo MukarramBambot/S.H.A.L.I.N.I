@@ -1,4 +1,5 @@
 import asyncio
+from hashlib import sha256
 import importlib.util
 import io
 import json
@@ -265,6 +266,59 @@ class UnifiedTests(unittest.TestCase):
             self.assertEqual(result["task_status"], "FAILED")
             self.assertEqual(result["verification_status"], "NOT_PERFORMED")
             self.assertFalse(result["fallback_used"])
+
+    def test_reproduced_fenced_voice_proposal_never_reaches_dispatch(self):
+        transcript = "Create a file named voiceproof.txt with the exact content phase 3 audit."
+        fenced = (
+            '```json\n{"tool":"write_text_file","arguments":{"path":"voiceproof.txt",'
+            '"content":"This is a test message for phase 3 audit."}}\n```'
+        )
+        confirmer = Mock(return_value=True)
+        stt = Mock(last_lang="en")
+        stt.transcribe.side_effect = [transcript, "stop"]
+        say = Mock()
+        voice = load_surface("voice_main.py", {
+            "ears.mic": SimpleNamespace(record_to_wav=Mock(return_value="fixture.wav")),
+            "ears.stt": SimpleNamespace(STT=Mock()),
+            "ears.wakeword": SimpleNamespace(WakeWord=Mock()),
+            "voice.tts": SimpleNamespace(say=say),
+        })
+        with patch.object(self.host, "submit", wraps=self.host.submit) as submit, \
+                patch.object(self.core.backend, "generate", return_value=generation(fenced)) as generate, \
+                patch("tools.registry.dispatch_strict_write") as strict_dispatch, \
+                patch("tools.registry.dispatch") as legacy_dispatch:
+            voice._voice_loop(Mock(), stt, self.session("voice", confirmer))
+        submit.assert_called_once()
+        request = submit.call_args.args[0]
+        self.assertEqual((request.content, request.source, request.language), (transcript, "voice", "en"))
+        self.assertEqual(generate.call_args.args[0][-1], {"role": "user", "content": transcript})
+        say.assert_any_call(fenced)
+        confirmer.assert_not_called()
+        strict_dispatch.assert_not_called()
+        legacy_dispatch.assert_not_called()
+        journal = self.core.recover_task(request.request_id)
+        self.assertNotIn("AUTHORIZE_PROPOSAL", [row["step_name"] for row in journal["history"]])
+        self.assertFalse((self.root / "voiceproof.txt").exists())
+
+    @unittest.skipUnless(os.name == "nt", "NTFS writer required")
+    def test_bare_voice_proposal_with_changed_content_requires_trusted_consent(self):
+        transcript = "Create a file named voiceproof.txt with the exact content phase 3 audit."
+        invented = "This is a sample text for phase 3 audit."
+        payload = json.dumps({
+            "tool": "write_text_file", "arguments": {"path": "voiceproof.txt", "content": invented},
+        })
+        confirmer = Mock(return_value=False)
+        request = self.session("voice", confirmer).request(transcript, "en")
+        with patch.object(self.core.backend, "generate", return_value=generation(payload)):
+            result = self.host.submit(request)
+        confirmer.assert_called_once()
+        tool, preview, source = confirmer.call_args.args
+        self.assertEqual((tool, source), ("write_text_file", "voice"))
+        self.assertEqual(Path(preview["destination"]), self.root / "voiceproof.txt")
+        self.assertEqual(preview["content_sha256"], sha256(invented.encode("utf-8")).hexdigest())
+        self.assertEqual((result["task_status"], result["failure"]), ("FAILED", "approval_denied"))
+        self.assertFalse(result["fallback_used"])
+        self.assertFalse((self.root / "voiceproof.txt").exists())
 
     def test_voice_cancellation_blocks_pending_approval(self):
         async def run():
