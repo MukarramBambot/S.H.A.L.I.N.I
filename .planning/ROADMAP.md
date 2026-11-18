@@ -1,5 +1,9 @@
 # Roadmap
 
+## Independent neural research
+
+- [x] **Stage A:** T1 audit, three parameter-matched prototypes and T2 research design verified on the development host. [Acceptance](../docs/research/SHALINI_STAGE_A_ACCEPTANCE.md)
+
 ## Milestone v3.1 — Text-first Brain Core
 
 - [x] **Phase 01:** Pinned OpenJarvis architecture study. [Comparison](../docs/SHALINI_OPENJARVIS_ARCHITECTURE_COMPARISON.md)
