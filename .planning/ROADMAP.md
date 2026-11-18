@@ -43,3 +43,6 @@
 - [ ] Phase 01: Not started; proposed first scope is explicit unified-routing/authorization rollout and reproducible dependencies. Await separate implementation authorization.
 
 V4 audit completion does not close V3.1 Phase07 G6 or start Phase08. Existing roadmap history is preserved.
+
+- [x] Phase00.5: Critical legacy authorization remediation by isolation (2026-11-19). [Acceptance](../docs/v4/PHASE_00_5_ACCEPTANCE.md). Unsupported mutations require future scoped adapters; defaults unchanged.
+- [ ] Phase00.6: Not started; only separately authorized follow-up. Phase01 remains unstarted.

@@ -18,7 +18,7 @@ import config
 import safety
 from brain.router import chat  # routed across cloud + local brains (falls back to local)
 from tools import schemas, dispatch, needs_confirm
-from tools.registry import dispatch_strict_write
+from tools.registry import dispatch_strict_write, is_isolated, authorization_required
 
 
 class Agent:
@@ -96,8 +96,14 @@ class Agent:
                 if self.tool_names is not None and name not in self.tool_names:
                     # The model reached for a tool outside this department's scope.
                     result = f"({name} isn't available to the {self.name} department)"
-                elif name == "write_text_file" and write_context is not None:
-                    result = json.dumps(dispatch_strict_write(function.get("arguments"), write_context, safety.confirm))
+                elif name == "write_text_file":
+                    if write_context is None:
+                        result = json.dumps({"status": "authorization_required", "error": "authorization_required",
+                                             "tool": name})
+                    else:
+                        result = json.dumps(dispatch_strict_write(function.get("arguments"), write_context, safety.confirm))
+                elif is_isolated(name):
+                    result = json.dumps(authorization_required(name))
                 else:
                     args = function["arguments"]
                     if isinstance(args, str):

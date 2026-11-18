@@ -65,11 +65,11 @@ class StrictWriteTests(unittest.TestCase):
         self.assertEqual(result["error"], category, result)
         self.assertEqual(list(self.root.iterdir()), [])
 
-    def test_agent_flag_off_preserves_legacy_absolute_write(self):
+    def test_agent_flag_off_denies_legacy_absolute_write(self):
         target = self.outside / "legacy.txt"
         result, confirm = self.run_agent({"path": str(target), "content": "compatibility"}, strict=False)
-        self.assertIn("Wrote", result)
-        self.assertEqual(target.read_text(), "compatibility")
+        self.assertEqual(json.loads(result)["error"], "authorization_required")
+        self.assertFalse(target.exists())
         confirm.assert_not_called()
 
     def test_agent_create_and_redacted_approval(self):
@@ -368,7 +368,7 @@ class StrictWriteTests(unittest.TestCase):
     def test_missing_parent_or_inaccessible_destination_refused(self):
         self.assert_denied("filesystem_error", {**self.arguments, "path": "missing/report.txt"})
         self.target.mkdir()
-        self.assertEqual(self.execute()["error"], "filesystem_error")
+        self.assertEqual(self.execute()["error"], "access_denied")
         self.assertTrue(self.target.is_dir())
 
     def test_unsupported_adapter_never_calls_legacy(self):

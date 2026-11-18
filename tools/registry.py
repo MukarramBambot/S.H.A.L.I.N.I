@@ -4,7 +4,7 @@ Each tool is a plain Python function wrapped with @tool(...), which records:
   - the name the model calls,
   - a description (the model reads this to decide *when* to use it),
   - a JSON-schema of the arguments,
-  - whether the action is sensitive (confirm=True → the safety layer asks first).
+  - execution policy (unreviewed mutations are isolated by default).
 
 The agent loop reads schemas() to tell the model what's on the menu, and uses
 dispatch() to actually run whatever the model picked.
@@ -13,13 +13,29 @@ dispatch() to actually run whatever the model picked.
 _TOOLS = {}
 
 
-def tool(name, description, parameters=None, confirm=False):
+def tool(name, description, parameters=None, confirm=False, *, execution="isolated"):
+    """New mutations stay isolated until a reviewed scoped adapter exists.
+
+    Registration is trusted Python code, not model-controlled policy or a sandbox.
+    """
+    if execution not in ("read_only", "strict_write", "isolated"):
+        raise ValueError("Unknown tool execution policy")
+    if execution == "strict_write" and name != "write_text_file":
+        raise ValueError("Only the file writer supports strict authorization")
     parameters = parameters or {"type": "object", "properties": {}}
 
     def wrap(fn):
+        if execution == "isolated":
+            # Guard direct imports too, exposing no unguarded __wrapped__ callable.
+            def guarded(*args, **kwargs):
+                return authorization_required(name)
+            guarded.__name__ = getattr(fn, "__name__", name)
+            guarded.__doc__ = fn.__doc__
+            fn = guarded
         _TOOLS[name] = {
             "fn": fn,
             "confirm": confirm,
+            "execution": execution,
             "schema": {
                 "type": "function",
                 "function": {
@@ -50,8 +66,22 @@ def needs_confirm(name):
     return name in _TOOLS and _TOOLS[name]["confirm"]
 
 
+def is_isolated(name):
+    return name in _TOOLS and _TOOLS[name]["execution"] == "isolated"
+
+
+def authorization_required(name):
+    return {"status": "authorization_required", "error": "authorization_required", "tool": name}
+
+
 def dispatch(name, args):
-    """Compatibility dispatch for trusted callers and unchanged legacy tools."""
+    """Legacy dispatch; filesystem mutation requires the separate strict gate.
+
+    Other mutations remain isolated by their registered callable as well.
+    """
+    # No model-supplied kwargs may inject an out-of-band context or callback.
+    if name in ("write_text_file", "make_folder", "delete_file"):
+        return {"status": "authorization_required", "error": "authorization_required", "tool": name}
     entry = _TOOLS.get(name)
     if entry is None:
         return f"(no such tool: {name})"

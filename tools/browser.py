@@ -99,7 +99,7 @@ def browser_type(text, submit=False):
     return f"Typed '{text}'" + (" and pressed Enter." if submit else ".")
 
 
-@tool("browser_read", "Read the visible text of the current page (first ~1500 chars).")
+@tool("browser_read", "Read the visible text of the current page (first ~1500 chars).", execution="read_only")
 def browser_read():
     page = _page_handle()
     try:

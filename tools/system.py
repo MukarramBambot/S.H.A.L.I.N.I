@@ -9,12 +9,12 @@ import config
 from .registry import tool
 
 
-@tool("get_time", "Get the current local date and time.")
+@tool("get_time", "Get the current local date and time.", execution="read_only")
 def get_time():
     return datetime.datetime.now().strftime("%A, %d %B %Y, %I:%M %p")
 
 
-@tool("get_system_info", "Report basic system info: OS, machine, and Python version.")
+@tool("get_system_info", "Report basic system info: OS, machine, and Python version.", execution="read_only")
 def get_system_info():
     return (
         f"{platform.system()} {platform.release()} ({platform.machine()}); "

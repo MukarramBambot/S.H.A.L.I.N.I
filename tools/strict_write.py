@@ -2,6 +2,7 @@
 
 from collections import deque
 from dataclasses import dataclass, field
+import errno
 from functools import lru_cache
 from hashlib import sha256
 import json
@@ -200,6 +201,8 @@ def commit_approved(writer, approval, context, request):
 
 def execute_strict_write(raw, context, confirm):
     """Return a redacted, structured result. This function never calls the legacy writer."""
+    if type(context) is not WriteContext:
+        return {"status": "authorization_required", "error": "authorization_required", "operation": None}
     event = {"tool": TOOL, "task_id": context.task_id, "operation": None,
              "validation": "pending", "authorization": "not_granted", "execution": "not_started",
              "error_category": None}
@@ -223,8 +226,8 @@ def execute_strict_write(raw, context, confirm):
     except KeyboardInterrupt:
         context.cancelled.set()
         category = "commit_outcome_unknown" if event["execution"] == "attempted" else "cancelled"
-    except OSError:
-        category = "filesystem_error"
+    except OSError as exc:
+        category = _filesystem_error(exc)
     except Exception:
         category = "internal_error"
     finally:
@@ -238,3 +241,15 @@ def execute_strict_write(raw, context, confirm):
     _record(event)
     status = {"cancelled": "cancelled", "commit_outcome_unknown": "unknown"}.get(category, "rejected")
     return {"status": status, "error": category, "operation": event["operation"]}
+
+
+def _filesystem_error(exc):
+    """Stable redacted categories; never retry a failed/uncertain mutation."""
+    code = getattr(exc, "winerror", None)
+    if exc.errno == errno.ENOSPC or code in (39, 112):
+        return "disk_full"
+    if exc.errno in (errno.EACCES, errno.EPERM) or code == 5:
+        return "access_denied"
+    if exc.errno == errno.EINTR or code == 995:
+        return "commit_outcome_unknown"
+    return "filesystem_error"

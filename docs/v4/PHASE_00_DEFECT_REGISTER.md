@@ -22,3 +22,14 @@
 Unique temporary projects/SQLite only: task a/b collision, registry direct write, harmless `python -c "print(42)" & echo V4_AUDIT_CHAIN` through SafeToolRunner. Both markers returned. SQLite integrity_check returned ok. These are diagnostic findings, not extra passing regression tests. No credentials/private records required.
 
 Future work must preserve task IDs/history, schema/migration backups, scoped chat, hash-bound single-use approval, cancellation outcomes, process cleanup, checkpoint integrity and both backend labels. Default-route rollout must handle cloud-provider compatibility and GUI consent explicitly. Completion is not verified correctness. Phase00 acceptance resolves none of these implementation findings.
+
+## Phase00.5 verified follow-up — 2026-11-19
+
+The table above records the historical Phase00 findings; it is not rewritten as though the defects never existed.
+
+- **V4-001: fixed/contained for current model-facing legacy execution.** Raw filesystem writing removed. Direct writer delegates to the existing strict service with trusted scope/consent, registry filesystem calls deny, and strict-disabled Agent requests return authorization_required. Equivalent registered app/browser/power/web/memory mutations are isolated at their exported callable and dispatch boundaries. Eight reviewed read-only tools remain, one strict writer, eighteen isolated tools. New mutations default isolated. Final pytest149pass/1skip/6deselected,45subtests; six rebrand passes. See [00.5 acceptance](PHASE_00_5_ACCEPTANCE.md) and [exact tests](PHASE_00_5_SECURITY_TESTS.md).
+- Unified routing remains opt-in, but that setting no longer re-enables unauthenticated legacy mutations. No production defaults changed. Isolation intentionally suspends unsupported side effects; it does not implement generic authorized browser/shell operations.
+- **V4-005 remains critical but isolated** from current model tool/task interfaces; SafeToolRunner is not repaired or safe to expose. Trusted PatchEngine/explicit human UI/storage paths are separately inventoried in the [root-cause report](PHASE_00_5_SECURITY_ROOT_CAUSE.md). No hostile-Python sandbox claim.
+- V4-002/003/004/006/007/008/009/010/011/012 remain open at their documented scope. The symlink fixture still requires1314 privilege; native junction refusal passed independently. G6 remains blocked; Phase08 unstarted.
+- **V4-013 (high priority compatibility):** restore the eighteen isolated capabilities only through reviewed operation-specific scope/consent contracts; do not remove the guard or reclassify mutations read_only as a workaround.
+- **V4-014 (medium priority):** legacy read tools retain broad path visibility and browser_read can initialize app-owned profile state. This is not arbitrary model-directed writing, but read/root/identity policy needs separate review before stronger project-confinement claims.

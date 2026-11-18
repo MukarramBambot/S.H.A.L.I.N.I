@@ -15,6 +15,7 @@ from .registry import tool
             "path": {"type": "string", "description": "Folder path; defaults to the current folder."}
         },
     },
+    execution="read_only",
 )
 def list_dir(path="."):
     try:
@@ -33,6 +34,7 @@ def list_dir(path="."):
     "read_text_file",
     "Read a UTF-8 text file (first ~2000 characters).",
     {"type": "object", "properties": {"path": {"type": "string"}}, "required": ["path"]},
+    execution="read_only",
 )
 def read_text_file(path):
     try:
@@ -53,6 +55,7 @@ def read_text_file(path):
         },
         "required": ["pattern"],
     },
+    execution="read_only",
 )
 def find_files(pattern, root="."):
     matches = glob.glob(os.path.join(root, "**", pattern), recursive=True)
@@ -63,21 +66,19 @@ def find_files(pattern, root="."):
 
 @tool(
     "make_folder",
-    "Create a new folder (and any parent folders).",
+    "Folder creation is isolated until scoped authorization is supported.",
     {"type": "object", "properties": {"path": {"type": "string"}}, "required": ["path"]},
 )
 def make_folder(path):
-    try:
-        os.makedirs(path, exist_ok=True)
-        return f"Created folder {path}."
-    except Exception as e:
-        return f"Couldn't create {path}: {e}"
+    # No reviewed, identity-bound directory mutation adapter exists yet.
+    return {"status": "authorization_required", "error": "unsupported_authorized_operation",
+            "tool": "make_folder"}
 
 
 @tool(
     "write_text_file",
-    "Write (or overwrite) a UTF-8 text file — used to save code, notes, configs, reports. "
-    "Creates parent folders as needed.",
+    "Propose a UTF-8 file write. Execution requires a trusted project scope and fresh consent; "
+    "parent folders must already exist.",
     {
         "type": "object",
         "properties": {
@@ -86,28 +87,29 @@ def make_folder(path):
         },
         "required": ["path", "content"],
     },
+    execution="strict_write",
 )
-def write_text_file(path, content):
-    try:
-        parent = os.path.dirname(path)
-        if parent:
-            os.makedirs(parent, exist_ok=True)
-        with open(path, "w", encoding="utf-8") as f:
-            f.write(content)
-        return f"Wrote {len(content)} chars to {path}."
-    except Exception as e:
-        return f"Couldn't write {path}: {e}"
+def write_text_file(path, content, *, context=None, confirm=None):
+    """Use the existing strict gate; authority is supplied by trusted Python code.
+
+    The model-visible schema intentionally has neither context nor confirm.
+    Missing or JSON-forged authority never reaches a filesystem adapter.
+    """
+    from .strict_write import WriteContext, execute_strict_write
+
+    if type(context) is not WriteContext or not callable(confirm):
+        return {"status": "authorization_required", "error": "authorization_required",
+                "tool": "write_text_file"}
+    return execute_strict_write({"path": path, "content": content}, context, confirm)
 
 
 @tool(
     "delete_file",
-    "Delete a file. This is irreversible, so it asks for confirmation first.",
+    "Deletion is isolated until target-bound authorization is supported.",
     {"type": "object", "properties": {"path": {"type": "string"}}, "required": ["path"]},
     confirm=True,
 )
 def delete_file(path):
-    try:
-        os.remove(path)
-        return f"Deleted {path}."
-    except Exception as e:
-        return f"Couldn't delete {path}: {e}"
+    # A bare UI yes is not target/version-bound deletion authority.
+    return {"status": "authorization_required", "error": "unsupported_authorized_operation",
+            "tool": "delete_file"}

@@ -31,6 +31,7 @@ def remember_fact(key, value):
         "properties": {"key": {"type": "string"}},
         "required": ["key"],
     },
+    execution="read_only",
 )
 def recall_fact(key):
     value = _mem.recall(key)
@@ -46,6 +47,7 @@ def recall_fact(key):
         "properties": {"query": {"type": "string", "description": "What to look up."}},
         "required": ["query"],
     },
+    execution="read_only",
 )
 def search_memory(query):
     hits = _mem.search(query, k=5)
