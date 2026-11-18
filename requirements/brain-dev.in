@@ -1,0 +1,3 @@
+# Unit/contract/integration tests; model backends are fixtures.
+-r brain-core.in
+pytest==9.0.3

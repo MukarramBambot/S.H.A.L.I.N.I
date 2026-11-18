@@ -1,5 +1,7 @@
-# SHALINI dependencies. Install with:  py -m pip install -r requirements.txt
-# Grows phase by phase. Voice libs (Phase 4+) are listed but commented until needed.
+# SHALINI legacy full-feature dependencies (not the reproducible CPU Core lock).
+# Verified CPU-only setup: requirements/README.md. Keep optional features in a
+# separate environment. The voice requirements below are ACTIVE, not commented.
+# Legacy installation remains: py -m pip install -r requirements.txt
 
 # Phase 1–2 — the text brain + tools
 #   NO pip package required. The brain talks to Ollama's HTTP API via Python's

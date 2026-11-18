@@ -46,3 +46,5 @@ V4 audit completion does not close V3.1 Phase07 G6 or start Phase08. Existing ro
 
 - [x] Phase00.5: Critical legacy authorization remediation by isolation (2026-11-19). [Acceptance](../docs/v4/PHASE_00_5_ACCEPTANCE.md). Unsupported mutations require future scoped adapters; defaults unchanged.
 - [ ] Phase00.6: Not started; only separately authorized follow-up. Phase01 remains unstarted.
+
+2026-11-19 — Phase00.6 execution completed with **PARTIAL** acceptance: minimal Windows CPU Core install/tests PASS, optional/full deployment and other platform gates BLOCKED. [Evidence](../docs/v4/PHASE_00_6_ACCEPTANCE.md). The unchecked full dependency gate above is retained until those scopes are verified. Phase01 has not started.

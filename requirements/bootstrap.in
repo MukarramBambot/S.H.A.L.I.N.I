@@ -1,0 +1,2 @@
+# Tested installer, installed into the new environment only.
+pip==26.3

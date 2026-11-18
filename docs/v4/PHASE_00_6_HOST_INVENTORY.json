@@ -1,0 +1,437 @@
+{
+  "scope": "Current host legacy/model/test candidate closure, NOT a lock or clean optional-profile verification",
+  "direct_legacy_and_candidates": [
+    "playwright>=1.50",
+    "keyring>=25",
+    "faster-whisper>=1.2",
+    "av<19,>=14",
+    "sounddevice>=0.5",
+    "soundfile>=0.12",
+    "webrtcvad-wheels>=2.0",
+    "openwakeword>=0.6",
+    "piper-tts>=1.2",
+    "livekit-agents<2,>=1.8.12",
+    "livekit-plugins-silero<2,>=1.8.12",
+    "pywebview>=6.0",
+    "psutil>=5.9",
+    "pillow>=10.0",
+    "tensorflow==2.22.0rc0",
+    "numpy==2.4.4",
+    "pytest==9.0.3"
+  ],
+  "third_party_import_locations": {
+    "PIL": [
+      "make_wallpaper.py",
+      "shalini_dashboard.py"
+    ],
+    "faster_whisper": [
+      "ears/stt.py"
+    ],
+    "httpx": [
+      "brain/research/search.py"
+    ],
+    "keyring": [
+      "memory/vault.py"
+    ],
+    "livekit": [
+      "jarvis_live.py",
+      "shalini_live.py",
+      "voice/livekit_adapters.py"
+    ],
+    "llama_cpp": [
+      "brain/inference/cpu_runtime.py"
+    ],
+    "numpy": [
+      "brain/research/stage_a_experiment.py",
+      "brain/transformer/experiment.py",
+      "ears/mic.py",
+      "ears/wakeword.py"
+    ],
+    "openwakeword": [
+      "ears/wakeword.py"
+    ],
+    "piper": [
+      "voice/tts.py"
+    ],
+    "playwright": [
+      "tools/browser.py"
+    ],
+    "pricing": [
+      "brain/models/llama-runtime/coding-validation/test_pricing.py"
+    ],
+    "psutil": [
+      "brain/computer/windows.py",
+      "brain/research/stage_a_experiment.py",
+      "brain/resources/monitor.py",
+      "shalini_dashboard.py"
+    ],
+    "sounddevice": [
+      "ears/mic.py",
+      "ears/wakeword.py"
+    ],
+    "soundfile": [
+      "ears/mic.py"
+    ],
+    "tensorflow": [
+      "brain/inference/shalini_t1_backend.py",
+      "brain/research/stage_a_experiment.py",
+      "brain/research/stage_a_models.py",
+      "brain/transformer/architecture.py",
+      "brain/transformer/attention.py",
+      "brain/transformer/experiment.py",
+      "brain/transformer/feedforward.py",
+      "brain/transformer/train.py"
+    ],
+    "webrtcvad": [
+      "ears/mic.py"
+    ],
+    "webview": [
+      "shalini_dashboard.py",
+      "shalini_hud.py",
+      "shalini_wallpaper.py"
+    ]
+  },
+  "installed_dependency_closure": {
+    "absl-py": {
+      "installed": true,
+      "version": "2.5.1",
+      "active_requires_dist": [],
+      "license_metadata": "Apache-2.0"
+    },
+    "astunparse": {
+      "installed": true,
+      "version": "1.6.3",
+      "active_requires_dist": [
+        "wheel<1.0,>=0.23.0",
+        "six<2.0,>=1.6.1"
+      ],
+      "license_metadata": "BSD"
+    },
+    "av": {
+      "installed": false
+    },
+    "certifi": {
+      "installed": true,
+      "version": "2026.5.20",
+      "active_requires_dist": [],
+      "license_metadata": "MPL-2.0"
+    },
+    "charset-normalizer": {
+      "installed": true,
+      "version": "3.4.7",
+      "active_requires_dist": [],
+      "license_metadata": "MIT"
+    },
+    "colorama": {
+      "installed": true,
+      "version": "0.4.6",
+      "active_requires_dist": [],
+      "license_metadata": null
+    },
+    "faster-whisper": {
+      "installed": false
+    },
+    "flatbuffers": {
+      "installed": true,
+      "version": "25.12.19",
+      "active_requires_dist": [],
+      "license_metadata": "Apache 2.0"
+    },
+    "gast": {
+      "installed": true,
+      "version": "0.7.0",
+      "active_requires_dist": [],
+      "license_metadata": "BSD 3-Clause"
+    },
+    "google-pasta": {
+      "installed": true,
+      "version": "0.2.0",
+      "active_requires_dist": [
+        "six"
+      ],
+      "license_metadata": "Apache 2.0"
+    },
+    "greenlet": {
+      "installed": true,
+      "version": "3.5.0",
+      "active_requires_dist": [],
+      "license_metadata": "MIT AND PSF-2.0"
+    },
+    "grpcio": {
+      "installed": true,
+      "version": "1.85.1",
+      "active_requires_dist": [
+        "typing-extensions~=4.12"
+      ],
+      "license_metadata": "Apache-2.0"
+    },
+    "h5py": {
+      "installed": true,
+      "version": "3.15.1",
+      "active_requires_dist": [
+        "numpy>=1.21.2"
+      ],
+      "license_metadata": "BSD-3-Clause"
+    },
+    "idna": {
+      "installed": true,
+      "version": "3.18",
+      "active_requires_dist": [],
+      "license_metadata": "BSD-3-Clause"
+    },
+    "iniconfig": {
+      "installed": true,
+      "version": "2.3.0",
+      "active_requires_dist": [],
+      "license_metadata": "MIT"
+    },
+    "keras-nightly": {
+      "installed": true,
+      "version": "3.16.0.dev2026111503",
+      "active_requires_dist": [
+        "absl-py",
+        "numpy",
+        "rich",
+        "namex",
+        "h5py",
+        "optree",
+        "ml-dtypes",
+        "packaging"
+      ],
+      "license_metadata": "Apache License 2.0"
+    },
+    "keyring": {
+      "installed": false
+    },
+    "libclang": {
+      "installed": true,
+      "version": "18.1.1",
+      "active_requires_dist": [],
+      "license_metadata": "Apache License 2.0"
+    },
+    "livekit-agents": {
+      "installed": false
+    },
+    "livekit-plugins-silero": {
+      "installed": false
+    },
+    "markdown-it-py": {
+      "installed": true,
+      "version": "4.2.0",
+      "active_requires_dist": [
+        "mdurl~=0.1"
+      ],
+      "license_metadata": null
+    },
+    "mdurl": {
+      "installed": true,
+      "version": "0.1.2",
+      "active_requires_dist": [],
+      "license_metadata": null
+    },
+    "ml-dtypes": {
+      "installed": true,
+      "version": "0.6.0",
+      "active_requires_dist": [
+        "numpy>=2.0.0",
+        "numpy>=2.1.0; python_version >= \"3.13\"",
+        "numpy>=2.3.0; python_version >= \"3.14\""
+      ],
+      "license_metadata": "Apache-2.0"
+    },
+    "namex": {
+      "installed": true,
+      "version": "0.1.0",
+      "active_requires_dist": [],
+      "license_metadata": null
+    },
+    "numpy": {
+      "installed": true,
+      "version": "2.4.4",
+      "active_requires_dist": [],
+      "license_metadata": "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0"
+    },
+    "openwakeword": {
+      "installed": false
+    },
+    "opt-einsum": {
+      "installed": true,
+      "version": "3.4.0",
+      "active_requires_dist": [],
+      "license_metadata": "MIT"
+    },
+    "optree": {
+      "installed": true,
+      "version": "0.20.0",
+      "active_requires_dist": [
+        "typing-extensions>=4.10.0",
+        "typing-extensions>=4.12.0; python_version >= \"3.13\""
+      ],
+      "license_metadata": "Apache-2.0"
+    },
+    "packaging": {
+      "installed": true,
+      "version": "26.2",
+      "active_requires_dist": [],
+      "license_metadata": "Apache-2.0 OR BSD-2-Clause"
+    },
+    "pillow": {
+      "installed": true,
+      "version": "12.2.0",
+      "active_requires_dist": [],
+      "license_metadata": "MIT-CMU"
+    },
+    "piper-tts": {
+      "installed": false
+    },
+    "playwright": {
+      "installed": true,
+      "version": "1.62.0",
+      "active_requires_dist": [
+        "pyee<14,>=13",
+        "greenlet<4.0.0,>=3.1.1"
+      ],
+      "license_metadata": "Apache-2.0"
+    },
+    "pluggy": {
+      "installed": true,
+      "version": "1.6.0",
+      "active_requires_dist": [],
+      "license_metadata": "MIT"
+    },
+    "protobuf": {
+      "installed": true,
+      "version": "7.36.2",
+      "active_requires_dist": [],
+      "license_metadata": "3-Clause BSD License"
+    },
+    "psutil": {
+      "installed": true,
+      "version": "7.2.2",
+      "active_requires_dist": [],
+      "license_metadata": "BSD-3-Clause"
+    },
+    "pyee": {
+      "installed": true,
+      "version": "13.0.1",
+      "active_requires_dist": [
+        "typing-extensions"
+      ],
+      "license_metadata": "MIT"
+    },
+    "pygments": {
+      "installed": true,
+      "version": "2.20.0",
+      "active_requires_dist": [],
+      "license_metadata": "BSD-2-Clause"
+    },
+    "pytest": {
+      "installed": true,
+      "version": "9.0.3",
+      "active_requires_dist": [
+        "colorama>=0.4; sys_platform == \"win32\"",
+        "iniconfig>=1.0.1",
+        "packaging>=22",
+        "pluggy<2,>=1.5",
+        "pygments>=2.7.2"
+      ],
+      "license_metadata": "MIT"
+    },
+    "pywebview": {
+      "installed": false
+    },
+    "requests": {
+      "installed": true,
+      "version": "2.34.2",
+      "active_requires_dist": [
+        "charset_normalizer<4,>=2",
+        "idna<4,>=2.5",
+        "urllib3<3,>=1.26",
+        "certifi>=2023.5.7"
+      ],
+      "license_metadata": "Apache-2.0"
+    },
+    "rich": {
+      "installed": true,
+      "version": "15.0.0",
+      "active_requires_dist": [
+        "markdown-it-py>=2.2.0",
+        "pygments<3.0.0,>=2.13.0"
+      ],
+      "license_metadata": "MIT"
+    },
+    "six": {
+      "installed": true,
+      "version": "1.17.0",
+      "active_requires_dist": [],
+      "license_metadata": "MIT"
+    },
+    "sounddevice": {
+      "installed": false
+    },
+    "soundfile": {
+      "installed": false
+    },
+    "tensorflow": {
+      "installed": true,
+      "version": "2.22.0rc0",
+      "active_requires_dist": [
+        "absl-py>=1.0.0",
+        "astunparse>=1.6.0",
+        "flatbuffers>=25.9.23",
+        "gast!=0.5.0,!=0.5.1,!=0.5.2,>=0.2.1",
+        "google_pasta>=0.1.1",
+        "libclang>=13.0.0",
+        "opt_einsum>=2.3.2",
+        "packaging",
+        "protobuf<8.0.0,>=6.31.1",
+        "requests<3,>=2.21.0",
+        "six>=1.12.0",
+        "termcolor>=1.1.0",
+        "typing_extensions>=3.6.6",
+        "wrapt>=1.11.0",
+        "grpcio<2.0,>=1.24.3",
+        "keras-nightly>=3.12.0.dev",
+        "numpy>=1.26.0",
+        "h5py~=3.15.1",
+        "ml_dtypes<1.0.0,>=0.5.1"
+      ],
+      "license_metadata": "Apache 2.0"
+    },
+    "termcolor": {
+      "installed": true,
+      "version": "3.3.0",
+      "active_requires_dist": [],
+      "license_metadata": "MIT"
+    },
+    "typing-extensions": {
+      "installed": true,
+      "version": "4.15.0",
+      "active_requires_dist": [],
+      "license_metadata": "PSF-2.0"
+    },
+    "urllib3": {
+      "installed": true,
+      "version": "2.7.0",
+      "active_requires_dist": [],
+      "license_metadata": "MIT"
+    },
+    "webrtcvad-wheels": {
+      "installed": false
+    },
+    "wheel": {
+      "installed": true,
+      "version": "0.47.0",
+      "active_requires_dist": [
+        "packaging>=24.0"
+      ],
+      "license_metadata": "MIT"
+    },
+    "wrapt": {
+      "installed": true,
+      "version": "2.5.2",
+      "active_requires_dist": [],
+      "license_metadata": "BSD-2-Clause"
+    }
+  }
+}

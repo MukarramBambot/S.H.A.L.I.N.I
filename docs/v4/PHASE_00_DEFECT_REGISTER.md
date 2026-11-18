@@ -33,3 +33,11 @@ The table above records the historical Phase00 findings; it is not rewritten as 
 - V4-002/003/004/006/007/008/009/010/011/012 remain open at their documented scope. The symlink fixture still requires1314 privilege; native junction refusal passed independently. G6 remains blocked; Phase08 unstarted.
 - **V4-013 (high priority compatibility):** restore the eighteen isolated capabilities only through reviewed operation-specific scope/consent contracts; do not remove the guard or reclassify mutations read_only as a workaround.
 - **V4-014 (medium priority):** legacy read tools retain broad path visibility and browser_read can initialize app-owned profile state. This is not arbitrary model-directed writing, but read/root/identity policy needs separate review before stronger project-confinement claims.
+
+## Phase00.6 verified dependency follow-up — 2026-11-19
+
+- **V4-003: resolved for minimal CPython3.14.4/Windows AMD64 Core only; remains open for optional/full deployments.** Hash-pinned psutil runtime, complete dev/bootstrap locks, upstream artifact/license/advisory records and fresh offline installs passed. Clean regression149pass/1skip/6deselected,45subtests. The actual setup/fetch scripts, tamper refusal and existing-environment refusal were tested. See [00.6 acceptance](PHASE_00_6_ACCEPTANCE.md).
+- Optional T1 CPU, full legacy, GUI/browser/voice/research and other interpreter/OS/ARM64 deployment gates stay **BLOCKED** pending complete locks and clean tests. Prerelease TensorFlow host evidence is not a deployment pass. The old broad manifest retains its dependency expressions with corrected guidance.
+- Old global pip26.1.2 matched CVE-2026-13346; new environments use audited fixed pip26.3. Existing working environments were deliberately not upgraded. No claim that the global installer advisory is resolved there.
+- Clean install exposed a Windows venv launcher/worker PID mismatch in the lease crash-test fixture. It now terminates/waits for the actual owner; runtime lease behavior is unchanged. Five original-environment resource tests and six rebrand checks also passed.
+- V4-001 containment remains intact. No model weights/training/native inference or default-routing changes. The privilege1314 symlink case, physical G6 and Phase08 statuses are unchanged. Phase01 has not started.

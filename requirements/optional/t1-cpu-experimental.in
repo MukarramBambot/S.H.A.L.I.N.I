@@ -1,0 +1,5 @@
+# Explicit host-compatible candidate only; NOT a tested/hashed lock.
+# Never included by brain-core.in or brain-dev.in. Do not install by default.
+# Windows native TensorFlow2.11+ is CPU-only; do not add [and-cuda].
+tensorflow==2.22.0rc0
+numpy==2.4.4

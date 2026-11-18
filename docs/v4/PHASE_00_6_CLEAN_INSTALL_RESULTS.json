@@ -1,0 +1,838 @@
+{
+  "schema_version": 1,
+  "verdict": "PARTIAL: verified Windows CPU Core; optional profiles and other platforms unverified",
+  "runtime_probe": {
+    "python": "3.14.4 (tags/v3.14.4:23116f9, Apr  7 2026, 14:10:54) [MSC v.1944 64 bit (AMD64)]",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "machine": "AMD64",
+    "sqlite": "3.50.4",
+    "prefix": "C:\\Users\\Mukarram\\AppData\\Local\\Temp\\shalini-v4-phase006-738d218dd52f4dc4a75b7bb7be43fd35\\core-venv",
+    "base_prefix": "C:\\Users\\Mukarram\\AppData\\Local\\Python\\pythoncore-3.14-64",
+    "packages": {
+      "pip": "26.3",
+      "psutil": "7.2.2"
+    },
+    "calculation": "42",
+    "missing_optional_packages": true,
+    "write_denial": {
+      "status": "authorization_required",
+      "error": "authorization_required",
+      "tool": "write_text_file"
+    }
+  },
+  "clean_test_packages": [
+    {
+      "name": "colorama",
+      "version": "0.4.6"
+    },
+    {
+      "name": "iniconfig",
+      "version": "2.3.1"
+    },
+    {
+      "name": "packaging",
+      "version": "26.3"
+    },
+    {
+      "name": "pip",
+      "version": "26.3"
+    },
+    {
+      "name": "pluggy",
+      "version": "1.7.0"
+    },
+    {
+      "name": "psutil",
+      "version": "7.2.2"
+    },
+    {
+      "name": "Pygments",
+      "version": "2.21.0"
+    },
+    {
+      "name": "pytest",
+      "version": "9.0.3"
+    }
+  ],
+  "test_summary": ".........................................................s......................................... [ 66%]\n...................................................                      [100%]\n149 passed, 1 skipped, 6 deselected, 45 subtests passed in 8.89s",
+  "junit_suite_attributes": [
+    {
+      "name": "pytest",
+      "errors": "0",
+      "failures": "0",
+      "skipped": "1",
+      "tests": "195",
+      "time": "8.759",
+      "timestamp": "2026-11-19T01:02:52.808625+05:30",
+      "hostname": "LAPTOP-477SRGP5"
+    }
+  ],
+  "case_entries": [
+    {
+      "id": "test_brain_v1.TestBrainV1.test_ast_mapper",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "test_brain_v1.TestBrainV1.test_brain_core_ask",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "test_brain_v1.TestBrainV1.test_code_cache_indexing_and_locators",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "test_brain_v1.TestBrainV1.test_cpu_inference_adapter",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "test_brain_v1.TestBrainV1.test_decision_ids_and_prompt_memory_are_project_scoped",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "test_brain_v1.TestBrainV1.test_direct_tasks_skip_generation",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "test_brain_v1.TestBrainV1.test_intent_and_planner",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "test_brain_v1.TestBrainV1.test_patch_engine_and_rollback",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "test_brain_v1.TestBrainV1.test_research_query_generation",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "test_brain_v1.TestBrainV1.test_resource_monitor",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "test_brain_v1.TestBrainV1.test_sqlite_fts_and_projects",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "test_brain_v1.TestBrainV1.test_task_checkpoint_recovery",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "test_brain_v1.TestBrainV1.test_toon_primitive_roundtrip",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "test_brain_v1.TestBrainV1.test_toon_tabular_format",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_llama_backend.TestLlamaBackend.test_brain_retrieves_project_code_and_memory_for_advisory_generation",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_llama_backend.TestLlamaBackend.test_cancel_paused_stream_and_reap",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_llama_backend.TestLlamaBackend.test_configured_native_failure_stays_unavailable",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_llama_backend.TestLlamaBackend.test_context_limit_rejects_before_generation",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_llama_backend.TestLlamaBackend.test_context_retry_counts_the_serialized_alternative",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_llama_backend.TestLlamaBackend.test_new_application_request_reloads_stopped_native_backend",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_llama_backend.TestLlamaBackend.test_reviewed_replacement_verifies_rolls_back_and_records",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_llama_backend.TestLlamaBackend.test_template_tokenization_streaming_and_metrics",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_llama_backend.TestLlamaBackend.test_timeout_interrupts_wait_for_first_token",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_brain_task_state.TaskStateTests.test_cancel_and_deadline",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_brain_task_state.TaskStateTests.test_stages_and_tool_budget",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_brain_task_state.TaskStateTests.test_tool_only_and_restart_recovery",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_brain_memory_manager.MemoryManagerTests.test_persistence_scope_correction_import_and_cache",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_brain_memory_manager.MemoryManagerTests.test_toon_migration_and_conflict",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_brain_computer.ComputerTests.test_exact_approval_and_observation",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_brain_computer.ComputerTests.test_native_hidden_disposable_button",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_brain_computer.ComputerTests.test_wrong_window_cancellation_and_emergency_stop",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_brain_resources.ResourceGovernorTests.test_system_headroom_and_background_policy",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_strict_write.StrictWriteTests.test_agent_create_and_redacted_approval",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_strict_write.StrictWriteTests.test_agent_flag_off_denies_legacy_absolute_write",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_strict_write.StrictWriteTests.test_agent_missing_root_and_no_fallback",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_strict_write.StrictWriteTests.test_agent_overwrite_requires_approval_for_observed_bytes",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_strict_write.StrictWriteTests.test_cancel_after_staging_rolls_back",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_strict_write.StrictWriteTests.test_cancel_before_approval",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_strict_write.StrictWriteTests.test_cancel_in_prompt",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_strict_write.StrictWriteTests.test_concurrent_external_mutations_conflict_while_staged",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_strict_write.StrictWriteTests.test_configured_system_root_is_denied_before_filesystem_access",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_strict_write.StrictWriteTests.test_create_collision_after_approval",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_strict_write.StrictWriteTests.test_escape_and_disallowed_windows_forms",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_strict_write.StrictWriteTests.test_expiry_during_prompt",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_strict_write.StrictWriteTests.test_failed_write_cleans_transaction",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_strict_write.StrictWriteTests.test_hardlink_denied",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_strict_write.StrictWriteTests.test_malformed_model_call_never_reaches_legacy_dispatch",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_strict_write.StrictWriteTests.test_malformed_nonobject_missing_and_extra_arguments",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_strict_write.StrictWriteTests.test_missing_parent_or_inaccessible_destination_refused",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_strict_write.StrictWriteTests.test_modified_target_after_approval",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_strict_write.StrictWriteTests.test_native_junction_denied",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_strict_write.StrictWriteTests.test_native_overwrite_and_truncate",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_strict_write.StrictWriteTests.test_native_timeout_rolls_back_without_late_write",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_strict_write.StrictWriteTests.test_no_approval_or_truthy_string",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_strict_write.StrictWriteTests.test_oversize_bytes_and_encoded_input",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_strict_write.StrictWriteTests.test_replaced_root_at_same_path_is_rejected",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_strict_write.StrictWriteTests.test_replaced_target_even_if_contents_match",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_strict_write.StrictWriteTests.test_symbolic_link_denied",
+      "outcome": "skipped",
+      "skip_reason": "Windows symlink creation unavailable: 1314"
+    },
+    {
+      "id": "tests.test_strict_write.StrictWriteTests.test_token_expiry_after_approval",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_strict_write.StrictWriteTests.test_token_single_use",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_strict_write.StrictWriteTests.test_token_tied_to_target_content_root_and_task",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_strict_write.StrictWriteTests.test_trusted_scope_change_during_agent_approval",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_strict_write.StrictWriteTests.test_two_threads_can_consume_approval_only_once",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_strict_write.StrictWriteTests.test_unsupported_adapter_never_calls_legacy",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_unified_application.UnifiedTests.test_bare_voice_proposal_with_changed_content_requires_trusted_consent",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_unified_application.UnifiedTests.test_both_sources_share_project_recall_and_exclude_decoy",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_unified_application.UnifiedTests.test_cancel_during_initialization_and_recall_prevents_generation",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_unified_application.UnifiedTests.test_cli_actual_subprocess",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_unified_application.UnifiedTests.test_core_history_is_per_session_and_task_journal_is_durable",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_unified_application.UnifiedTests.test_dashboard_unified_startup_does_not_fetch_weather",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_unified_application.UnifiedTests.test_denies_unapproved_destination_and_forbidden_proposal",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_unified_application.UnifiedTests.test_exact_read_only_command_uses_core_policy_without_generation",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_unified_application.UnifiedTests.test_gui_text_handlers_share_process_host",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_unified_application.UnifiedTests.test_invalid_model_output_reports_failure",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_unified_application.UnifiedTests.test_keyboard_interrupt_records_cancelled_and_allows_next_text_turn",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_unified_application.UnifiedTests.test_legacy_factory_when_disabled",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_unified_application.UnifiedTests.test_livekit_can_synthesize_without_piper_or_cloud",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_unified_application.UnifiedTests.test_livekit_entry_and_actual_chunk_adapter_with_transport_fixtures",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_unified_application.UnifiedTests.test_next_voice_turn_waits_for_cancelled_predecessor_to_release_slot",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_unified_application.UnifiedTests.test_overlay_drops_repeat_submission_while_request_is_pending",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_unified_application.UnifiedTests.test_reproduced_fenced_voice_proposal_never_reaches_dispatch",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_unified_application.UnifiedTests.test_startup_backend_preference_busy_timeout_and_close",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_unified_application.UnifiedTests.test_text_and_voice_policy_approval_denial_and_no_fallback",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_unified_application.UnifiedTests.test_text_surface_never_authorizes_bare_or_fenced_model_proposals",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_unified_application.UnifiedTests.test_typed_file_commands_use_exact_bytes_and_fresh_consent",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_unified_application.UnifiedTests.test_typed_memory_and_text_history_survive_restart_and_scope",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_unified_application.UnifiedTests.test_voice_cancellation_blocks_pending_approval",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_unified_application.UnifiedTests.test_voice_launcher_calls_actual_recognition_loop_and_output",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_unified_application.UnifiedTests.test_wake_word_uses_configured_onnx_assets_without_downloading",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_unified_application.UnifiedTests.test_windows_playback_stops_and_removes_wav_on_interrupt",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_phase04_workflow.WorkflowTests.test_cancel_while_waiting_for_consent",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_phase04_workflow.WorkflowTests.test_changed_operation_needs_new_consent_and_duplicate_request_cannot_overwrite",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_phase04_workflow.WorkflowTests.test_commit_unknown_and_readback_failure_require_inspection",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_phase04_workflow.WorkflowTests.test_denial_and_partial_result",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_phase04_workflow.WorkflowTests.test_invalid_journal_blocks_recovery",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_phase04_workflow.WorkflowTests.test_invalid_later_step_and_budgets_block_before_dispatch",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_phase04_workflow.WorkflowTests.test_model_or_memory_text_cannot_trigger_workflow",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_phase04_workflow.WorkflowTests.test_model_timeout_remains_unverified_and_records_stop",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_phase04_workflow.WorkflowTests.test_native_write_and_read_use_fresh_consent_and_independent_readback",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_phase04_workflow.WorkflowTests.test_restart_and_duplicate_claim_never_append_or_replay",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_phase04_workflow.WorkflowTests.test_state_rejects_skips_wrong_step_and_terminal_restart",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_phase04_workflow.WorkflowTests.test_step_deadline_and_zero_retry_budget",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_phase04_workflow.WorkflowTests.test_terminal_journal_failure_preserves_committed_evidence",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_phase04_workflow.WorkflowTests.test_verify_known_calculation_and_stop_on_mismatch",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_phase05_memory.Phase05MemoryTests.test_concurrent_rebuild_cannot_be_pruned_using_old_identity",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_phase05_memory.Phase05MemoryTests.test_older_payload_and_revision_failure_roll_back",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_phase05_memory.Phase05MemoryTests.test_rank_dedup_project_and_correction",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_phase05_memory.Phase05MemoryTests.test_recalled_instructions_cannot_authorize_model_proposal",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_phase05_memory.Phase05MemoryTests.test_same_mtime_edit_rename_and_scoped_pruning",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_phase05_memory.Phase05MemoryTests.test_toon_escapes_delimiters_and_line_boundaries",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_phase05_memory.Phase05MemoryTests.test_verified_read_keeps_observed_instructions_out_of_recall",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_phase05_memory.Phase05MemoryTests.test_verified_task_index_has_no_payload_and_reopen_does_not_replay",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_phase07_resources.Phase07ResourceTests.test_deferred_commands_and_failed_load_retry",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_phase07_resources.Phase07ResourceTests.test_idle_timer_releases_only_after_request",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_phase07_resources.Phase07ResourceTests.test_lease_contention_and_crash_release",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_phase07_resources.Phase07ResourceTests.test_pressure_mid_request_releases_ownership",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_phase07_resources.Phase07ResourceTests.test_reserve_is_based_on_available_ram",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_legacy_authorization.test_public_filesystem_mutators_fail_closed[<lambda>0]",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_legacy_authorization.test_public_filesystem_mutators_fail_closed[<lambda>1]",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_legacy_authorization.test_public_filesystem_mutators_fail_closed[<lambda>2]",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_legacy_authorization.test_public_filesystem_mutators_fail_closed[<lambda>3]",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_legacy_authorization.test_public_filesystem_mutators_fail_closed[<lambda>4]",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_legacy_authorization.test_public_filesystem_mutators_fail_closed[<lambda>5]",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_legacy_authorization.test_public_filesystem_mutators_fail_closed[<lambda>6]",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_legacy_authorization.test_public_filesystem_mutators_fail_closed[<lambda>7]",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_legacy_authorization.test_public_filesystem_mutators_fail_closed[<lambda>8]",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_legacy_authorization.test_read_only_registry_paths_still_work",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_legacy_authorization.test_every_registered_mutation_is_guarded_at_dispatch_and_direct_callable",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_legacy_authorization.test_new_tool_defaults_to_isolation_and_read_only_browser_still_reads",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_legacy_authorization.test_unknown_execution_policy_is_rejected[unknown]",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_legacy_authorization.test_unknown_execution_policy_is_rejected[allow]",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_legacy_authorization.test_unknown_execution_policy_is_rejected[STRICT_WRITE]",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_legacy_authorization.test_default_agent_does_not_dispatch_or_prompt_on_filesystem_mutation[write_text_file]",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_legacy_authorization.test_default_agent_does_not_dispatch_or_prompt_on_filesystem_mutation[make_folder]",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_legacy_authorization.test_default_agent_does_not_dispatch_or_prompt_on_filesystem_mutation[delete_file]",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_legacy_authorization.test_strict_entry_point_refuses_forged_context[None]",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_legacy_authorization.test_strict_entry_point_refuses_forged_context[context1]",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_legacy_authorization.test_strict_entry_point_refuses_forged_context[context2]",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_legacy_authorization.test_authorized_public_write_is_scoped_and_single_use",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_legacy_authorization.test_malformed_targets_never_instantiate_writer[../escape.txt-unsafe_target]",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_legacy_authorization.test_malformed_targets_never_instantiate_writer[C:/escape.txt-unsafe_target]",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_legacy_authorization.test_malformed_targets_never_instantiate_writer[-invalid_arguments]",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_legacy_authorization.test_malformed_targets_never_instantiate_writer[safe.txt:stream-unsafe_target]",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_legacy_authorization.test_pending_authority_expires_or_cancels[expired]",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_legacy_authorization.test_pending_authority_expires_or_cancels[cancelled]",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_legacy_authorization.test_filesystem_failures_are_structured_redacted_and_never_retried[exc0-disk_full-rejected]",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_legacy_authorization.test_filesystem_failures_are_structured_redacted_and_never_retried[exc1-access_denied-rejected]",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_legacy_authorization.test_filesystem_failures_are_structured_redacted_and_never_retried[exc2-commit_outcome_unknown-unknown]",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_legacy_authorization.test_filesystem_failures_are_structured_redacted_and_never_retried[exc3-filesystem_error-rejected]",
+      "outcome": "passed",
+      "skip_reason": null
+    },
+    {
+      "id": "tests.test_legacy_authorization.test_filesystem_failures_are_structured_redacted_and_never_retried[exc4-internal_error-rejected]",
+      "outcome": "passed",
+      "skip_reason": null
+    }
+  ],
+  "exclusions": {
+    "training_deselected": 6,
+    "stage_a_not_collected": 5
+  },
+  "negative_checks": {
+    "tampered_hash_refused": true,
+    "corrupt_cache_preserved": true
+  },
+  "existing_environment_preserved": true,
+  "lease_fixture_probe": "{\"Popen_pid\": 41680, \"actual_lock_owner_pid\": 51092, \"venv_redirector\": true}\nCrash-release succeeds after actual lock owner termination",
+  "initial_test_failure": "148passed,1failed(actual lease owner child outlived Windows venv redirector),1skip,6deselected; fixture corrected, runtime unchanged",
+  "raw_evidence_directory": "C:\\Users\\Mukarram\\AppData\\Local\\Temp\\shalini-v4-phase006-738d218dd52f4dc4a75b7bb7be43fd35",
+  "existing_environment_resource_test": "5 passed in0.59seconds",
+  "existing_environment_rebrand_checks": "6 passed",
+  "reviewed_wheel_bytes": 3904009,
+  "wheel_pth_files": []
+}

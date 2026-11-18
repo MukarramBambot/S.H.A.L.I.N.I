@@ -1,5 +1,7 @@
 # Python virtual environment
 .venv/
+.venv-brain-cpu/
+.venv-brain-dev/
 
 # Local working notes — kept out of the shipped project
 CLAUDE.md

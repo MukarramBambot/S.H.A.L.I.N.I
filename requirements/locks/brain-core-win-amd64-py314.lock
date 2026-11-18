@@ -1,0 +1,4 @@
+# Target: CPython3.14.4, Windows AMD64; reviewed wheel artifacts only.
+# Regenerate using scripts/lock_brain_dependencies.py; see requirements/README.md.
+# psutil-7.2.2-cp37-abi3-win_amd64.whl
+psutil==7.2.2 --hash=sha256:eb7e81434c8d223ec4a219b5fc1c47d0417b12be7ea866e24fb5ad6e84b3d988

@@ -1,0 +1,4 @@
+# Target: CPython3.14.4, Windows AMD64; reviewed wheel artifacts only.
+# Regenerate using scripts/lock_brain_dependencies.py; see requirements/README.md.
+# pip-26.3-py3-none-any.whl
+pip==26.3 --hash=sha256:f3b60b20ffaadd4415ed7957212a38ac63fa4c5fa375bd0f4a797777940fad13

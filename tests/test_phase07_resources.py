@@ -6,6 +6,8 @@ from pathlib import Path
 from unittest import TestCase
 from unittest.mock import Mock, patch
 
+import psutil
+
 from brain.application import CoreHost
 
 from brain.core import ShaliniBrainCore
@@ -20,16 +22,25 @@ class Phase07ResourceTests(TestCase):
         with TemporaryDirectory() as directory:
             path = Path(directory) / "test.lease"
             lease = ModelLease(path)
-            script = ("import sys; from pathlib import Path; from brain.resources.budget import ModelLease; "
-                      "a=ModelLease(Path(sys.argv[1])); a.acquire(); print('locked', flush=True); input()")
+            script = ("import os,sys; from pathlib import Path; from brain.resources.budget import ModelLease; "
+                      "a=ModelLease(Path(sys.argv[1])); a.acquire(); print('locked:'+str(os.getpid()), flush=True); input()")
             with subprocess.Popen([sys.executable, "-c", script, str(path)], stdin=subprocess.PIPE,
                                   stdout=subprocess.PIPE, text=True) as owner:
+                worker = None
                 try:
-                    self.assertEqual(owner.stdout.readline().strip(), "locked")
+                    label, pid = owner.stdout.readline().strip().split(":", 1)
+                    self.assertEqual(label, "locked")
+                    worker = psutil.Process(int(pid))
                     with self.assertRaises(ModelBusyError):
                         lease.acquire()
                 finally:
-                    owner.kill()
+                    # Windows venv python.exe can be a redirector. Wait for the
+                    # actual lock owner, not only the launcher, before reacquiring.
+                    if worker is not None:
+                        worker.kill()
+                        worker.wait(timeout=5)
+                    if owner.poll() is None:
+                        owner.kill()
                     owner.wait(timeout=5)
             lease.acquire()
             self.assertTrue(lease.held)
