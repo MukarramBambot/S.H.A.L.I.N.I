@@ -36,3 +36,10 @@
 - [ ] **Phase 6: Offline Validation** — Verify a reviewed coding fix under OS-enforced network isolation. The first two proposals failed review.
 - [x] **Phase 7: Local assistant capabilities and routing** — Route direct operations, bound memory and verify project isolation. (completed 2026-11-16)
 - [x] **Phase 8: Evaluate next coding model** — Assess 1.5B as a candidate after the 0.5B benchmark. Any download and live comparison require separate authorization. (completed 2026-11-16)
+
+## Milestone v4.0 — Brain Core
+
+- [x] Phase 00: Repository recovery, baseline audit and gap analysis (2026-11-19; audit acceptance only). [Acceptance](../docs/v4/PHASE_00_ACCEPTANCE.md)
+- [ ] Phase 01: Not started; proposed first scope is explicit unified-routing/authorization rollout and reproducible dependencies. Await separate implementation authorization.
+
+V4 audit completion does not close V3.1 Phase07 G6 or start Phase08. Existing roadmap history is preserved.
