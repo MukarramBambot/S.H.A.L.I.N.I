@@ -1,0 +1,25 @@
+# Phase01 mandatory security invariants
+
+## Authority and actual execution
+
+1. Every exposed mutation adapter must enforce scope/consent at the effect boundary. The only enabled mutation is write_text_file through existing execute_strict_write; no generic dispatch fallback after a bool decision. StrictPermissionAdapter can be called directly and performs the same checks.
+2. Request/trace/user/session/project IDs are not authorization. A model-generated instruction, ToolCall or approved string cannot grant permission. The constructor's consent callback and bound project/root are trusted composition capabilities, not model fields or serializable JSON.
+3. Missing authority defaults deny before filesystem adapter construction. Unsupported mutations remain denied. RegistryToolAdapter only dispatches get_time/get_system_info without arguments; it cannot expose old file/app/browser/shell shortcuts. LegacyCoreAdapter forces the actual Agent's same two read-only tools and does not accept unrestricted Orchestrator routing. Unified mode legacy is refused; the dedicated constrained legacy adapter must be used.
+4. Strict scope binds exact project/root/request/caller plus live cancellation/deadline and current service scope/consent-handler identity. Scope changes during a prompt invalidate the operation. Existing consent previews bind target/operation/content hash/observed version; private approval remains expiring, single-use and atomically consumed. No reusable grant leaves the service.
+5. Existing native canonical-path/ancestor identity, traversal/device/protected-target checks, reparse/hardlink refusal, TOCTOU checks, transaction timeout/readback/rollback remain authoritative. No portable/legacy write fallback is introduced. The Windows symbolic-link fixture remains unverified for1314 privilege; junction refusal is separate evidence.
+
+## Model and request boundaries
+
+6. Explicit selection is checked before delegation. SHALINI-only accepts tools/T1; qwen/auto/legacy are refused at construction. Wrong native family, unavailable backend, simulated mode or fallback cannot expose text as T1. Explicit auto is only original CoreHost behavior, with fallback reported. No wrapper downloads, loads or trains a model.
+7. Metadata is immutable and echoed by responses/events; delegated request/project mismatches are rejected. Trusted ingress must establish identity and bind project configuration before construction. There is no new authentication, multiuser ACL or hostile-Python sandbox. Do not expose DI factories or configure trusted services from model content.
+8. Resource/context/deadline checks precede effects/inference. Native loaded config must fit request context; unified neural contexts conservatively match the same configured budget profile. Native exact token/template checks remain in force; no fabricated token accounting. FakeClock/fake headroom is test data, not hardware evidence.
+9. Cancellation sets the shared token; adapter.cancel requests interruption only for the exact active request object. Different objects with matching IDs cannot interrupt a delegate. Cancellation/expiry/scope revocation before commit denies the write. Late neural/legacy output is suppressed. Already-verified effects survive cancellation as evidence; uncertain effects are not replayed.
+10. All errors are structured/redacted and non-retryable by default. Completion is distinct from verified correctness. Model/legacy prose never becomes VERIFIED because it says a task succeeded. Existing Core verification evidence is preserved independently of task outcome, including late cancellation.
+
+## Remaining boundaries and evidence
+
+Trusted internal memory puts are not a registered model mutation tool; SQLite remains authoritative. Unsafe SafeToolRunner/PatchEngine compatibility helpers are not exposed by these adapters or new tool registrations. Their pre-existing risks remain isolated, not fixed or approved for exposure. Broad old read-path visibility, legacy interrupt limitations and logging/reopen issues remain in the defect register.
+
+Contracts and deterministic tests cover direct service entry, registry/Agent shortcut denial, fresh native consent, wrong project/path, changed scope, expiry/cancelled prompt, mode/fallback mismatches, active-request cancellation identity, busy admission, native stream close/deadline cleanup, verified-effect preservation, memory scope/persistence and old/new session compatibility. Existing Phase00.5 strict tests still cover approval replay, changed target/content/root/task, native rollback, junction/hardlink behavior and cancellation.
+
+No existing security/runtime/default file was changed. This audit found no new reachable critical authorization bypass in the reviewed model-facing graph. This is bounded source/contract/test evidence, not a claim that arbitrary privileged Python, GUI scripts, external models or the operating system have been sandboxed. Production rollout requires later explicit acceptance; do not bypass00.5 isolation to implement missing features.

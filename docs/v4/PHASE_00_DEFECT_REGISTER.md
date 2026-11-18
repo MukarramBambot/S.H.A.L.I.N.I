@@ -41,3 +41,10 @@ The table above records the historical Phase00 findings; it is not rewritten as 
 - Old global pip26.1.2 matched CVE-2026-13346; new environments use audited fixed pip26.3. Existing working environments were deliberately not upgraded. No claim that the global installer advisory is resolved there.
 - Clean install exposed a Windows venv launcher/worker PID mismatch in the lease crash-test fixture. It now terminates/waits for the actual owner; runtime lease behavior is unchanged. Five original-environment resource tests and six rebrand checks also passed.
 - V4-001 containment remains intact. No model weights/training/native inference or default-routing changes. The privilege1314 symlink case, physical G6 and Phase08 statuses are unchanged. Phase01 has not started.
+
+## Revised Phase01 follow-up — 2026-11-19
+
+- Opt-in `brain.contracts` now defines versioned envelopes/protocols and wrappers over the existing CoreHost, inference, memory, strict permission gate and resource governor. V4-001 remains contained; no new registered mutation or generic legacy tool shortcut was added. New legacy adapter forces two offline read tools; protected writes use the existing strict service/Core route.
+- Explicit selection and SHALINI-only restrictions are tested, including refusal of auto/external modes and substituted identity/output. Original production defaults, APIs, model loading, SQLite authority and dependency locks are unchanged.
+- Forty new cases plus existing constrained regression passed naturally:189pass/1skip/6deselected,45subtests. Explicit synthetic-budget plugin run passed too. Earlier genuine host-memory admission failures remain in evidence; no production threshold changed. See [Phase01 acceptance](PHASE_01_ACCEPTANCE.md).
+- V4-003 optional deployment/platform gates, V4-004 old task helper, V4-005 isolated shell helper, V4-006 symlink privilege, V4-007 legacy hard interruption, V4-008 diagnostics, V4-009 reopen behavior and V4-013/014 capability/read-path follow-ups remain open. New wrappers do not claim to repair them. No physical G6/Phase08 or next-phase gate advanced.
