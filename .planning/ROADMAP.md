@@ -50,3 +50,5 @@ V4 audit completion does not close V3.1 Phase07 G6 or start Phase08. Existing ro
 2026-11-19 — Phase00.6 execution completed with **PARTIAL** acceptance: minimal Windows CPU Core install/tests PASS, optional/full deployment and other platform gates BLOCKED. [Evidence](../docs/v4/PHASE_00_6_ACCEPTANCE.md). The unchecked full dependency gate above is retained until those scopes are verified. Phase01 has not started.
 
 2026-11-19 — Revised Phase01 is **PASS** for opt-in contracts/adapters. Final natural constrained regression189pass/1skip/6deselected,40new cases; earlier low-headroom failures documented separately. No production-routing change before separately authorized Phase09 acceptance. Optional deployments, physical G6 and old Phase08 remain unaccepted. STOP after01.
+
+- [ ] V4 Phase02: implemented with PARTIAL acceptance (2026-11-19). Cooperative lifecycle/security/concurrency verified; legacy hard-cancellation/shutdown gate open. [Acceptance](../docs/v4/PHASE_02_ACCEPTANCE.md). Phase03 not started; production defaults unchanged.

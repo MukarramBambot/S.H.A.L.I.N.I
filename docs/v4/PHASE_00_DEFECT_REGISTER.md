@@ -48,3 +48,9 @@ The table above records the historical Phase00 findings; it is not rewritten as 
 - Explicit selection and SHALINI-only restrictions are tested, including refusal of auto/external modes and substituted identity/output. Original production defaults, APIs, model loading, SQLite authority and dependency locks are unchanged.
 - Forty new cases plus existing constrained regression passed naturally:189pass/1skip/6deselected,45subtests. Explicit synthetic-budget plugin run passed too. Earlier genuine host-memory admission failures remain in evidence; no production threshold changed. See [Phase01 acceptance](PHASE_01_ACCEPTANCE.md).
 - V4-003 optional deployment/platform gates, V4-004 old task helper, V4-005 isolated shell helper, V4-006 symlink privilege, V4-007 legacy hard interruption, V4-008 diagnostics, V4-009 reopen behavior and V4-013/014 capability/read-path follow-ups remain open. New wrappers do not claim to repair them. No physical G6/Phase08 or next-phase gate advanced.
+
+## Phase02 follow-up (2026-11-19)
+
+- V4-007 mitigated for opt-in cooperative request routing, not closed: bounded queues, stage checks, cancellation tokens and truthful unsettled shutdown. Uninterruptible legacy/provider/input/I/O lacks hard preemption; inherited cancel/SQLite calls can exceed shutdown wall-time budget. PARTIAL acceptance.
+- V4-015 (P2, new opt-in operational limit): durable duplicate ledger defaults to128 lifetime claims and rejects at capacity; no automatic pruning/replay. Production deployment needs reviewed retention/archive policy, not deletion of replay protection.
+- Existing V4-003 optional profiles, isolated task/shell helpers, privileged symlink fixture, diagnostic/read-path follow-ups and physical G6 remain open. No Phase08 release or Phase03 gate closed.

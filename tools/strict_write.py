@@ -181,7 +181,10 @@ def _check_active(preview):
 
 
 def authorize(preview, confirm):
+    from brain.request_events import report_stage
+
     _check_active(preview)
+    report_stage("AWAITING_CONSENT")
     if confirm is None or confirm(TOOL, preview.summary(), preview.context.caller) is not True:
         raise WriteRejected("approval_denied")
     _check_active(preview)
@@ -189,12 +192,15 @@ def authorize(preview, confirm):
 
 
 def commit_approved(writer, approval, context, request):
+    from brain.request_events import report_stage
+
     if type(approval) is not _Approval:
         raise WriteRejected("approval_denied")
     preview = approval.consume(context, request)
     remaining_ms = int((preview.expires_at - monotonic()) * 1000)
     if remaining_ms <= 0:
         raise WriteRejected("approval_expired")
+    report_stage("EXECUTING")
     writer.write_exact(request.target, request.payload, preview.observed,
                        min(TRANSACTION_MS, remaining_ms), lambda: _check_active(preview))
 
@@ -217,7 +223,14 @@ def execute_strict_write(raw, context, confirm):
         event.update(authorization="granted", execution="attempted")
         commit_approved(writer, approval, context, request)
         event["execution"] = "committed"
-        return {"status": "verified", "operation": preview.operation, "bytes_written": len(request.payload)}
+        from brain.request_events import report_committed
+
+        observation_error = report_committed()
+        result = {"status": "verified", "operation": preview.operation, "bytes_written": len(request.payload)}
+        if observation_error is not None:
+            event["observation_error"] = observation_error
+            result["observation_error"] = observation_error
+        return result
     except WriteRejected as exc:
         category = exc.category
     except EOFError:
