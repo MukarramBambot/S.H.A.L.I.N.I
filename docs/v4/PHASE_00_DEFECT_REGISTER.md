@@ -54,3 +54,9 @@ The table above records the historical Phase00 findings; it is not rewritten as 
 - V4-007 mitigated for opt-in cooperative request routing, not closed: bounded queues, stage checks, cancellation tokens and truthful unsettled shutdown. Uninterruptible legacy/provider/input/I/O lacks hard preemption; inherited cancel/SQLite calls can exceed shutdown wall-time budget. PARTIAL acceptance.
 - V4-015 (P2, new opt-in operational limit): durable duplicate ledger defaults to128 lifetime claims and rejects at capacity; no automatic pruning/replay. Production deployment needs reviewed retention/archive policy, not deletion of replay protection.
 - Existing V4-003 optional profiles, isolated task/shell helpers, privileged symlink fixture, diagnostic/read-path follow-ups and physical G6 remain open. No Phase08 release or Phase03 gate closed.
+
+## Phase02 completion hardening (2026-11-19)
+
+- V4-007 remains P2 OPEN overall. Fixed watchdog/caller blockage by cancel hooks using one bounded owned lane; terminal cancellation/success settlement now atomic. Direct legacy/provider/input/physical I/O still unproven; no universal hard termination claim. Lifecycle PARTIAL.
+- V4-015 P2 OPEN: lifetime ledger128 capacity, no expiry/replay. Added reconciliation_required for unfinished/uncertain records.50ms SQLite busy waits reduce writer-lock stalls; physical I/O still not hard-bounded.
+- New completion defects found and resolved: interrupt callback watchdog blockage; final-check/publication race; duplicate backend sequence acceptance; failed thread startup cleanup. Regression223pass/1skip/6deselected. No new critical reachable authorization bypass found. Existing isolated V4-005 and other optional/symlink/target gates preserved.

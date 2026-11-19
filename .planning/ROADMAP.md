@@ -52,3 +52,5 @@ V4 audit completion does not close V3.1 Phase07 G6 or start Phase08. Existing ro
 2026-11-19 — Revised Phase01 is **PASS** for opt-in contracts/adapters. Final natural constrained regression189pass/1skip/6deselected,40new cases; earlier low-headroom failures documented separately. No production-routing change before separately authorized Phase09 acceptance. Optional deployments, physical G6 and old Phase08 remain unaccepted. STOP after01.
 
 - [ ] V4 Phase02: implemented with PARTIAL acceptance (2026-11-19). Cooperative lifecycle/security/concurrency verified; legacy hard-cancellation/shutdown gate open. [Acceptance](../docs/v4/PHASE_02_ACCEPTANCE.md). Phase03 not started; production defaults unchanged.
+
+2026-11-19 — V4 Phase02 completion: PARTIAL; supported cooperative paths hardened/tested, unsafe interruption explicitly contained. [Final acceptance](../docs/v4/PHASE_02_FINAL_ACCEPTANCE.md). Keep02 unchecked for end-to-end legacy gate; no Phase03 start.
