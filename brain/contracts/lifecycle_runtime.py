@@ -13,6 +13,7 @@ from .api import (BrainCore, BrainRequest, BrainResponse, Clock, ContractError, 
 from .lifecycle import (EventType, LifecycleEvent, LifecycleLimits, LifecycleOutcome,
                         RequestLifecycle, RequestState, SQLiteRequestClaims, TERMINAL, TERMINAL_EVENTS)
 from brain.request_events import observe_requests
+from .request_claims import RequestIdentity
 
 
 @dataclass(frozen=True)
@@ -48,6 +49,7 @@ class RequestHandle:
         self._outcome = None
         self.stop_reason = None
         self._interrupt_requested = False
+        self._identity_expires_at = None
         self.real_deadline = monotonic() + request.remaining(owner.clock)
         self.verified_effects, self.uncertain_effect, self.mutation_inflight = 0, False, False
         self.output_chars, self.step, self.current_tool = 0, 0, "write_text_file"
@@ -147,7 +149,7 @@ class RequestCoordinator:
         return (*self._workers, self._watchdog, self._interrupter)
 
     def submit(self, request: BrainRequest, *, route: str = "core", tools: tuple[ToolCall, ...] = (),
-               stream_tokens: bool = False) -> RequestHandle:
+               stream_tokens: bool = False, identity: RequestIdentity | None = None) -> RequestHandle:
         if type(request) is not BrainRequest or route not in ("core", "model", "tools") or type(stream_tokens) is not bool:
             raise ContractError("invalid_request")
         remaining = request.remaining(self.clock)
@@ -176,6 +178,19 @@ class RequestCoordinator:
         with self._condition:
             if self._closed:
                 raise ContractError("shutdown")
+            if self.claims.validity_seconds is not None:
+                # Validate/prune through the durable owner first. An expired ID
+                # remains unusable even after both DB row and retained handle go.
+                try:
+                    now = self.claims.validate_and_prune(request, identity=identity, route=route, tools=tools)
+                except sqlite3.Error as exc:
+                    raise ContractError("memory_database_failure") from exc
+                interrupt_ids = {h.request.metadata.request_id for h in self._interrupts}
+                for rid, old in tuple(self._records.items()):
+                    if (old.done and old._identity_expires_at is not None and old._identity_expires_at <= now
+                            and not old.uncertain_effect and rid not in self._active and rid not in interrupt_ids
+                            and rid != self._interrupting):
+                        del self._records[rid]
             if request.metadata.request_id in self._records:
                 raise ContractError("duplicate_request")
             if len(self._records) >= self.limits.retained_requests:
@@ -184,9 +199,11 @@ class RequestCoordinator:
                 raise ContractError("queue_overload")
             handle = RequestHandle(self, request, route, tools, stream_tokens)
             try:
-                self.claims.claim(request)
+                self.claims.claim(request, identity=identity, route=route, tools=tools)
             except sqlite3.Error as exc:
                 raise ContractError("memory_database_failure") from exc
+            if identity is not None:
+                handle._identity_expires_at = identity.expires_at
             handle._emit(EventType.REQUEST_STARTED, route=route)
             self._records[request.metadata.request_id] = handle
             self._pending.append(handle)

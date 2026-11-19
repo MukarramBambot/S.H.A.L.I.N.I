@@ -54,3 +54,5 @@ V4 audit completion does not close V3.1 Phase07 G6 or start Phase08. Existing ro
 - [ ] V4 Phase02: implemented with PARTIAL acceptance (2026-11-19). Cooperative lifecycle/security/concurrency verified; legacy hard-cancellation/shutdown gate open. [Acceptance](../docs/v4/PHASE_02_ACCEPTANCE.md). Phase03 not started; production defaults unchanged.
 
 2026-11-19 — V4 Phase02 completion: PARTIAL; supported cooperative paths hardened/tested, unsafe interruption explicitly contained. [Final acceptance](../docs/v4/PHASE_02_FINAL_ACCEPTANCE.md). Keep02 unchecked for end-to-end legacy gate; no Phase03 start.
+
+2026-11-19 — Master roadmap mapped in [implementation map](../docs/v4/MASTER_IMPLEMENTATION_MAP.md). Only02 replay remediation executed: finite-window retention verified, permanent/uncertain legacy rows pinned; overall PARTIAL while V4-007 remains open. [Current acceptance](../docs/v4/PHASE_02_MASTER_ACCEPTANCE.md).03–10 are defined future gates, not executed. No conditional advancement authorized.

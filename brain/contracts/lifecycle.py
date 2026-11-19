@@ -9,7 +9,6 @@ from types import MappingProxyType
 from typing import Mapping
 
 from .api import BrainRequest, BrainResponse, Clock, ContractError, RequestMetadata
-from brain.knowledge.sqlite_store import BrainSQLiteStore
 
 
 class RequestState(str, Enum):
@@ -165,51 +164,6 @@ class LifecycleOutcome:
     uncertain_effect: bool = False
 
 
-class SQLiteRequestClaims:
-    """Bounded claim ledger in the existing authoritative DB, never a replay queue."""
-
-    def __init__(self, store: BrainSQLiteStore, capacity: int = 128):
-        if type(capacity) is not int or not 1 <= capacity <= 10000:
-            raise ContractError("invalid_claim_capacity")
-        self.store, self.capacity = store, capacity
-        with store._get_connection() as conn:
-            conn.execute("PRAGMA busy_timeout=50")
-            conn.execute("""CREATE TABLE IF NOT EXISTS v4_request_claims (
-                request_id TEXT PRIMARY KEY, project_id TEXT NOT NULL, session_id TEXT NOT NULL,
-                user_id TEXT NOT NULL, trace_id TEXT NOT NULL, terminal TEXT,
-                verified_effects INTEGER NOT NULL DEFAULT 0, uncertain_effect INTEGER NOT NULL DEFAULT 0)""")
-
-    def claim(self, request: BrainRequest) -> None:
-        m = request.metadata
-        with self.store._get_connection() as conn:
-            conn.execute("PRAGMA busy_timeout=50")
-            conn.execute("BEGIN IMMEDIATE")
-            if conn.execute("SELECT 1 FROM v4_request_claims WHERE request_id=?", (m.request_id,)).fetchone():
-                raise ContractError("duplicate_request")
-            if conn.execute("SELECT count(*) FROM v4_request_claims").fetchone()[0] >= self.capacity:
-                raise ContractError("claim_capacity")
-            conn.execute("INSERT INTO v4_request_claims(request_id,project_id,session_id,user_id,trace_id) VALUES(?,?,?,?,?)",
-                         (m.request_id, m.project_id, m.session_id, m.user_id, m.trace_id))
-
-    def finish(self, request: BrainRequest, outcome: LifecycleOutcome) -> None:
-        m = request.metadata
-        with self.store._get_connection() as conn:
-            conn.execute("PRAGMA busy_timeout=50")
-            cursor = conn.execute("""UPDATE v4_request_claims SET terminal=?,verified_effects=?,uncertain_effect=?
-                WHERE request_id=? AND project_id=? AND user_id=? AND terminal IS NULL""",
-                                  (outcome.state.value, outcome.verified_effects, int(outcome.uncertain_effect),
-                                   m.request_id, m.project_id, m.user_id))
-            if cursor.rowcount != 1:
-                raise ContractError("claim_conflict")
-
-    def inspect(self, request_id: str, project_id: str, user_id: str) -> dict | None:
-        with self.store._get_connection() as conn:
-            conn.execute("PRAGMA busy_timeout=50")
-            row = conn.execute("SELECT * FROM v4_request_claims WHERE request_id=? AND project_id=? AND user_id=?",
-                               (request_id, project_id, user_id)).fetchone()
-        if row is None:
-            return None
-        result = dict(row)
-        result["recovery"] = "inspect_only" if row["terminal"] is None else "terminal_no_replay"
-        result["reconciliation_required"] = row["terminal"] is None or bool(row["uncertain_effect"])
-        return result
+# Backward-compatible import; the existing claim owner now lives separately
+# to keep migration/signature/retention details out of lifecycle value types.
+from .request_claims import SQLiteRequestClaims

@@ -27,3 +27,8 @@ Baseline: `c5389046159d24b7fa85ccdbbd3dab58116420d5`, branch `codex/v4-phase00-a
 ## Completion addendum (2026-11-19)
 
 Historical evidence above preserved. Current implementation/acceptance is documented in [final acceptance](PHASE_02_FINAL_ACCEPTANCE.md):223pass/1skip/6deselected,45subtests;0failed. Bounded interrupt lane, atomic terminal settlement,50ms claim lock waits, validated incoming stream order and startup cleanup added. Four default owned threads. Overall PARTIAL; no universal hard interruption, Phase03 not started. Original JSON remains unchanged; completion evidence stored separately.
+
+
+## Master Phase02 replay follow-up (2026-11-19)
+
+Historical results above retained. The single SQLiteRequestClaims implementation now lives in request_claims.py and remains re-exported by lifecycle.py. Opt-in finite signed admission identities, scoped fingerprints/outcomes, atomic migration and replay-safe terminal cleanup are verified in [master acceptance](PHASE_02_MASTER_ACCEPTANCE.md) and [protocol](PHASE_02_REPLAY_PROTOCOL.md).261pass/1skip/6deselected,45subtests;38new replay cases. Default legacy identities remain pinned. Supported cancellation containment unchanged; V4-007 and overall02 remain PARTIAL. No03 implementation or production rollout. Schema migration was exercised only in disposable QA stores; no production database migration executed here.
