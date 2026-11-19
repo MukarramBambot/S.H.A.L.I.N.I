@@ -38,3 +38,8 @@ Actual Core5/16GB host only, model-free fixtures with real SQLite: legacy-compat
 Rollback is a reviewed owner operation: settle all hosts, retain consistent SQLite backups and follow PHASE_02_REPLAY_PROTOCOL.md. Source-only downgrade after finite cleanup is unsafe; preserve the new admission gate or invalidate/reconcile identities before restoration. Schema migration was exercised only in disposable QA stores; no production database migration executed. No destructive rollback/cleanup was executed. Seven pre-existing user files remain excluded. Commit hash is recorded by Git/final response, avoiding self-referential content.
 
 STOP after02. Review this acceptance before approving any conditional advancement; the master roadmap is not marked complete.
+
+
+## Final closure follow-up (2026-11-19)
+
+Historical evidence retained. Current [closure acceptance](PHASE_02_CLOSURE_ACCEPTANCE.md) records286pass/1skip/6deselected,45subtests and25new closure cases. Added durable native intent/outcome/uncertainty, bounded permanent legacy reconciliation and explicitly approved backup/preflight rollout API; production NOT ENABLED. A narrow two-read fallback is opt-in, no mutation/model fallback. V4-007 remains OPEN overall, V4-015 GATED; Phase02 PARTIAL, Phase03 BLOCKED/unstarted. No production data/default/model/package change.

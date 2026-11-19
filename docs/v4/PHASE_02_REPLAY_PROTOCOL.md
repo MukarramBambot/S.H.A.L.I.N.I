@@ -63,3 +63,8 @@ Rollback: settle all owners and retain a consistent DB backup before opt-in migr
 | Unknown write/journal failure | existing uncertain/inspect-only behavior, never automatic retry |
 
 No equivalent safe fallback for authoritative admission, consent or uncertain mutations. Retry count in this path is zero. No new packages: secrets/hmac/hashlib/json/uuid/sqlite3/dataclasses/contextlib are standard library; existing locked pytest and psutil remain. Physical I/O can exceed a busy timeout; that limit bounds SQLite writer contention, not total disk/shutdown time.
+
+
+## Final closure follow-up (2026-11-19)
+
+Historical evidence retained. Current [closure acceptance](PHASE_02_CLOSURE_ACCEPTANCE.md) records286pass/1skip/6deselected,45subtests and25new closure cases. Added durable native intent/outcome/uncertainty, bounded permanent legacy reconciliation and explicitly approved backup/preflight rollout API; production NOT ENABLED. A narrow two-read fallback is opt-in, no mutation/model fallback. V4-007 remains OPEN overall, V4-015 GATED; Phase02 PARTIAL, Phase03 BLOCKED/unstarted. No production data/default/model/package change.

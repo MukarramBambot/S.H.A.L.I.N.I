@@ -75,12 +75,16 @@ class SQLiteRequestClaims:
     _NEW = _OLD | {'fingerprint','issued_at','expires_at','error_code'}
 
     def __init__(self, store: BrainSQLiteStore, capacity: int = 128, *,
-                 validity_seconds: int | None = None, wall_clock: Clock | None = None):
+                 validity_seconds: int | None = None, wall_clock: Clock | None = None,
+                 tombstone_capacity: int = 10000):
         if type(capacity) is not int or not 1 <= capacity <= 10000:
             raise ContractError('invalid_claim_capacity')
         if validity_seconds is not None and (type(validity_seconds) is not int or not 1 <= validity_seconds <= 3600):
             raise ContractError('invalid_identity_window')
+        if type(tombstone_capacity) is not int or not 1 <= tombstone_capacity <= 100000:
+            raise ContractError('invalid_tombstone_capacity')
         self.store, self.capacity = store, capacity
+        self.tombstone_capacity = tombstone_capacity
         self.validity_seconds, self.wall_clock = validity_seconds, wall_clock or WallClock()
         with self._transaction() as conn:
             info = conn.execute('PRAGMA table_info(v4_request_claims)').fetchall()
@@ -130,6 +134,26 @@ class SQLiteRequestClaims:
                 WHEN (SELECT validity_seconds FROM v4_request_identity WHERE singleton=1) IS NOT NULL
                   AND (NEW.fingerprint IS NULL OR NEW.issued_at IS NULL OR NEW.expires_at IS NULL)
                 BEGIN SELECT RAISE(ABORT,'finite_identity_required'); END''')
+            conn.execute('''CREATE TABLE IF NOT EXISTS v4_request_tombstones (
+                project_id TEXT NOT NULL,user_id TEXT NOT NULL,request_id TEXT NOT NULL,
+                payload TEXT NOT NULL,digest TEXT NOT NULL,
+                PRIMARY KEY(project_id,user_id,request_id))''')
+            conn.execute('''CREATE TABLE IF NOT EXISTS v4_request_execution (
+                project_id TEXT NOT NULL,user_id TEXT NOT NULL,request_id TEXT NOT NULL,
+                step INTEGER NOT NULL CHECK(step BETWEEN 1 AND 8),tool TEXT NOT NULL,
+                intent_at REAL NOT NULL,start_at REAL,outcome_at REAL,
+                reconciliation TEXT NOT NULL CHECK(reconciliation IN ('INTENT','STARTED','COMMITTED','UNCERTAIN')),
+                PRIMARY KEY(project_id,user_id,request_id,step))''')
+            conn.execute('''CREATE TRIGGER IF NOT EXISTS v4_claim_tombstone_guard
+                BEFORE INSERT ON v4_request_claims WHEN EXISTS(
+                    SELECT 1 FROM v4_request_tombstones WHERE project_id=NEW.project_id
+                    AND user_id=NEW.user_id AND request_id=NEW.request_id)
+                BEGIN SELECT RAISE(ABORT,'duplicate_request'); END''')
+            if conn.execute("SELECT 1 FROM sqlite_master WHERE name='v4_request_legacy_claims'").fetchone():
+                conn.execute('''CREATE TRIGGER IF NOT EXISTS v4_claim_legacy_global_guard
+                    BEFORE INSERT ON v4_request_claims WHEN EXISTS(
+                    SELECT 1 FROM v4_request_legacy_claims WHERE request_id=NEW.request_id)
+                    BEGIN SELECT RAISE(ABORT,'duplicate_request'); END''')
 
     @contextmanager
     def _transaction(self):
@@ -238,8 +262,18 @@ class SQLiteRequestClaims:
     @staticmethod
     def _prune(conn, now):
         if now is not None:
+            conn.execute('''DELETE FROM v4_request_execution WHERE EXISTS (
+                SELECT 1 FROM v4_request_claims c WHERE c.project_id=v4_request_execution.project_id
+                AND c.user_id=v4_request_execution.user_id AND c.request_id=v4_request_execution.request_id
+                AND c.expires_at<=? AND c.terminal IS NOT NULL AND c.uncertain_effect=0)
+                AND reconciliation='COMMITTED' AND NOT EXISTS (
+                SELECT 1 FROM v4_request_execution e WHERE e.project_id=v4_request_execution.project_id
+                AND e.user_id=v4_request_execution.user_id AND e.request_id=v4_request_execution.request_id
+                AND e.reconciliation!='COMMITTED')''',(now,))
             return conn.execute('''DELETE FROM v4_request_claims
-                WHERE expires_at<=? AND terminal IS NOT NULL AND uncertain_effect=0''',(now,)).rowcount
+                WHERE expires_at<=? AND terminal IS NOT NULL AND uncertain_effect=0 AND NOT EXISTS(
+                SELECT 1 FROM v4_request_execution e WHERE e.project_id=v4_request_claims.project_id
+                AND e.user_id=v4_request_claims.user_id AND e.request_id=v4_request_claims.request_id)''',(now,)).rowcount
         return 0
 
     def prune(self) -> int:
@@ -267,6 +301,9 @@ class SQLiteRequestClaims:
                 raise ContractError('duplicate_request')
             row=conn.execute('SELECT 1 FROM v4_request_claims WHERE project_id=? AND user_id=? AND request_id=?',
                              (m.project_id,m.user_id,m.request_id)).fetchone()
+            if not row:
+                row=conn.execute('SELECT 1 FROM v4_request_tombstones WHERE project_id=? AND user_id=? AND request_id=?',
+                                 (m.project_id,m.user_id,m.request_id)).fetchone()
             if row:raise ContractError('duplicate_request')
             self._prune(conn,now)
             if conn.execute('SELECT count(*) FROM v4_request_claims').fetchone()[0]>=self.capacity:
@@ -277,7 +314,7 @@ class SQLiteRequestClaims:
                           identity.fingerprint if identity else operation_fingerprint(request,route,tools),identity.issued_at if identity else None,
                           identity.expires_at if identity else None))
 
-    def finish(self, request: BrainRequest, outcome: 'LifecycleOutcome') -> None:
+    def finish(self, request: BrainRequest, outcome: 'LifecycleOutcome') -> bool:
         from .lifecycle import LifecycleOutcome, TERMINAL
 
         m=request.metadata
@@ -285,20 +322,98 @@ class SQLiteRequestClaims:
             raise ContractError('claim_conflict')
         with self._transaction() as conn:
             self._meta(conn)
+            unsettled=conn.execute('''SELECT count(*) FROM v4_request_execution WHERE project_id=? AND user_id=?
+                AND request_id=? AND reconciliation IN ('INTENT','STARTED','UNCERTAIN')''',
+                (m.project_id,m.user_id,m.request_id)).fetchone()[0]
+            uncertain=outcome.uncertain_effect or bool(unsettled)
+            terminal=outcome.state.value
+            error_code=outcome.response.error.code if outcome.response.error else None
+            if uncertain and terminal=='COMPLETED':
+                terminal,error_code='FAILED','commit_outcome_unknown'
+            conn.execute('''UPDATE v4_request_execution SET reconciliation='UNCERTAIN',outcome_at=?
+                WHERE project_id=? AND user_id=? AND request_id=? AND reconciliation IN ('INTENT','STARTED')''',
+                (time(),m.project_id,m.user_id,m.request_id))
             cursor=conn.execute('''UPDATE v4_request_claims SET terminal=?,verified_effects=?,uncertain_effect=?,error_code=?
                 WHERE request_id=? AND project_id=? AND user_id=? AND session_id=? AND trace_id=? AND terminal IS NULL''',
-                (outcome.state.value,outcome.verified_effects,int(outcome.uncertain_effect),
-                 outcome.response.error.code if outcome.response.error else None,
+                (terminal,outcome.verified_effects,int(uncertain),error_code,
                  m.request_id,m.project_id,m.user_id,m.session_id,m.trace_id))
             if cursor.rowcount!=1:raise ContractError('claim_conflict')
+        return uncertain
 
     def inspect(self, request_id: str, project_id: str, user_id: str) -> dict | None:
         with self.store._get_connection() as conn:
             conn.execute('PRAGMA busy_timeout=50'); self._meta(conn)
             row=conn.execute('SELECT * FROM v4_request_claims WHERE request_id=? AND project_id=? AND user_id=?',
                              (request_id,project_id,user_id)).fetchone()
-        if row is None:return None
+            if row is None:
+                archived=conn.execute('SELECT payload,digest FROM v4_request_tombstones WHERE request_id=? AND project_id=? AND user_id=?',
+                                      (request_id,project_id,user_id)).fetchone()
+                if archived is None:return None
+                if sha256(archived['payload'].encode()).hexdigest()!=archived['digest']:
+                    raise ContractError('ledger_integrity')
+                row=json.loads(archived['payload'])
+                if row.get('reconciliation_version')!=1:raise ContractError('ledger_integrity')
+            execution=[dict(r) for r in conn.execute('''SELECT step,tool,intent_at,start_at,outcome_at,reconciliation
+                FROM v4_request_execution WHERE request_id=? AND project_id=? AND user_id=? ORDER BY step''',
+                (request_id,project_id,user_id))]
         result=dict(row)
         result['recovery']='inspect_only' if row['terminal'] is None else 'terminal_no_replay'
         result['reconciliation_required']=row['terminal'] is None or bool(row['uncertain_effect'])
+        result['execution']=execution
         return result
+
+    def execution_stage(self, request: BrainRequest, step: int, stage: str) -> None:
+        """Metadata-only native-write journal; never grants or recovers consent."""
+        if type(step) is not int or not 1<=step<=8 or stage not in ('STARTED','COMMITTED'):
+            raise ContractError('invalid_execution_stage')
+        m=request.metadata; key=(m.project_id,m.user_id,m.request_id)
+        with self._transaction() as conn:
+            self._meta(conn)
+            row=conn.execute('SELECT session_id,trace_id,terminal FROM v4_request_claims WHERE project_id=? AND user_id=? AND request_id=?',key).fetchone()
+            if row is None or row['terminal'] is not None or row['session_id']!=m.session_id or row['trace_id']!=m.trace_id:
+                raise ContractError('claim_conflict')
+            now=time()
+            if stage=='STARTED':
+                conn.execute('''INSERT INTO v4_request_execution VALUES(?,?,?,?,?,?,?,?,?)''',
+                             (*key,step,'write_text_file',now,now,None,'STARTED'))
+            else:
+                changed=conn.execute('''UPDATE v4_request_execution SET outcome_at=?,reconciliation='COMMITTED'
+                    WHERE project_id=? AND user_id=? AND request_id=? AND step=? AND reconciliation='STARTED' ''',
+                    (now,*key,step))
+                if changed.rowcount!=1:raise ContractError('execution_journal_conflict')
+
+    def legacy_inventory(self) -> dict[str,int]:
+        with self.store._get_connection() as conn:
+            conn.execute('PRAGMA busy_timeout=50');self._meta(conn)
+            rows=conn.execute('''SELECT terminal,uncertain_effect,count(*) AS n FROM v4_request_claims
+                WHERE expires_at IS NULL GROUP BY terminal,uncertain_effect''').fetchall()
+            result={'active':0,'completed':0,'failed':0,'cancelled':0,'uncertain':0,
+                    'tombstones':conn.execute('SELECT count(*) FROM v4_request_tombstones').fetchone()[0]}
+            for r in rows:
+                result['active' if r['terminal'] is None else r['terminal'].lower()]+=r['n']
+                if r['uncertain_effect']:result['uncertain']+=r['n']
+            return result
+
+    def reconcile_legacy(self, limit: int = 128) -> int:
+        """Compact definite legacy records into bounded PERMANENT tombstones.
+
+        This preserves full metadata and identity. It is working-set compaction,
+        not disk shrinking, expiry or permission to repeat an old operation.
+        """
+        if type(limit) is not int or not 1<=limit<=1000:raise ContractError('invalid_reconciliation_limit')
+        with self._transaction() as conn:
+            self._meta(conn)
+            rows=conn.execute('''SELECT c.* FROM v4_request_claims c WHERE expires_at IS NULL
+                AND terminal IS NOT NULL AND uncertain_effect=0 AND NOT EXISTS (
+                SELECT 1 FROM v4_request_execution e WHERE e.project_id=c.project_id AND e.user_id=c.user_id
+                AND e.request_id=c.request_id AND e.reconciliation!='COMMITTED')
+                ORDER BY project_id,user_id,request_id LIMIT ?''',(limit,)).fetchall()
+            count=conn.execute('SELECT count(*) FROM v4_request_tombstones').fetchone()[0]
+            if count+len(rows)>self.tombstone_capacity:raise ContractError('tombstone_capacity')
+            for row in rows:
+                payload=json.dumps({**dict(row),'reconciliation_version':1},sort_keys=True,separators=(',',':'))
+                key=(row['project_id'],row['user_id'],row['request_id'])
+                conn.execute('INSERT INTO v4_request_tombstones VALUES(?,?,?,?,?)',
+                             (*key,payload,sha256(payload.encode()).hexdigest()))
+                conn.execute('DELETE FROM v4_request_claims WHERE project_id=? AND user_id=? AND request_id=?',key)
+            return len(rows)

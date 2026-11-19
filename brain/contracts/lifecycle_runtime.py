@@ -256,11 +256,19 @@ class RequestCoordinator:
             h._emit(EventType.AUTHORIZATION_REQUIRED, tool=h.current_tool, step=h.step)
         elif stage == "EXECUTING":
             self._move(h, RequestState.EXECUTING)
+            self.claims.execution_stage(h.request,h.step,"STARTED")
             h._emit(EventType.TOOL_STARTED, tool=h.current_tool, step=h.step)
         elif stage == "COMMITTED":
             with h._condition:
                 h.verified_effects += 1
                 h.mutation_inflight = False
+            try:
+                self.claims.execution_stage(h.request,h.step,"COMMITTED")
+            except Exception:
+                with h._condition:
+                    h.uncertain_effect = True
+                    h._diagnostics.append("execution_journal_failure")
+                raise
             if h.route == "core":
                 self._move(h, RequestState.VERIFYING, check=False)
                 h._emit(EventType.TOOL_COMPLETED, status="verified", step=h.step)
@@ -470,7 +478,12 @@ class RequestCoordinator:
         state = RequestState.COMPLETED if response.status == "completed" else RequestState.CANCELLED if response.status == "cancelled" else RequestState.FAILED
         outcome = LifecycleOutcome(response, state, h.verified_effects, h.uncertain_effect)
         try:
-            self.claims.finish(h.request, outcome)
+            if self.claims.finish(h.request, outcome) is True:
+                h.uncertain_effect = True
+                outcome = replace(outcome,uncertain_effect=True)
+                if outcome.state == RequestState.COMPLETED:
+                    outcome = replace(outcome,state=RequestState.FAILED,
+                                      response=replace(response,status="failed",error=ErrorInfo("commit_outcome_unknown")))
         except Exception:
             h._diagnostics.append("journal_failure")
             outcome = replace(outcome, state=RequestState.FAILED,

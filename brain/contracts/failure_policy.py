@@ -1,0 +1,61 @@
+"""Bounded opt-in fallback only for two reviewed offline read contracts."""
+from dataclasses import dataclass
+from .api import BrainRequest, Clock, ContractError, ErrorInfo, ToolCall, ToolExecutor, ToolResult
+
+@dataclass(frozen=True)
+class FailurePolicy:
+    code: str
+    severity: str
+    retryable: bool
+    cleanup: str
+    message: str='Operation did not complete; inspect its structured outcome.'
+
+
+def failure_policy(code: str) -> FailurePolicy:
+    if code in ('commit_outcome_unknown','execution_journal_failure','journal_failure'):
+        return FailurePolicy(code,'critical',False,'retain evidence; reconcile; never replay')
+    if code in ('claim_capacity','tombstone_capacity','memory_database_failure','ledger_integrity'):
+        return FailurePolicy(code,'error',False,'preserve durable records; reject mutation')
+    if code in ('cancelled','deadline_exceeded','shutdown_incomplete','cancellation_failed'):
+        return FailurePolicy(code,'warning',False,'request stop; settle or retain owned worker')
+    if code in ('backend_unavailable','read_transport_failure'):
+        return FailurePolicy(code,'warning',True,'explicit offline read fallback only')
+    return FailurePolicy(code,'error',False,'no replay; inspect sanitized diagnostic code')
+
+@dataclass(frozen=True)
+class FallbackOutcome:
+    result: ToolResult
+    used_fallback: bool
+    attempts: int
+
+class ReadOnlyFallback:
+    def __init__(self,primary: ToolExecutor,fallback: ToolExecutor,clock: Clock,*,enabled: bool=False):
+        if type(enabled) is not bool:raise ContractError('invalid_fallback_policy')
+        self.primary,self.fallback,self.clock,self.enabled=primary,fallback,clock,enabled
+
+    def execute(self,call: ToolCall,request: BrainRequest) -> ToolResult:
+        return self.run(call,request).result
+
+    def run(self,call: ToolCall,request: BrainRequest) -> FallbackOutcome:
+        if type(call) is not ToolCall or call.name not in ('get_time','get_system_info') or call.arguments:
+            raise ContractError('tool_not_authorized')
+        request.remaining(self.clock)
+        result=self._execute(self.primary,call,request)
+        request.remaining(self.clock)
+        if (not self.enabled or result.error is None or result.status in ('unknown','verified')
+                or not failure_policy(result.error.code).retryable):
+            return FallbackOutcome(result,False,1)
+        request.remaining(self.clock)
+        result=self._execute(self.fallback,call,request)
+        request.remaining(self.clock)
+        return FallbackOutcome(result,True,2)
+
+    @staticmethod
+    def _execute(service,call,request):
+        try:
+            result=service.execute(call,request)
+            if type(result) is not ToolResult:raise ContractError('invalid_tool_result')
+            return result
+        except Exception as exc:
+            code=exc.code if isinstance(exc,ContractError) else 'tool_execution_failed'
+            return ToolResult('rejected',error=ErrorInfo(code))
