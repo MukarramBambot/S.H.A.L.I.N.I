@@ -1,0 +1,11 @@
+# V4-015 final technical verification — VERIFIED
+
+The finite protocol, legacy reconciliation and rollout implementation are reused unchanged: request_claims.py, identity_rollout.py and failure_policy.py have no source changes in this execution milestone. No rewrite or production opt-in was performed.
+
+The complete replay/closure/authorization regression passes: signed finite identity/fingerprint binding; expiry after pruning/restart; concurrent atomic claims; permanent scoped/global legacy tombstones; active/uncertain pinning; storage/capacity fail-closed behavior; schema rollback/corruption/busy handling; policy downgrade; preflight/backup/restore validation; explicit activation approval and irreversible rollback boundary. New default legacy execution uses permanent claims in the same authoritative Brain SQLite store; it cannot silently downgrade a previously enabled finite policy. Native writes carry the same request ID into original authorization and durable intent.
+
+Technical implementation is **VERIFIED**. Deployment mechanism has test evidence. Production finite adoption is **NOT ENABLED / NOT APPROVED**, an independent operator gate, not a reason to rewrite the protocol or withhold technical verification. Read-only production inventory still found zero V4 request tables; tests isolate the new default execution store and perform no production migration.
+
+Default permanent legacy capacity remains128 until operator-reviewed reconciliation/restart. Definite records compact into permanent bounded tombstones; active/unknown records stay pinned. Archive exhaustion rejects further safe compaction rather than evicting IDs. No in-memory replay fallback, automatic request renewal, unknown mutation retry or stale snapshot restoration. Follow existing PHASE_02_FINITE_IDENTITY_ROLLOUT.md and REPLAY_PROTOCOL.md for quiescence/backup/approval. Old milestone PARTIAL/GATED statements remain historical, superseded only by this technical-verification outcome.
+
+No claim of privileged DB-admin anti-rollback protection or production rollout approval. Signing key/metadata remain in the trusted database and absent from new evidence/logs. No model/interface flag was changed to force finite adoption.

@@ -91,19 +91,29 @@ def _norm_toolcalls(tcs):
 
 # ── Raw HTTP with error classification ────────────────────────────────────────
 def _post(url, headers, body, timeout=90):
+    from brain.execution_scope import check,timeout as bounded_timeout
+    check()
+    timeout=bounded_timeout(timeout)
     data = json.dumps(body).encode("utf-8")
     headers = {**headers, "User-Agent": _UA}  # avoid Cloudflare bot blocks (Groq 403/1010)
     req = urllib.request.Request(url, data=data, headers=headers, method="POST")
     start = time.time()
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
-            payload = json.loads(resp.read())
+            raw=resp.read(1048577)
+            if len(raw)>1048576:
+                from brain.contracts import ContractError
+                raise ContractError('provider_output_limit')
+            payload = json.loads(raw)
+            check()
         return payload, (time.time() - start) * 1000
     except urllib.error.HTTPError as e:
         try:
-            detail = e.read().decode("utf-8", "ignore")
-        except Exception:
-            detail = str(e.reason)
+            check()
+            try:detail = e.read(65536).decode("utf-8", "ignore")
+            except Exception:detail = str(e.reason)
+            check()
+        finally:e.close()
         low = detail.lower()
         key_marker = ("api_key_invalid" in low or "api key not valid" in low
                       or "invalid api key" in low or "unauthenticated" in low)

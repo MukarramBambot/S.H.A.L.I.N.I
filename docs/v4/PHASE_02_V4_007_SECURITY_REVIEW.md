@@ -1,0 +1,15 @@
+# V4-007 security review
+
+The same trusted write gate remains mandatory. No native authorizer/writer implementation, approval storage, model weights or isolated mutation registry policy changed.18unsupported mutations remain blocked;8reviewed reads remain usable. No model text, ContextVar, handoff queue, cancellation event or new lifecycle transition creates authority.
+
+Agent WriteContext now uses the existing request identity and shared Event. Before/after provider checks prevent cancelled model output becoming a tool call. Each tool acquires the request's serialized boundary and rechecks cancellation; native scope/snapshot/hash/expiry/single-use checks still control the effect. Native intent/commit/uncertainty journaling and replay claims remain in the existing coordinator. A native operation already entered may settle after intent to stop; proof and uncertainty survive. No uncertain write retries or alternate mutations.
+
+The bounded one-prompt handoff carries a trusted function and preview inside the process, not serialized model input or an external capability. Only the caller performs physical input. Cancelled worker waits exit, the caller remains tracked, and late true cannot reach commit. Prompt-lock waiting checks the same scope. Caller slots do not get replaced by new threads. No universal abort API is invented for stdin, sockets, filesystem or native kernels.
+
+Provider socket timeout uses total remaining deadline, responses are bounded, and retry waits stop on cancellation. Original router/model selection is preserved. A new direct Agent guard rejects nonlegacy or SHALINI-only scopes before a provider call, supplementing the existing typed adapter/backend policy tests. No external model substitution, new provider, generic shell/process runner or fallback authority is introduced.
+
+Orchestrator children copy one request scope. Per-request tool locking serializes mutation observers/consent across specialists. Request-owned memory capture checks before persistence and cannot spawn unowned extraction threads. Direct trusted out-of-request capture has one in-flight capture per manager, with its lock acquired before thread creation; such direct Python use is not a model-facing capability.
+
+Directory enumeration/search is bounded; symbolic directory links are not followed by the new traversal. Reparse/kernel behavior and broad root visibility remain under existing read-policy limitations (V4-014); native write hardlink/junction guards are unchanged. Logs added by this work contain request/state/code, not prompts/signatures/API credentials. Existing diagnostics/read-scope follow-ups are not claimed repaired.
+
+All original security/identity suites and actual late-provider/late-consent/T1-only cases pass in the final regression. Physical privileged symlink remains unverified. This is a trusted in-process model-facing boundary, not a hostile-Python/OS-admin sandbox. User-launched UI utilities, arbitrary private helper invocation and external provider remote compute are not claimed killed or transactionally rolled back. Class E ownership is explicit and bounded; normal/released-fixture cleanup is verified.

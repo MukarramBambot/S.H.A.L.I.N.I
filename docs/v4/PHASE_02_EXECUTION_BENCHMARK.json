@@ -1,0 +1,166 @@
+{
+  "metadata": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python": "3.14.4",
+    "processor": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+    "logical_cpus": 12,
+    "ram_bytes": 16788951040,
+    "available_ram_bytes": 1508397056,
+    "delegate": "constant model-free Core contract fixture, not a neural model or production Core benchmark",
+    "dispatch_includes": "worker scheduling, bounded events, state checks and two real SQLite claim transactions",
+    "limits": {
+      "active_requests": 2,
+      "pending_requests": 1,
+      "model_generations": 1,
+      "tool_operations": 1,
+      "tool_steps": 4,
+      "duration_seconds": 120,
+      "buffered_events": 64,
+      "context_tokens": 1024,
+      "retained_requests": 128,
+      "history_records": 32,
+      "output_chars": 32768
+    },
+    "cpu_marketing_name": "Intel Core5 210H"
+  },
+  "direct_fixture_stream": {
+    "n": 30,
+    "median_seconds": 1.9350001821294427e-05,
+    "min_seconds": 1.4399993233382702e-05,
+    "p95_seconds": 3.9300008211284876e-05
+  },
+  "managed_dispatch": {
+    "n": 30,
+    "median_seconds": 0.014523600009852089,
+    "min_seconds": 0.011498200008645654,
+    "p95_seconds": 0.018117899977369234
+  },
+  "state_transition": {
+    "n": 1000,
+    "median_seconds": 7.499984349124134e-07,
+    "min_seconds": 5.999972927384079e-07,
+    "p95_seconds": 2.4750042939558625e-06
+  },
+  "event_construction": {
+    "n": 1000,
+    "median_seconds": 2.6999914553016424e-06,
+    "min_seconds": 1.7999846022576094e-06,
+    "p95_seconds": 8.599978173151612e-06
+  },
+  "cooperative_cancel_to_settled_result": {
+    "n": 10,
+    "median_seconds": 0.006068500006222166,
+    "min_seconds": 0.0047839999897405505,
+    "p95_seconds": 0.007739499997114763
+  },
+  "idle_resources": {
+    "rss_before": 37720064,
+    "rss_after": 37928960,
+    "rss_delta_bytes": 208896,
+    "private_before": 25374720,
+    "private_after": 25608192,
+    "metrics": {
+      "active": 0,
+      "pending": 0,
+      "model_generations": 0,
+      "tool_operations": 0,
+      "retained_requests": 0,
+      "pending_interrupts": 0,
+      "interrupting_request": null,
+      "live_threads": 4
+    }
+  },
+  "queue_at_overload": {
+    "active": 1,
+    "pending": 1,
+    "model_generations": 1,
+    "tool_operations": 1,
+    "retained_requests": 42,
+    "pending_interrupts": 0,
+    "interrupting_request": null,
+    "live_threads": 4
+  },
+  "shutdown": {
+    "unsettled_requests": [],
+    "live_threads": []
+  },
+  "finite_window": {
+    "mint": {
+      "n": 30,
+      "median_seconds": 0.004225500000757165,
+      "min_seconds": 0.0015358999953605235,
+      "p95_seconds": 0.007513399992603809
+    },
+    "managed_dispatch_finite_identity": {
+      "n": 30,
+      "median_seconds": 0.02417930001683999,
+      "min_seconds": 0.018594399996800348,
+      "p95_seconds": 0.03293770001619123
+    },
+    "expired_terminal_cleanup": {
+      "n": 7,
+      "median_seconds": 0.006393799994839355,
+      "min_seconds": 0.005497700010892004,
+      "p95_seconds": 0.008597000007284805
+    },
+    "max_claim_rows": 4,
+    "capacity": 4,
+    "window_seconds": 10,
+    "idle_rss_delta_bytes": 98304,
+    "metrics": {
+      "active": 0,
+      "pending": 0,
+      "model_generations": 0,
+      "tool_operations": 0,
+      "retained_requests": 2,
+      "pending_interrupts": 0,
+      "interrupting_request": null,
+      "live_threads": 4
+    },
+    "shutdown": {
+      "unsettled_requests": [],
+      "live_threads": []
+    },
+    "clock": "synthetic trusted wall clock advanced11seconds every4requests for cleanup; real perf_counter timings",
+    "transactions": "mint1; finite coordinator validation/prune2; claim2; finish1. Clock floor commits independently of rejected claims."
+  },
+  "actual_legacy_entry": {
+    "direct_real_agent_scoped_fixture": {
+      "n": 30,
+      "median_seconds": 5.1350012654438615e-05,
+      "min_seconds": 4.2400002712383866e-05,
+      "p95_seconds": 0.0001412999990861863
+    },
+    "managed_real_agent": {
+      "n": 30,
+      "median_seconds": 0.01513094999245368,
+      "min_seconds": 0.011545999994268641,
+      "p95_seconds": 0.02035730000352487
+    },
+    "real_agent_cooperative_cancel": {
+      "n": 10,
+      "median_seconds": 0.008524899996700697,
+      "min_seconds": 0.005701899994164705,
+      "p95_seconds": 0.010076000005938113
+    },
+    "boundary_cold_store_startup": {
+      "n": 5,
+      "median_seconds": 0.02417810002225451,
+      "min_seconds": 0.022422100009862334,
+      "p95_seconds": 0.028257500001927838
+    },
+    "first_existing_store_boundary_startup_seconds": 0.008233100001234561,
+    "owned_shutdown": {
+      "n": 6,
+      "median_seconds": 0.00023635000979993492,
+      "min_seconds": 0.00017829998978413641,
+      "p95_seconds": 0.0004622999986167997
+    },
+    "idle_rss_delta_bytes": 98304,
+    "peak_working_set_bytes": 42586112,
+    "rss_after_bytes": 42381312,
+    "cpu_seconds": 0.59375,
+    "cleanup": "all owned coordinator lanes settled; no new process worker/IPC/tree termination path",
+    "fixture": "actual Agent.run with constant patched provider, no real inference/network/input; direct excludes coordinator/DB"
+  }
+}

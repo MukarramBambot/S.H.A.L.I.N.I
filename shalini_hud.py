@@ -49,6 +49,7 @@ class ShaliniAPI:
     def __init__(self):
         self._window = None
         self._brain = None
+        self._ask_slot = threading.Lock()
         self._lock = threading.Lock()
 
     def attach(self, window):
@@ -69,7 +70,12 @@ class ShaliniAPI:
         """Static facts for the HUD's status readouts."""
         return {"model": config.MODEL, "name": "SHALINI", "cloud": _has_cloud_keys()}
 
-    def ask(self, text):
+    def ask(self,text):
+        if not self._ask_slot.acquire(blocking=False):return 'Another request is still settling.'
+        try:return self._ask_admitted(text)
+        finally:self._ask_slot.release()
+
+    def _ask_admitted(self, text):
         """One turn: user text in → SHALINI's reply out (full orchestrator)."""
         text = (text or "").strip()
         if not text:

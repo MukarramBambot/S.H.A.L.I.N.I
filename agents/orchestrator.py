@@ -12,6 +12,8 @@ Everything thinks through the model router, so the whole org runs on the local
 brain today and upgrades to the cloud brains the moment keys are added.
 """
 
+from contextvars import copy_context
+from brain.execution_scope import current,check
 import concurrent.futures
 import json
 import re
@@ -94,6 +96,9 @@ class Orchestrator:
     def __init__(self):
         self.general = make_agent("general")  # persistent → keeps conversational memory
         self.workers = getattr(config, "ORCH_MAX_WORKERS", 3)
+        if type(self.workers) is not int or not 1<=self.workers<=4:
+            from brain.contracts import ContractError
+            raise ContractError('resource_limit')
         self.last_plan = None  # the most recent task graph, for inspection/dashboard
         self.memory = MemoryManager() if getattr(config, "MEMORY_ENABLED", True) else None
 
@@ -105,8 +110,14 @@ class Orchestrator:
     # ── entry point ─────────────────────────────────────────────────────────────
     def handle(self, user_text: str, lang: str = None) -> str:
         """Handle a turn. `lang` (e.g. 'hi','kn' from voice STT) forces the reply language."""
+        if current() is None:
+            from brain.legacy_runtime import bounded_call
+            return bounded_call(self,lambda:self.handle(user_text,lang),user_text)
+        check()
         recall = self.memory.recall_context(user_text) if self.memory else ""
+        check()
         reply = self._respond(user_text, recall, lang)
+        check()
         if self.memory:
             self.memory.capture_async(user_text, reply)  # learn from this turn, in background
         return reply
@@ -153,6 +164,7 @@ class Orchestrator:
     # ── 2. plan ──────────────────────────────────────────────────────────────────
     def _plan(self, user_text: str):
         for attempt in range(2):
+            check()
             nudge = "" if attempt == 0 else "\n\nReturn ONLY valid JSON in the required shape."
             msg = chat(
                 [{"role": "system", "content": PLAN_PROMPT + nudge},
@@ -201,13 +213,14 @@ class Orchestrator:
         pending = {s["id"] for s in steps}
         with concurrent.futures.ThreadPoolExecutor(max_workers=self.workers) as ex:
             while pending:
+                check()
                 ready = [sid for sid in pending
                          if all(d in done for d in by_id[sid]["depends_on"])]
                 if not ready:  # should not happen post-validation; fail safe
                     for sid in pending:
                         done[sid] = "(step skipped: unresolved dependencies)"
                     break
-                futures = {ex.submit(self._run_step, by_id[sid], done, recall): sid for sid in ready}
+                futures = {ex.submit(copy_context().run,self._run_step, by_id[sid], done, recall): sid for sid in ready}
                 for fut in concurrent.futures.as_completed(futures):
                     sid = futures[fut]
                     try:
@@ -220,6 +233,7 @@ class Orchestrator:
         return [(s["id"], s["agent"], done.get(s["id"], "")) for s in steps]
 
     def _run_step(self, step, done, recall=""):
+        check()
         self._log(f"{step['id']} ({step['agent']}) running…")
         deps = step["depends_on"]
         if deps:
@@ -244,6 +258,7 @@ class Orchestrator:
         system = AGGREGATION_PROMPT + f"\n\nIMPORTANT: {directive}"
         if recall:
             system += "\n\n" + recall
+        check()
         msg = chat(
             [{"role": "system", "content": system},
              {"role": "user",
@@ -252,6 +267,16 @@ class Orchestrator:
             route="planning",  # reasoning/synthesis gets its own Gemini key
         )
         return (msg.get("content") or "").strip()
+
+    def cancel_pending(self):
+        token=getattr(self,'_pending_cancel',None)
+        if token is not None:token.set()
+        handle=getattr(self,'_execution_handle',None)
+        if handle is not None:handle.cancel()
+
+    def task_progress(self):
+        handle=getattr(self,'_execution_handle',None)
+        return '' if handle is None or handle.done else 'Request '+handle.request.metadata.request_id+': '+handle.snapshot()['state'].value.lower()
 
     def reset(self):
         self.general.reset()

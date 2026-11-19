@@ -32,3 +32,8 @@ Core5/16GB model-free fixture medians: legacy dispatch13.7538ms, finite dispatch
 - Backup/rollout quiescence is a trusted operator requirement, not an OS-wide lock. Backup files contain signing secrets and memory; no automated restore after irreversible policy/cleanup. A malicious/stale privileged DB restore is outside same-DB anti-rollback guarantees. No production schema/data was modified here.
 
 The unresolved universal cancellation criterion prevents PASS. The useful closure controls are committed with reproducible evidence; production approval is not inferred. Git hash is in repository/final response, avoiding a self-referential digest. STOP after02.
+
+
+## Execution remediation supersession (2026-11-19)
+
+Historical OPEN/PARTIAL findings above are preserved. Actual default Agent/Orchestrator/factory/provider/tool/memory/input/UI call sites now use bounded lifecycle ownership and cancellation fences. [Final acceptance V3](PHASE_02_FINAL_ACCEPTANCE_V3.md): Phase02 PASS for verified containment, V4-007 CONTAINED, V4-015 technically VERIFIED;317pass/1skip/6deselected,45subtests in the explicit deterministic Core profile and127ordinary targeted passes. Earlier ordinary-full RAM-pressure failure retained separately. Production finite adoption/physical G6/optional profiles remain unaccepted;03 READY for review, not started.

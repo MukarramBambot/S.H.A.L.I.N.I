@@ -44,20 +44,34 @@ class MemoryManager:
             return
         if len(user_text.split()) < 3:
             return  # trivial one-liners rarely carry durable facts
-        threading.Thread(target=self._capture, args=(user_text, reply), daemon=True).start()
+        from brain.execution_scope import current,check
+        if current() is not None:
+            check()
+            self._capture(user_text,reply)  # Remains owned by the admitted request.
+        else:
+            # Direct trusted callers get one in-flight capture, not one thread/turn.
+            if not self._capture_lock.acquire(blocking=False):return
+            try:
+                threading.Thread(target=self._capture,args=(user_text,reply),kwargs={'_owned_lock':True},daemon=True).start()
+            except BaseException:
+                self._capture_lock.release()
+                raise
 
-    def _capture(self, user_text: str, reply: str):
-        if not self._capture_lock.acquire(blocking=False):
+    def _capture(self, user_text: str, reply: str, *, _owned_lock=False):
+        if not _owned_lock and not self._capture_lock.acquire(blocking=False):
             return  # a capture is already in flight — skip to avoid pile-up
         try:
             msg = chat(
                 [{"role": "system", "content": CAPTURE_PROMPT},
                  {"role": "user", "content": f"USER: {user_text}\nASSISTANT: {reply}"}],
                 options={"temperature": 0.0}, route="memory")
+            from brain.execution_scope import check
+            check()
             for fact in self._parse(msg.get("content") or ""):
+                check()
                 self.store.add_memory(fact, kind="auto")
         except Exception:
-            pass  # memory is best-effort; never break the main turn
+            self.last_capture_error = "capture_failed"  # sanitized, observable best-effort failure
         finally:
             self._capture_lock.release()
 

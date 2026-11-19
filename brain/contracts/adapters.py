@@ -282,7 +282,9 @@ class LegacyCoreAdapter(_BufferedCore):
                 raise ContractError("invalid_legacy_adapter")
             agent.tool_names = names
             request.remaining(self.clock)
-            text = agent.run(request.content, cancelled=request.cancellation.event)
+            from brain.execution_scope import execution_scope
+            with execution_scope(request,self.clock):
+                text = agent.run(request.content, cancelled=request.cancellation.event)
             return _after(BrainResponse(request.metadata, "completed", text, "unverified", "legacy", "legacy",
                                         "LEGACY_UNVERIFIED"), request, self.clock)
         except Exception as exc:

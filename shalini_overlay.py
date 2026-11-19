@@ -150,7 +150,8 @@ class Overlay:
             reply = self._orchestrator().handle(text)
         except Exception as e:
             reply = f"I hit a snag, sir — {e}"
-        self.root.after(0, lambda: self._finish_ask(reply))
+        if not getattr(self,"_execution_closed",False):
+            self.root.after(0, lambda: self._finish_ask(reply))
 
     def _finish_ask(self, reply):
         self._ask_pending = False
@@ -193,6 +194,8 @@ class Overlay:
     def act_quit(self):
         from brain.application import close_application
 
+        self._execution_closed=True
+        if hasattr(self._brain,"cancel_pending"):self._brain.cancel_pending()
         close_application()
         self.root.destroy()
 

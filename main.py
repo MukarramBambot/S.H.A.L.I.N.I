@@ -31,6 +31,7 @@ def main():
     try:
         _chat_loop(respond)
     finally:
+        if hasattr(shalini,"cancel_pending"):shalini.cancel_pending()
         close_application()
 
 
@@ -50,6 +51,10 @@ def _chat_loop(respond):
 
         try:
             reply = respond(user_text)
+        except KeyboardInterrupt:
+            owner=getattr(respond,"__self__",None)
+            if hasattr(owner,"cancel_pending"):owner.cancel_pending()
+            break
         except Exception as e:
             # Most common cause: Ollama server not running, or the model in
             # config.py isn't pulled. The message says which.

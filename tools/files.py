@@ -1,7 +1,8 @@
 """File tools — list, read, search, and manage files. Stdlib only (no pip)."""
 
-import glob
+import fnmatch
 import os
+from itertools import islice
 
 from .registry import tool
 
@@ -18,16 +19,22 @@ from .registry import tool
     execution="read_only",
 )
 def list_dir(path="."):
+    from brain.execution_scope import check
     try:
-        entries = sorted(os.listdir(path))
+        with os.scandir(path) as scan:
+            entries=[]
+            for entry in islice(scan,1000):
+                check();entries.append(entry.name)
+            entries.sort()
     except Exception as e:
         return f"Couldn't list {path}: {e}"
     if not entries:
         return f"{path} is empty."
-    return "\n".join(
-        ("[dir]  " if os.path.isdir(os.path.join(path, e)) else "[file] ") + e
-        for e in entries
-    )
+    rows=[]
+    for entry in entries:
+        check()
+        rows.append(("[dir]  " if os.path.isdir(os.path.join(path,entry)) else "[file] ")+entry)
+    return "\n".join(rows)
 
 
 @tool(
@@ -58,7 +65,22 @@ def read_text_file(path):
     execution="read_only",
 )
 def find_files(pattern, root="."):
-    matches = glob.glob(os.path.join(root, "**", pattern), recursive=True)
+    from brain.execution_scope import check
+    matches=[];pending=[root];visited=0
+    while pending and visited<2000 and len(matches)<50:
+        check();folder=pending.pop();visited+=1
+        try:
+            with os.scandir(folder) as scan:
+                for entry in islice(scan,1000):
+                    check()
+                    relative=os.path.relpath(entry.path,root)
+                    if fnmatch.fnmatch(relative,pattern) or fnmatch.fnmatch(entry.name,pattern):
+                        matches.append(entry.path)
+                        if len(matches)==50:break
+                    if entry.is_dir(follow_symlinks=False) and len(pending)<2000:
+                        pending.append(entry.path)
+        except OSError:
+            continue
     if not matches:
         return f"No files matching {pattern} under {root}."
     return "\n".join(matches[:50])

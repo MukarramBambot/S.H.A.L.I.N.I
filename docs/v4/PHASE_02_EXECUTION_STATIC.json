@@ -1,0 +1,28 @@
+{
+  "result": "PASS",
+  "python_files": [
+    "agents/orchestrator.py",
+    "brain/agent.py",
+    "brain/application.py",
+    "brain/contracts/adapters.py",
+    "brain/contracts/lifecycle.py",
+    "brain/execution_scope.py",
+    "brain/legacy_runtime.py",
+    "brain/ollama_client.py",
+    "brain/providers.py",
+    "brain/router.py",
+    "main.py",
+    "memory/manager.py",
+    "safety.py",
+    "shalini_dashboard.py",
+    "shalini_hud.py",
+    "shalini_overlay.py",
+    "tests/execution_plugin.py",
+    "tests/phase02_execution_benchmark.py",
+    "tests/test_v4_execution_paths.py",
+    "tools/files.py",
+    "tools/registry.py"
+  ],
+  "parsed_count": 21,
+  "method": "stdlib ast.parse; no typechecker installed"
+}

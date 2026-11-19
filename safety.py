@@ -17,8 +17,19 @@ _prompt_lock = threading.Lock()
 
 
 def confirm(action_name, args, who="") -> bool:
+    from brain.execution_scope import consent_handoff
+    handoff=consent_handoff()
+    if handoff is not None:return handoff.ask(_confirm_here,(action_name,args,who))
+    return _confirm_here(action_name,args,who)
+
+def _confirm_here(action_name,args,who=""):
+    from brain.execution_scope import check
     label = f" [{who}]" if who else ""  # which agent/department is asking
-    with _prompt_lock:
+    while not _prompt_lock.acquire(timeout=.05):check()
+    try:
+        check()
         print(f"\n⚠️  Sensitive action requested{label}: {action_name}({args})")
         answer = input("    Allow it? type 'yes' to proceed > ").strip().lower()
+        check()
+    finally:_prompt_lock.release()
     return answer in {"yes", "y"}

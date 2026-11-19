@@ -84,6 +84,7 @@ def _run(*cmd):
 class ShaliniAPI:
     def __init__(self):
         self._brain = None
+        self._ask_slot = threading.Lock()
         self._lock = threading.Lock()
         self._net0 = None
         self._weather = None
@@ -193,7 +194,12 @@ class ShaliniAPI:
         }
 
     # ── actions (each button) ──────────────────────────────────────────────────
-    def ask(self, text):
+    def ask(self,text):
+        if not self._ask_slot.acquire(blocking=False):return 'Another request is still settling.'
+        try:return self._ask_admitted(text)
+        finally:self._ask_slot.release()
+
+    def _ask_admitted(self, text):
         text = (text or "").strip()
         if not text:
             return ""
@@ -333,6 +339,8 @@ def main():
         background_color="#04070e",
     )
     api.attach(window)
+    from brain.application import close_application
+    window.events.closing += close_application
     window.events.shown += lambda: threading.Thread(target=_pin_persistent, daemon=True).start()
     webview.start()
 

@@ -34,3 +34,8 @@ Existing token, final settlement lock, bounded workers/interrupt lane, provider-
 ## Unresolved gate
 
 Supported opt-in paths are contained, but the unchanged full legacy UI route and physical/provider/input calls do not have universal admission/cancel/cleanup ownership. No complete production UI rollout is authorized here. Thus V4-007 is **OPEN**, overall Phase02 PARTIAL, rather than relabeling the gate. Process-worker crash/IPC/termination-tree/Windows-spawn tests are N/A for new runtime isolation (none introduced). Existing lease crash fixture uses an actual owned subprocess; Qwen kill/reap tests use transport/process doubles, not blanket OS process-tree proof. Physical i3 and optional deployments are separate release gates, not the reason for this Phase02 PARTIAL.
+
+
+## Execution remediation supersession (2026-11-19)
+
+Historical OPEN/PARTIAL findings above are preserved. Actual default Agent/Orchestrator/factory/provider/tool/memory/input/UI call sites now use bounded lifecycle ownership and cancellation fences. [Final acceptance V3](PHASE_02_FINAL_ACCEPTANCE_V3.md): Phase02 PASS for verified containment, V4-007 CONTAINED, V4-015 technically VERIFIED;317pass/1skip/6deselected,45subtests in the explicit deterministic Core profile and127ordinary targeted passes. Earlier ordinary-full RAM-pressure failure retained separately. Production finite adoption/physical G6/optional profiles remain unaccepted;03 READY for review, not started.

@@ -30,6 +30,8 @@ class CoreHost:
         self._core = None
         self._closed = False
         self._idle_timer = None
+        self._cancel_sent = None
+        self._idle_owner = False
 
     def _build(self):
         from .core import ShaliniBrainCore
@@ -97,37 +99,51 @@ class CoreHost:
             return {"selected_backend": self.mode, "fallback_used": False, **self._core.submit(request),
                     "requested_backend": self.mode}
         finally:
-            with self._state:
-                self._active = None
-                try:
+            cleanup=None
+            try:
+                with self._state:
+                    self._active = None
                     if self._closed and self._core is not None:
-                        self._core.close()
-                        self._core = None
+                        cleanup=self._core
                     elif self._core is not None and self._core.model_idle_seconds:
                         timer = Timer(self._core.model_idle_seconds, self._unload_idle)
                         timer.daemon = True
                         self._idle_timer = timer
                         timer.start()
-                finally:
-                    self._slot.release()
+                if cleanup is not None:
+                    cleanup.close()
+                    with self._state:
+                        if self._core is cleanup:self._core=None
+            finally:
+                self._slot.release()
 
     def _unload_idle(self):
-        # Use the same admission slot as inference. A new request owns the next timer.
-        if not self._slot.acquire(blocking=False):
-            return
+        if not self._slot.acquire(blocking=False):return
+        core=None
         try:
             with self._state:
                 if self._idle_timer is current_thread() and self._core is not None:
-                    self._idle_timer = None
-                    self._core.unload_idle_model()
+                    self._idle_timer=None;core=self._core;self._idle_owner=True
+            if core is not None:core.unload_idle_model()
         finally:
-            self._slot.release()
+            try:
+                with self._state:cleanup=core is not None and self._closed
+                if cleanup:
+                    core.close()
+                    with self._state:
+                        if self._core is core:self._core=None
+            finally:
+                with self._state:self._idle_owner=False
+                self._slot.release()
 
     def cancel(self, request):
         request.cancelled.set()
+        core=None
         with self._state:
-            if self._active is request and self._core is not None:
-                self._core.cancel_task(request.request_id)
+            if self._active is request and self._core is not None and self._cancel_sent is not request:
+                self._cancel_sent=request
+                core=self._core
+        if core is not None:core.cancel_task(request.request_id)
 
     def cancel_session(self, session_id):
         with self._state:
@@ -136,18 +152,22 @@ class CoreHost:
             self.cancel(active)
 
     def close(self):
+        active,core=None,None
         with self._state:
+            if self._closed:return
             self._closed = True
             if self._idle_timer is not None:
                 self._idle_timer.cancel()
                 self._idle_timer = None
             if self._active is not None:
-                self._active.cancelled.set()
-                if self._core is not None:
-                    self._core.cancel_task(self._active.request_id)
-            elif self._core is not None:
-                self._core.close()
-                self._core = None
+                active=self._active
+            elif self._core is not None and not self._idle_owner:
+                core=self._core
+        if active is not None:self.cancel(active)
+        elif core is not None:
+            core.close()
+            with self._state:
+                if self._core is core:self._core=None
 
     def progress(self, session_id):
         active, core = self._active, self._core
@@ -219,12 +239,21 @@ class UnifiedSession:
         return f"I hit a snag, boss — {reason}."
 
     def handle(self, text, lang=None):
-        return self.render(self.host.submit(self.request(text, lang)))
+        return self.render(self._submit_scoped(self.request(text, lang)))
+
+    def _submit_scoped(self,request,**kwargs):
+        from .contracts import BrainRequest as TypedRequest,RequestMetadata,ModelSelection,ContextLimits
+        from .contracts.api import CancellationToken
+        from .execution_scope import execution_scope
+        typed=TypedRequest(RequestMetadata(request.request_id,request.session_id,self.host.project_id,'local_operator',request.request_id),
+                           request.content,request.issued_at+request.timeout_seconds,ModelSelection(self.host.mode),
+                           ContextLimits(1024,128),CancellationToken(request.cancelled),request.source,request.project_root)
+        with execution_scope(typed):return self.host.submit(request,**kwargs)
 
     async def handle_async(self, text, lang=None):
         request = self.request(text, lang)
         try:
-            return self.render(await asyncio.to_thread(self.host.submit, request, settle_cancelled=True))
+            return self.render(await asyncio.to_thread(self._submit_scoped, request, settle_cancelled=True))
         except asyncio.CancelledError:
             self.host.cancel(request)
             raise
@@ -243,13 +272,14 @@ _host_lock = Lock()
 def application_session(source, *, plain_legacy=False, history_channel=None, on_progress=None):
     global _host
     if not config.BRAIN_CORE_ENABLED:
+        from .legacy_runtime import build_legacy
         if plain_legacy:
             from .agent import Agent
 
-            return Agent()
+            return build_legacy(Agent,source)
         from agents.orchestrator import Orchestrator
 
-        return Orchestrator()
+        return build_legacy(Orchestrator,source)
     with _host_lock:
         if _host is None:
             _host = CoreHost()
@@ -259,6 +289,18 @@ def application_session(source, *, plain_legacy=False, history_channel=None, on_
 
 
 def close_application():
-    with _host_lock:
-        if _host is not None:
-            _host.close()
+    from . import legacy_runtime
+    report=legacy_runtime.shutdown(.25)
+    with _host_lock:host=_host
+    if host is not None:
+        try:host.close()
+        except Exception:
+            host._cleanup_failure='core_cleanup_failed'
+        with host._state:
+            pending=host._core is not None
+            active=host._active
+        if pending:
+            from .contracts.lifecycle_runtime import ShutdownReport
+            request_id=active.request_id if active is not None else 'core_cleanup'
+            report=ShutdownReport(tuple(sorted(set(report.unsettled_requests)|{request_id})),report.live_threads)
+    return report

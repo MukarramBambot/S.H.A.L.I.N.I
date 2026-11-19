@@ -79,13 +79,17 @@ def dispatch(name, args):
 
     Other mutations remain isolated by their registered callable as well.
     """
+    from brain.execution_scope import check
+    check()
     # No model-supplied kwargs may inject an out-of-band context or callback.
     if name in ("write_text_file", "make_folder", "delete_file"):
         return {"status": "authorization_required", "error": "authorization_required", "tool": name}
     entry = _TOOLS.get(name)
     if entry is None:
         return f"(no such tool: {name})"
-    return entry["fn"](**args)
+    result=entry["fn"](**args)
+    check()
+    return result
 
 
 def dispatch_strict_write(raw_arguments, context, confirm):

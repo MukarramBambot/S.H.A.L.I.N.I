@@ -33,6 +33,8 @@ def chat(model, messages, tools=None, options=None, attempts=2):
     On a 6 GB GPU, Ollama can briefly return a 500 while swapping models in/out of
     VRAM, so we retry once after a short pause before giving up.
     """
+    from brain.execution_scope import check,timeout as bounded_timeout,current
+    check()
     opts = {"num_ctx": config.NUM_CTX}
     if options:
         opts.update(options)
@@ -50,13 +52,22 @@ def chat(model, messages, tools=None, options=None, attempts=2):
     )
     timeout = getattr(config, "OLLAMA_TIMEOUT", 120)
     for attempt in range(attempts):
+        check()
         try:
-            with urllib.request.urlopen(req, timeout=timeout) as resp:
-                return _clean(json.loads(resp.read())["message"])
+            with urllib.request.urlopen(req, timeout=bounded_timeout(timeout)) as resp:
+                raw=resp.read(1048577)
+                if len(raw)>1048576:
+                    from brain.contracts import ContractError
+                    raise ContractError('provider_output_limit')
+                message=_clean(json.loads(raw)["message"])
+                check();return message
         except urllib.error.HTTPError as e:
             # 5xx is usually a transient VRAM/model-load hiccup → wait and retry once.
             if e.code >= 500 and attempt + 1 < attempts:
-                time.sleep(2)
+                if current() is not None:
+                    current().cancellation.event.wait(min(2,bounded_timeout(2)))
+                    check()
+                else:time.sleep(2)
                 continue
             raise RuntimeError(f"Ollama error {e.code}: {e.reason}")
         except urllib.error.URLError as e:

@@ -176,4 +176,9 @@ def chat(messages, tools=None, options=None, route=None):
     `route` names the task category (conversation, coding, browser, …) so the router
     can pick that category's dedicated Gemini key. None → the shared least-used pick.
     """
-    return get_router().chat(messages, tools=tools, options=options, route=route)
+    from brain.execution_scope import check,model_boundary
+    with model_boundary():
+        check()
+        result=get_router().chat(messages, tools=tools, options=options, route=route)
+        check()
+        return result
