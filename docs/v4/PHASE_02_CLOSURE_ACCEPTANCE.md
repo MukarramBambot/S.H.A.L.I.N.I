@@ -37,3 +37,8 @@ The unresolved universal cancellation criterion prevents PASS. The useful closur
 ## Execution remediation supersession (2026-11-19)
 
 Historical OPEN/PARTIAL findings above are preserved. Actual default Agent/Orchestrator/factory/provider/tool/memory/input/UI call sites now use bounded lifecycle ownership and cancellation fences. [Final acceptance V3](PHASE_02_FINAL_ACCEPTANCE_V3.md): Phase02 PASS for verified containment, V4-007 CONTAINED, V4-015 technically VERIFIED;317pass/1skip/6deselected,45subtests in the explicit deterministic Core profile and127ordinary targeted passes. Earlier ordinary-full RAM-pressure failure retained separately. Production finite adoption/physical G6/optional profiles remain unaccepted;03 READY for review, not started.
+
+
+## Current Phase02 supervised-read acceptance — 2026-11-20
+
+Historical evidence above preserved. [Final acceptance V4](PHASE_02_FINAL_ACCEPTANCE_V4.md) is current:346ordinary full passes/0fail/1privilege-skip/6training-deselected,45subtests in22.91s,29new cases; no budget plugin. Real Windows read-job/tree/owner-crash/blocked-I/O coverage added. V4-007 CONTAINED, V4-015 technically VERIFIED, Phase02 PASS for safe cancellation/isolation/containment. Production adoption/optional environments/G6/old release remain separate;03 READY for review, not started.

@@ -57,6 +57,9 @@ class ModelRouter:
 
     # ── the one entry point ─────────────────────────────────────────────────────
     def chat(self, messages, tools=None, options=None, route=None):
+        from brain.execution_scope import check
+        from brain.contracts import ContractError
+        check()
         opts = dict(options or {})
         models = config.PROVIDER_MODELS
         offline_this_turn = False
@@ -64,15 +67,18 @@ class ModelRouter:
         last_err = None
 
         for provider in config.PROVIDER_PRIORITY:
+            check()
             now = time.time()
 
             if provider == "local":
                 tried_local = True
                 try:
                     return self._call_local(models, messages, tools, opts)
+                except ContractError:
+                    raise
                 except Exception as e:                    # Ollama itself is down → out of options
                     last_err = e
-                    self._log(f"local failed: {e}")
+                    self._log("local failed: provider_unavailable")
                     continue
 
             # ── a cloud provider ──
@@ -89,6 +95,7 @@ class ModelRouter:
 
             # Try each key in turn until one works or they're all benched.
             for _ in range(len(self.store._keys.get(provider, []))):
+                check()
                 key = self.store.pick(provider, route=route, now=now)
                 if key is None:
                     break  # every key for this provider is on cooldown (or isolated)
@@ -99,6 +106,9 @@ class ModelRouter:
                     self._record_call(key.label)
                     self._log(f"served by {key.label} ({round(latency)}ms)")
                     return msg
+                except ContractError:
+                    self.store.release(key)
+                    raise
                 except providers.Offline as e:
                     # No internet → no cloud will work this turn. Drop to local.
                     self.store.release(key)
@@ -127,20 +137,25 @@ class ModelRouter:
                 except providers.ProviderError as e:
                     self.store.note_failure(key, 60, "error")
                     last_err = e
-                    self._log(f"{key.label} error: {str(e)[:80]} → benched, trying next")
+                    self._log(f"{key.label} provider_error → benched, trying next")
 
         # Enforced safety net: always try local once, even if it isn't in the
         # priority list — local is the guarantee that the user never sees an outage.
         if not tried_local:
+            check()
             try:
                 return self._call_local(models, messages, tools, opts)
+            except ContractError:
+                raise
             except Exception as e:
                 last_err = e
-                self._log(f"local fallback failed: {e}")
+                self._log("local fallback failed: provider_unavailable")
 
-        raise RuntimeError(f"All brains failed. Last error: {last_err}")
+        raise RuntimeError("All brains failed: provider_unavailable")
 
     def _call_local(self, models, messages, tools, opts):
+        from brain.execution_scope import check
+        check()
         msg, _latency, _ = providers.call(
             "local", models.get("local", config.MODEL), messages, tools, opts, None)
         self._record_call("local")

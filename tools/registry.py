@@ -87,7 +87,18 @@ def dispatch(name, args):
     entry = _TOOLS.get(name)
     if entry is None:
         return f"(no such tool: {name})"
-    result=entry["fn"](**args)
+    from brain.execution_scope import current, timeout
+    request = current()
+    if name == 'read_text_file' and request is not None:
+        # This closed adapter is disposable; mutations and stateful providers are not.
+        if type(args) is not dict or set(args) != {'path'}:
+            from brain.contracts import ContractError
+            raise ContractError('invalid_worker_request')
+        from brain.worker_supervisor import supervisor
+        result = supervisor.read(args['path'], request.metadata.request_id, check,
+                                 lambda: timeout(120))
+    else:
+        result=entry["fn"](**args)
     check()
     return result
 

@@ -1,0 +1,43 @@
+{
+  "result": "PASS",
+  "ast_parsed_files": [
+    "brain/application.py",
+    "brain/contracts/failure_policy.py",
+    "brain/inference/windows_job.py",
+    "brain/ollama_client.py",
+    "brain/router.py",
+    "brain/worker_supervisor.py",
+    "memory/embed.py",
+    "memory/store.py",
+    "tests/execution_plugin.py",
+    "tests/phase02_isolation_benchmark.py",
+    "tests/test_v4_worker_supervision.py",
+    "tests/worker_fault_entries.py",
+    "tools/browser.py",
+    "tools/registry.py"
+  ],
+  "count": 14,
+  "source_sha256": {
+    "brain/application.py": "f35b11b248d846cae056b23f341e2a7a961cdbbe00550c0b92377ce767fdc81a",
+    "brain/contracts/failure_policy.py": "e3008cabba33002b9906354dde37523abc2afb3aa963d819d74aa2d622fa2d4a",
+    "brain/inference/windows_job.py": "dc0ce45bb69d968fe068610bc3574d6cd48392ccd2ea2837afdb5a4d8c0a3167",
+    "brain/ollama_client.py": "f34a67d183736b923a657728a5b581e57472606fcdba1c98a27c91a332f9ff6d",
+    "brain/router.py": "297e170ceda06c75f8b239cb9ef897a0ac442cad0259f847c797f328948a81ef",
+    "brain/worker_supervisor.py": "f8c9c1f025432c4d3c96af897551aa80fdb57dbacc35d98e037fe31969a26123",
+    "memory/embed.py": "de6acc1facc4846d0b61e6ab8b1b592f53092051c4114d6e6fca3145ecaeea9a",
+    "memory/store.py": "4d37adf30ff8e736f78acb2ab95a681d368cb96e029589228b4117dc4c1f3cc2",
+    "tests/execution_plugin.py": "457431fcf8cacc90fe42f529d2be7bf6689a80abc2351f1ded65246ee781cda8",
+    "tests/phase02_isolation_benchmark.py": "194b295a72223691a1852e727705c2b41ad40b8558627d8f464f3148e3cb5323",
+    "tests/test_v4_worker_supervision.py": "8cbee26c7f90716419287fbf7bbc7f67080e44ad520b7a83926a33aede3d65ab",
+    "tests/worker_fault_entries.py": "39fecc96cc6ee1ddce3f315dfba927588b88a3a94cc77348b1da594d8009881d",
+    "tools/browser.py": "463dfc90832720bb5d812e343d71d2dd474da06db8322280dd7c8508f8a88c1a",
+    "tools/registry.py": "e5a1bb693d49b4c1bd168252a5dd2a99aa4591aa408886df4925fd76d85036ff"
+  },
+  "production_inventory": {
+    "method": "SQLite mode=ro sqlite_master only",
+    "database": "D:\\Projects\\Shalini\\S.H.A.L.I.N.I\\brain\\data\\db\\brain.db",
+    "v4_tables": [],
+    "migration_executed": false
+  },
+  "dependencies_changed": false
+}

@@ -291,6 +291,12 @@ def application_session(source, *, plain_legacy=False, history_channel=None, on_
 def close_application():
     from . import legacy_runtime
     report=legacy_runtime.shutdown(.25)
+    from .worker_supervisor import supervisor
+    pending_reads = supervisor.shutdown(.25)
+    if pending_reads:
+        from .contracts.lifecycle_runtime import ShutdownReport
+        report = ShutdownReport(tuple(sorted(set(report.unsettled_requests) | set(pending_reads))),
+                                report.live_threads + ('disposable_read_workers',))
     with _host_lock:host=_host
     if host is not None:
         try:host.close()

@@ -42,3 +42,8 @@ Dependencies unchanged: stdlib contextvars/queue/threading/weakref and existing 
 Remaining defects/gates: V4-003 optional profiles/platforms, V4-004 older trusted task helper, V4-005 critical shell helper still isolated, V4-006 privileged symlink, V4-008/009 diagnostics/reopen and V4-014 broad legacy read visibility retain previous scopes. V4-007 is now contained rather than universally interruptible; stalled Class E work may retain a bounded slot/caller and process until return. V4-015 operator approval/backup/quiescence/adoption and capacity maintenance remain deployment operations, not technical protocol failures. Physical G6 and old Phase08 release remain unaccepted. No hostile-Python/privileged DB-admin sandbox or parent-kills-descendants guarantee.
 
 Phase02 passes its permitted safe-containment alternative without changing those gates. Commit hash is in Git/final reply; historical reports preserved with a current-status addendum. STOP: Phase03 is ready for review only and has not started.
+
+
+## Current Phase02 supervised-read acceptance — 2026-11-20
+
+Historical evidence above preserved. [Final acceptance V4](PHASE_02_FINAL_ACCEPTANCE_V4.md) is current:346ordinary full passes/0fail/1privilege-skip/6training-deselected,45subtests in22.91s,29new cases; no budget plugin. Real Windows read-job/tree/owner-crash/blocked-I/O coverage added. V4-007 CONTAINED, V4-015 technically VERIFIED, Phase02 PASS for safe cancellation/isolation/containment. Production adoption/optional environments/G6/old release remain separate;03 READY for review, not started.

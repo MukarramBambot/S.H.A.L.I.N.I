@@ -24,6 +24,9 @@ _BACKOFF = 30.0           # seconds to stay in keyword-only mode after a failure
 def embed(text, timeout=6):
     """Embedding vector for `text`, or None if embeddings aren't available right now."""
     global _unavailable_until
+    from brain.execution_scope import check, timeout as scoped_timeout
+    from brain.contracts import ContractError
+    check()
     if time.time() < _unavailable_until:
         return None  # known-degraded → instant keyword fallback, no slow round-trip
     model = getattr(config, "EMBED_MODEL", "nomic-embed-text")
@@ -33,11 +36,21 @@ def embed(text, timeout=6):
         headers={"Content-Type": "application/json"},
     )
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            vec = json.loads(resp.read()).get("embedding")
+        with urllib.request.urlopen(req, timeout=scoped_timeout(timeout)) as resp:
+            raw = resp.read(1048577)
+            check()
+            if len(raw) > 1048576:
+                raise ContractError('provider_output_limit')
+            vec = json.loads(raw).get("embedding")
+            if vec is not None and (type(vec) is not list or len(vec) > 16384
+                                    or any(type(x) not in (int, float) or not math.isfinite(x) for x in vec)):
+                raise ContractError('invalid_embedding')
         _unavailable_until = 0.0  # healthy again
         return vec or None
+    except ContractError:
+        raise
     except Exception:
+        check()
         _unavailable_until = time.time() + _BACKOFF  # back off, re-probe later
         return None
 

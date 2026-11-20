@@ -14,10 +14,15 @@ class FailurePolicy:
 def failure_policy(code: str) -> FailurePolicy:
     if code in ('commit_outcome_unknown','execution_journal_failure','journal_failure'):
         return FailurePolicy(code,'critical',False,'retain evidence; reconcile; never replay')
-    if code in ('claim_capacity','tombstone_capacity','memory_database_failure','ledger_integrity'):
+    if code in ('claim_capacity','tombstone_capacity','memory_database_failure','ledger_integrity',
+                'storage_busy','storage_corrupt'):
         return FailurePolicy(code,'error',False,'preserve durable records; reject mutation')
-    if code in ('cancelled','deadline_exceeded','shutdown_incomplete','cancellation_failed'):
+    if code in ('cancelled','deadline_exceeded','shutdown_incomplete','cancellation_failed',
+                'worker_unresponsive','worker_cleanup_failed'):
         return FailurePolicy(code,'warning',False,'request stop; settle or retain owned worker')
+    if code in ('worker_start_failed','worker_crashed','ipc_failure','worker_capacity',
+                'worker_platform_unsupported'):
+        return FailurePolicy(code,'error',False,'reap disposable job or retain owner; no automatic retry')
     if code in ('backend_unavailable','read_transport_failure'):
         return FailurePolicy(code,'warning',True,'explicit offline read fallback only')
     return FailurePolicy(code,'error',False,'no replay; inspect sanitized diagnostic code')

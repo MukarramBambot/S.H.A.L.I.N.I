@@ -63,13 +63,17 @@ def chat(model, messages, tools=None, options=None, attempts=2):
                 check();return message
         except urllib.error.HTTPError as e:
             # 5xx is usually a transient VRAM/model-load hiccup → wait and retry once.
-            if e.code >= 500 and attempt + 1 < attempts:
-                if current() is not None:
-                    current().cancellation.event.wait(min(2,bounded_timeout(2)))
-                    check()
-                else:time.sleep(2)
-                continue
-            raise RuntimeError(f"Ollama error {e.code}: {e.reason}")
+            try:
+                check()
+                if e.code >= 500 and attempt + 1 < attempts:
+                    if current() is not None:
+                        current().cancellation.event.wait(min(2,bounded_timeout(2)))
+                        check()
+                    else:time.sleep(2)
+                    continue
+                raise RuntimeError(f"Ollama error {e.code}: {e.reason}")
+            finally:
+                e.close()
         except urllib.error.URLError as e:
             raise RuntimeError(
                 f"Could not reach Ollama at {config.OLLAMA_HOST} — is it running? ({e.reason})"

@@ -29,3 +29,30 @@ Closure probe process CPU time0.375seconds total (not utilization percentage, pe
 Worker startup is owned thread startup, not process spawn. Worker termination latency N/A: no new disposable process and no unsafe thread kill. All cooperative benchmark shutdowns settled; blocked fixtures report incomplete until explicitly released. Existing process-owner crash test is safety evidence, not a benchmark. Backup progress deadline cannot interrupt unresponsive OS I/O.
 
 Reproduce: python -m tests.phase02_closure_benchmark --output <new-json-path> with PYTHONPATH=checkout/PYTHONDONTWRITEBYTECODE=1 in the existing locked env. Raw summaries/environment/database growth in PHASE_02_CLOSURE_BENCHMARK.json. Finite retention clock is injected/advanced for cleanup; perf_counter latency is real. Cold inference/physical device/UI tests not run.
+
+
+## Supervised-read milestone measurements — 2026-11-20
+
+Current benchmark: PHASE_02_ISOLATION_BENCHMARK.json; exact implementation tests in FINAL_ACCEPTANCE_V4. Prior figures above remain historical. Core 5 210H,12logical CPUs,16,788,951,040bytes RAM, Windows11 build26300, CPython3.14.4, existing locked minimal CPU venv. No budget plugin, real model/cloud/physical i3 run. perf_counter/psutil; model-free constant providers, temporary ledgers and actual Windows read processes. Spawn reimports the benchmark entry module, so startup includes that import/Windows/antivirus overhead; it is not an estimate of every GUI process startup.
+
+| Fixture | p50 ms | p95 ms | n |
+|---|---:|---:|---:|
+| Original equivalent coordinator dispatch | 13.07565 | 16.47010 | 30 |
+| Original cooperative cancel | 6.63625 | 8.98240 | 10 |
+| Finite identity dispatch | 19.34870 | 25.06860 | 30 |
+| Finite identity issuance | 3.12675 | 4.98080 | 30 |
+| managed_real_agent | 17.37645 | 23.72960 | 30 |
+| real_agent_cooperative_cancel | 10.49105 | 13.21120 | 10 |
+| boundary_cold_store_startup | 28.66040 | 40.63860 | 5 |
+| owned_shutdown | 0.20880 | 0.69770 | 6 |
+| dispatch | 758.14150 | 947.88510 | 10 |
+| startup_to_ready | 702.76105 | 897.99930 | 10 |
+| cleanup | 49.72810 | 60.38820 | 10 |
+| cancellation_to_reaped | 88.58575 | 92.00450 | 10 |
+| idle_shutdown | 0.00700 | 0.01810 | 10 |
+
+Worker ready RSS peak 39735296bytes; parent idle RSS before/after 43966464/44855296bytes; parent peak working set 44892160bytes; parent CPU 0.390625seconds across worker probe. Ready RSS samples cover the worker, not a sampled aggregate child-tree peak; parent CPU excludes child CPU. Job memory ceilings384MiB each/two jobs768MiB are configured limits, not measured total RAM. Raw per-worker samples retained. No remaining child processes at benchmark exit: [].
+
+Actual queue saturation test holds2real jobs and rejects12further admissions; supervisor queue0, each job process cap4, IPC16KiB, per-process256MiB/job384MiB. Existing coordinator overload fixture and finite row-capacity/cleanup metrics remain in raw JSON. Existing legacy active1/pending16/handoffs18/fixed4lanes unchanged. Shutdown duration shown for settled lanes/jobs; blocked unsafe owners/failed cleanup are reported incomplete rather than assigned a fabricated kill time. Read cleanup includes50ms graceful wait before safe job termination; maximum configured wait phases approximately1.55s plus OS-call overhead, not a hard kernel timeout.
+
+Spawned reads cost hundreds of milliseconds here; ordinary inline reads can be much faster. This is a measured isolation cost, not optimization. Equivalent coordinator fixtures alone can be compared with earlier13.75ms/22.81ms/3.59ms/6.85ms; they do not include real read isolation or neural latency. No causal speedup, healthy deployment admission or physical i3/8GB claim. Reproduce in locked environment: python -m tests.phase02_isolation_benchmark --output <new-json-path>, PYTHONPATH=checkout, PYTHONDONTWRITEBYTECODE=1. No production DB opened by benchmark; read-only production inventory separate.

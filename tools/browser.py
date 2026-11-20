@@ -101,11 +101,28 @@ def browser_type(text, submit=False):
 
 @tool("browser_read", "Read the visible text of the current page (first ~1500 chars).", execution="read_only")
 def browser_read():
-    page = _page_handle()
+    from brain.execution_scope import current, check, timeout
+    if current() is None:
+        # Retain the trusted direct-call ABI; model dispatch always carries scope.
+        page = _page_handle()
+        try:
+            return page.inner_text('body')[:1500]
+        except Exception:
+            return "Couldn't read the page: browser_read_failed"
+    # A read must not implicitly launch an unowned browser/profile mutation.
+    page = _page
+    if page is None:
+        return '(no browser page is open)'
     try:
-        return page.inner_text("body")[:1500]
+        check()
+        text = page.locator('body').evaluate('(element) => element.innerText.slice(0, 1500)',
+                                             timeout=max(1, int(timeout(10) * 1000)))
+        check()
+        return text
     except Exception as e:
-        return f"Couldn't read the page: {e}"
+        from brain.contracts import ContractError
+        if isinstance(e, ContractError): raise
+        return "Couldn't read the page: browser_read_failed"
 
 
 # ── Hand-written convenience skills for the user's exact goal ──────────────────
