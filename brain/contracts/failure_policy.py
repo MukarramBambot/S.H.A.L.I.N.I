@@ -12,6 +12,12 @@ class FailurePolicy:
 
 
 def failure_policy(code: str) -> FailurePolicy:
+    if code in ('backend_initialization_failed','model_artifact_missing','model_artifact_invalid','model_load_failed',
+                'backend_crashed','stream_interrupted','backend_shutdown_incomplete','generation_timeout'):
+        return FailurePolicy(code,'error',False,'retain unsettled owner or verify cleanup; no model substitution')
+    if code in ('backend_not_found','backend_not_allowed','backend_protocol_mismatch','unsupported_capability',
+                'invalid_generation_request','context_limit_exceeded','model_admission_required'):
+        return FailurePolicy(code,'warning',False,'reject before inference; correct trusted configuration/request')
     if code in ('commit_outcome_unknown','execution_journal_failure','journal_failure'):
         return FailurePolicy(code,'critical',False,'retain evidence; reconcile; never replay')
     if code in ('claim_capacity','tombstone_capacity','memory_database_failure','ledger_integrity',

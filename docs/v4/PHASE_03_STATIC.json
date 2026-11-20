@@ -1,0 +1,36 @@
+{
+  "result": "PASS",
+  "ast_parsed_files": [
+    "brain/contracts/model_backend.py",
+    "brain/backends/__init__.py",
+    "brain/backends/registry.py",
+    "brain/backends/manager.py",
+    "brain/backends/t1.py",
+    "brain/contracts/lifecycle_runtime.py",
+    "brain/contracts/failure_policy.py",
+    "brain/resources/budget.py",
+    "tests/test_v4_backends.py",
+    "tests/phase03_backend_probe.py"
+  ],
+  "count": 10,
+  "source_sha256": {
+    "brain/contracts/model_backend.py": "091254a4a070b17aae5d28cbdebc1f769df5fa1c53202f997a1adf254a5a6b03",
+    "brain/backends/__init__.py": "0a47e14c63fedf3de3e35db63ca1815899d59f4479d67d53790c9938873a2221",
+    "brain/backends/registry.py": "21b001549469ca0d63464d415fbbb1befa7e315156157bb4b60d90458e7c568c",
+    "brain/backends/manager.py": "722bf72b47df7a8f67032d6c29d0511f48122bf6418d9c5faed15e1134aad652",
+    "brain/backends/t1.py": "9e3b00c5a1232dda9e2f9848053eb38a0ffe9d35939b67af848744e7df47d3bd",
+    "brain/contracts/lifecycle_runtime.py": "c8871054dd643790faa5a477f4ac1a91d9a9ad61e30a74e28c3f12e50633964f",
+    "brain/contracts/failure_policy.py": "f1f2b19ef988d49ab89bbea95d3dee4f17a87d487650132174f3e4ee78776fc3",
+    "brain/resources/budget.py": "d9fcaa1665790b2e2905af4a77ca4c03ce3f1e976c50b282761b446501a43983",
+    "tests/test_v4_backends.py": "f90a05d32fca82b799b9fff440d9c0f72f0ff5044142b215e0a68d5159c2ca18",
+    "tests/phase03_backend_probe.py": "f5b86c284295ae0b6c81be3e6c56a8478ba8fc4fa418368a5b9bbcb67e464835"
+  },
+  "production_inventory": {
+    "method": "SQLite mode=ro sqlite_master only",
+    "v4_tables": [],
+    "migration_performed": false
+  },
+  "dependencies_changed": false,
+  "model_weights_changed": false,
+  "new_process_framework": false
+}

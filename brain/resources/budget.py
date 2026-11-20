@@ -5,6 +5,7 @@ Enforces execution time, memory ceilings, and token limits.
 import os
 from pathlib import Path
 import sys
+from threading import Lock
 from typing import Optional
 from .profiles import ResourceProfile, get_profile
 from .monitor import ResourceMonitor
@@ -59,8 +60,12 @@ class ResourceBudget:
         self.profile = profile or get_profile()
         self.monitor = ResourceMonitor()
         self.lease = ModelLease()
+        self._model_guard = Lock()
+        self._model_owner = None
 
-    def admit_model(self, kind, path):
+    def admit_model(self, kind, path, *, _owner=None):
+        if self._model_owner is not None and self._model_owner is not _owner:
+            raise ModelBusyError('A backend owns this model budget.')
         size = 0
         if kind == "qwen" and path:
             try:
@@ -76,6 +81,30 @@ class ResourceBudget:
             if not held:
                 self.lease.release()
             raise
+
+    def reserve_model(self, owner, kind, path):
+        """One loaded owner even if trusted services share the same governor."""
+        if owner is None:raise ModelBusyError('Missing model owner.')
+        if not self._model_guard.acquire(blocking=False):
+            raise ModelBusyError('Model admission is already owned.')
+        try:
+            if self._model_owner is not None or self.lease.held:
+                raise ModelBusyError('A backend owns this model budget.')
+            self._model_owner = owner
+            try:self.admit_model(kind,path,_owner=owner)
+            except BaseException:
+                self._model_owner=None
+                raise
+        finally:self._model_guard.release()
+
+    def release_model(self, owner):
+        if not self._model_guard.acquire(blocking=False):
+            raise ModelBusyError('Model admission is already owned.')
+        try:
+            if self._model_owner is not owner:raise ModelBusyError('Model ownership mismatch.')
+            self.lease.release()
+            self._model_owner=None
+        finally:self._model_guard.release()
 
     def check_memory(self, additional_ram_mb: float = 0.0, *, loading=False):
         stats = self.monitor.snapshot()

@@ -1,0 +1,190 @@
+{
+  "environment": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python": "3.14.4 (tags/v3.14.4:23116f9, Apr  7 2026, 14:10:54) [MSC v.1944 64 bit (AMD64)]",
+    "interpreter": "C:\\Users\\Mukarram\\AppData\\Local\\Python\\pythoncore-3.14-64\\python.exe",
+    "cpu": "Intel Core 5 210H",
+    "logical_cpus": 12,
+    "ram_bytes": 16788951040,
+    "tensorflow": "2.22.0rc0",
+    "numpy": "2.4.4",
+    "dependency_profile": "pre-existing host optional runtime; not a new clean locked T1 install"
+  },
+  "source_sha256_before": {
+    "manifest.json": "fa8fcee80d4b7962d4c25b27208e0bd647f09a4a963ec1b29328d034d8eb8b24",
+    "tokenizer.json": "89acd9cef2ebc297355d0b06feb00210bc4b34510bc8b17380ec1e6e63fba168",
+    "model.npz": "a9802b5dcc1e859044e23a01990338224f024e6e7bea2d2b06a1469d40eb4abf"
+  },
+  "training_performed": false,
+  "download_performed": false,
+  "registration": {
+    "n": 30,
+    "median_seconds": 5.999987479299307e-06,
+    "min_seconds": 5.299982149153948e-06,
+    "p95_seconds": 2.559996210038662e-05
+  },
+  "selection": {
+    "n": 30,
+    "median_seconds": 1.1500087566673756e-06,
+    "min_seconds": 8.999486453831196e-07,
+    "p95_seconds": 5.00003807246685e-06
+  },
+  "cold_first_generation_seconds": 21.235554700018838,
+  "native_load_seconds": 19.954390199971385,
+  "native_health": {
+    "loaded": true,
+    "backend_type": "shalini_t1",
+    "execution_mode": "RESEARCH_TRANSFORMER",
+    "model_name": "SHALINI-T1",
+    "cpu_only": true,
+    "load_seconds": 19.954390199971385,
+    "graph_decode": false,
+    "tf_threads": [
+      2,
+      1
+    ],
+    "model_version": "2:48:a9802b5dcc1e"
+  },
+  "tokenizer_ids": [
+    224,
+    164,
+    173,
+    224,
+    164,
+    190,
+    224,
+    164,
+    176,
+    224,
+    164,
+    164,
+    32,
+    99,
+    97,
+    102,
+    195,
+    169
+  ],
+  "actual_result": {
+    "text": "dabcdabcdabcd",
+    "expected_original_text": "dabcdabcdabcd",
+    "prompt_tokens_from_original": 4,
+    "completion_tokens_from_original": 14,
+    "mode": "RESEARCH_TRANSFORMER",
+    "stream_usage": null
+  },
+  "warm_generation": {
+    "n": 10,
+    "median_seconds": 1.3320936000091024,
+    "min_seconds": 0.9913062999839894,
+    "p95_seconds": 2.7861002000281587
+  },
+  "native_stream_first_chunk": {
+    "n": 10,
+    "median_seconds": 0.1362552999635227,
+    "min_seconds": 0.07144239998888224,
+    "p95_seconds": 0.23129149997839704
+  },
+  "terminal_counts": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+  ],
+  "health_after_inference": {
+    "state": "ready",
+    "registered": true,
+    "artifact_validated": true,
+    "loaded": true,
+    "inference_verified": true,
+    "resources_available": true,
+    "last_error": null,
+    "diagnostic_category": null
+  },
+  "cancellation_after_real_first_chunk": {
+    "n": 5,
+    "median_seconds": 0.07769639999605715,
+    "min_seconds": 0.06554629997117445,
+    "p95_seconds": 0.09453390003181994
+  },
+  "cancel_statuses": [
+    "cancelled",
+    "cancelled",
+    "cancelled",
+    "cancelled",
+    "cancelled"
+  ],
+  "recovered_generation": true,
+  "runtime_metrics": {
+    "active": 0,
+    "pending": 0,
+    "model_generations": 0,
+    "tool_operations": 0,
+    "retained_requests": 17,
+    "pending_interrupts": 0,
+    "interrupting_request": null,
+    "live_threads": 3
+  },
+  "shutdown_seconds": 0.005280099983792752,
+  "shutdown": {
+    "settled": true,
+    "health": {
+      "state": "stopped",
+      "registered": true,
+      "artifact_validated": true,
+      "loaded": false,
+      "inference_verified": true,
+      "resources_available": true,
+      "last_error": null,
+      "diagnostic_category": null
+    },
+    "lease_held": false
+  },
+  "real_buffered_result": "dabcdabcdabcd",
+  "source_sha256_after": {
+    "manifest.json": "fa8fcee80d4b7962d4c25b27208e0bd647f09a4a963ec1b29328d034d8eb8b24",
+    "tokenizer.json": "89acd9cef2ebc297355d0b06feb00210bc4b34510bc8b17380ec1e6e63fba168",
+    "model.npz": "a9802b5dcc1e859044e23a01990338224f024e6e7bea2d2b06a1469d40eb4abf"
+  },
+  "memory": {
+    "idle_rss_before": 33341440,
+    "rss_after": 416509952,
+    "peak_working_set": 446500864,
+    "meaning": "process RSS including TensorFlow runtime; unload does not promise allocator/runtime RSS release"
+  },
+  "resource_rejection_then_recovery": {
+    "log": "Traceback (most recent call last):\n  File \"<frozen runpy>\", line 198, in _run_module_as_main\n  File \"<frozen runpy>\", line 88, in _run_code\n  File \"D:\\Projects\\Shalini\\S.H.A.L.I.N.I\\tests\\phase03_backend_probe.py\", line 115, in <module>\n    result=probe(Path(args.checkpoint));Path(args.output).write_text(json.dumps(result,indent=2)+'\\n')\n  File \"D:\\Projects\\Shalini\\S.H.A.L.I.N.I\\tests\\phase03_backend_probe.py\", line 55, in probe\n    if first.response.error:raise RuntimeError(first.response.error.code)\n                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nRuntimeError: resource_limit\n",
+    "observed_available_mib_after_failure": 662.17,
+    "existing_cold_admission_minimum_available_mib": 706,
+    "interpretation": "later fresh-process repeat refused resource_limit before model load; thresholds not weakened; earlier genuine complete positive runs retained",
+    "recovery": "Headroom later observed1126.8MiB; unchanged final code/limits completed this positive probe"
+  },
+  "earlier_positive_probe_summary": {
+    "cold_first_generation_seconds": 30.89361979998648,
+    "warm_generation": {
+      "n": 10,
+      "median_seconds": 1.4424925500061363,
+      "min_seconds": 0.4218869999749586,
+      "p95_seconds": 2.218606300011743
+    },
+    "cancellation_after_real_first_chunk": {
+      "n": 5,
+      "median_seconds": 0.11217629996826872,
+      "min_seconds": 0.027051399985793978,
+      "p95_seconds": 0.16048940003383905
+    },
+    "memory": {
+      "idle_rss_before": 33071104,
+      "rss_after": 415715328,
+      "peak_working_set": 445804544,
+      "meaning": "process RSS including TensorFlow runtime; unload does not promise allocator/runtime RSS release"
+    }
+  },
+  "final_positive_after_atomic_cleanup_guard": true
+}
