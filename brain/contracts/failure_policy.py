@@ -12,6 +12,9 @@ class FailurePolicy:
 
 
 def failure_policy(code: str) -> FailurePolicy:
+    if code.startswith('memory_') and code!='memory_database_failure':
+        return FailurePolicy(code,'critical' if code in ('memory_write_uncertain','memory_storage_corrupt') else 'error',
+                             False,'preserve scope and durable evidence; reconcile uncertainty, never blindly replay')
     if code in ('backend_initialization_failed','model_artifact_missing','model_artifact_invalid','model_load_failed',
                 'backend_crashed','stream_interrupted','backend_shutdown_incomplete','generation_timeout'):
         return FailurePolicy(code,'error',False,'retain unsettled owner or verify cleanup; no model substitution')

@@ -6,7 +6,7 @@ from time import monotonic
 from brain.contracts import BrainResponse, ContractError, ErrorInfo, StreamEvent
 from brain.contracts.adapters import MonotonicClock
 from brain.contracts.model_backend import (BackendHealth, HealthState, GenerationParameters,
-                                         GenerationRequest, GenerationChunk, require_admission)
+                                         GenerationRequest, GenerationChunk, require_admission,check_model_context,t1_prompt_tokens)
 from brain.resources.budget import ResourceBudget, BudgetExceededError, ModelBusyError
 from brain.resources.profiles import get_profile
 from .registry import BackendConfig, t1_registry
@@ -43,6 +43,7 @@ class BackendManager:
 
     def _check(self, request):
         request.remaining(self.clock)
+        check_model_context()
         if self._phase_deadline is not None and monotonic() >= self._phase_deadline:
             raise ContractError('generation_timeout')
         try:
@@ -72,7 +73,7 @@ class BackendManager:
                                        request.limits.context_tokens,cfg.streaming)
         # T1 UTF-8 tokenizer reserves BOS plus literal newline message separators.
         if self.registration.identity.family == 't1':
-            count = len('\n'.join(m[1] for m in generation.messages).encode('utf-8'))+1
+            count = t1_prompt_tokens(generation.messages)
             if count+generation.parameters.output_tokens > generation.context_tokens:
                 raise ContractError('context_limit_exceeded')
         self._check(request)

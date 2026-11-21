@@ -245,6 +245,21 @@ class RequestCoordinator:
             h._lifecycle.transition(target)
 
     def _notify(self, h, stage):
+        if stage in ('MEMORY_AWAITING_CONSENT','MEMORY_CAPTURE','MEMORY_GENERATING') and h.route!='core':
+            raise ContractError('invalid_tool_plan')
+        if stage=='MEMORY_GENERATING':
+            self._move(h,RequestState.GENERATING)
+            h._emit(EventType.GENERATION_STARTED,backend=h.request.selection.backend)
+            return
+        if stage in ('MEMORY_AWAITING_CONSENT','MEMORY_CAPTURE'):
+            h.current_tool='memory'
+            if stage=='MEMORY_AWAITING_CONSENT':stage='AWAITING_CONSENT'
+            else:
+                h.step+=1
+                if h.step>self.limits.tool_steps:raise ContractError('tool_step_limit')
+                h.mutation_inflight=True
+                h._emit(EventType.TOOL_PROPOSED,tool=h.current_tool,step=h.step)
+                stage='EXECUTING'
         if stage == "AWAITING_CONSENT":
             if h.route == "core":
                 h.step += 1
@@ -354,7 +369,11 @@ class RequestCoordinator:
         self._move(h, RequestState.EXECUTING)
         self._check(h)
         h.mutation_inflight = req.content.strip().startswith(("/write ", "/task "))
-        response = self._consume(h, services.core.stream(req))
+        from .memory import _memory_admission
+        from .model_backend import _model_admission
+        # Core reserves both existing model/tool lanes; no model bypass via tools route.
+        with _memory_admission(req),_model_admission(req):
+            response = self._consume(h, services.core.stream(req))
         h.mutation_inflight = False
         return response
 

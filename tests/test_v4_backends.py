@@ -148,10 +148,11 @@ def test_unsupported_streaming_rejected_before_load(setup):
     assert complete(runtime).response.error.code=='unsupported_capability' and not loaded.called
 
 
-@pytest.mark.parametrize('req,code',[(request(output=127,context=128,text='abc'), 'context_limit_exceeded'),
-                                  (request(selection=ModelSelection('qwen')), 'backend_not_allowed')])
+@pytest.mark.parametrize('req,code',[({'output':127,'context':128,'text':'abc'}, 'context_limit_exceeded'),
+                                  ({'selection':ModelSelection('qwen')}, 'backend_not_allowed')])
 def test_context_and_explicit_selection_fail_before_model(setup,req,code):
-    runtime,manager=setup();assert complete(runtime,req).response.error.code==code
+    # A fresh request starts its unchanged 120-second budget at execution, not collection.
+    runtime,manager=setup();assert complete(runtime,request(**req)).response.error.code==code
     assert manager._adapter is None
 
 

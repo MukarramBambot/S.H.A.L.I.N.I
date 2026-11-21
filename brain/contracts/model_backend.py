@@ -9,6 +9,20 @@ from .api import BrainRequest, ContractError, RequestMetadata
 
 PROTOCOL = 'shalini.model/1'
 _admission = ContextVar('shalini_model_admission', default=None)
+_context_check = ContextVar('shalini_model_context_check',default=None)
+
+@contextmanager
+def _model_context_guard(check):
+    token=_context_check.set(check)
+    try:yield
+    finally:_context_check.reset(token)
+
+def check_model_context():
+    check=_context_check.get()
+    if check is not None:check()
+
+def t1_prompt_tokens(messages):
+    return 1+len('\n'.join(text for _,text in messages).encode('utf-8'))
 
 
 @contextmanager

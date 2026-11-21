@@ -1,0 +1,64 @@
+{
+  "environment": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python": "3.14.4 (tags/v3.14.4:23116f9, Apr  7 2026, 14:10:54) [MSC v.1944 64 bit (AMD64)]",
+    "cpu": "Intel Core 5 210H",
+    "logical_cpus": 12,
+    "ram_bytes": 16788951040,
+    "available_bytes_before": 1171771392,
+    "tensorflow": "2.22.0rc0",
+    "numpy": "2.4.4"
+  },
+  "source_hashes_before": {
+    "manifest.json": "fa8fcee80d4b7962d4c25b27208e0bd647f09a4a963ec1b29328d034d8eb8b24",
+    "tokenizer.json": "89acd9cef2ebc297355d0b06feb00210bc4b34510bc8b17380ec1e6e63fba168",
+    "model.npz": "a9802b5dcc1e859044e23a01990338224f024e6e7bea2d2b06a1469d40eb4abf"
+  },
+  "training": false,
+  "download": false,
+  "real_inference": true,
+  "cold_context_generation_seconds": 74.71211199997924,
+  "first": {
+    "text": "a",
+    "original_native_text": "a",
+    "input_tokens": 252,
+    "output_reserved": 16,
+    "sources": [
+      {
+        "id": "planet",
+        "revision": 1,
+        "origin": "user",
+        "method": "fts5+keyword"
+      }
+    ],
+    "verification": "unverified",
+    "execution_mode": "RESEARCH_TRANSFORMER"
+  },
+  "history_after_first": 1,
+  "warm_context_generation_seconds": 10.316662799974438,
+  "actual_token_boundary_cancel_seconds": 0.037738700048066676,
+  "cancelled_turn_not_persisted": true,
+  "first_shutdown_seconds": 0.014025199983734637,
+  "restart_buffered_context_seconds": 18.44522330001928,
+  "restart": {
+    "buffered_text": "aaaaaaaaaaaaaaaa",
+    "same_as_original": true,
+    "history_sources": 2,
+    "fact_retrieved": true,
+    "context_tokens": 947,
+    "output_reserved": 16
+  },
+  "deletion_verified": true,
+  "previews": 3,
+  "source_hashes_after": {
+    "manifest.json": "fa8fcee80d4b7962d4c25b27208e0bd647f09a4a963ec1b29328d034d8eb8b24",
+    "tokenizer.json": "89acd9cef2ebc297355d0b06feb00210bc4b34510bc8b17380ec1e6e63fba168",
+    "model.npz": "a9802b5dcc1e859044e23a01990338224f024e6e7bea2d2b06a1469d40eb4abf"
+  },
+  "memory": {
+    "idle_rss_before": 36945920,
+    "rss_after": 443068416,
+    "peak_working_set": 443281408
+  },
+  "claim": "Context supplied/retrieved/persisted; no semantic recall, general coding, physicali3 or secure-erasure claim"
+}

@@ -1,0 +1,73 @@
+{
+  "python_sources": [
+    {
+      "path": "brain/contracts/memory.py",
+      "sha256": "c125de8498141e886c0a12c5914d0bb6224693335bdc51d3eba6d447d416ecdc",
+      "ast": "PASS"
+    },
+    {
+      "path": "brain/knowledge/context_store.py",
+      "sha256": "04742d9da2bb30bf6557b790ec95524f7ba704dc4fc8a39127932eee0b13fcae",
+      "ast": "PASS"
+    },
+    {
+      "path": "brain/knowledge/context_service.py",
+      "sha256": "b3140eb0586637f6a4266e71a5a40621e886c29e64a207c761105f4a9c143b8f",
+      "ast": "PASS"
+    },
+    {
+      "path": "brain/contracts/model_backend.py",
+      "sha256": "720e9572a54a32870052b954e052a40c388b7dea5ada95b2ac13152c9ab20019",
+      "ast": "PASS"
+    },
+    {
+      "path": "brain/backends/manager.py",
+      "sha256": "534dda53940ce3900f1770862a40fb1176e2a114496cd7efaf2a4bb76e1c1641",
+      "ast": "PASS"
+    },
+    {
+      "path": "brain/contracts/lifecycle.py",
+      "sha256": "e4b8f450eae578f7a69d58dc459e54f505347da447893319449fcfe01993d11b",
+      "ast": "PASS"
+    },
+    {
+      "path": "brain/contracts/lifecycle_runtime.py",
+      "sha256": "c8e039aaf5176e8e162ee2e7a91ece56d7b1dd10fb8d13b8f88f7d0b7fe8f9cf",
+      "ast": "PASS"
+    },
+    {
+      "path": "brain/contracts/failure_policy.py",
+      "sha256": "96b5b1a1b4b74f9071c9b05b7c4a5a9aa3590cd3f86bf17a54c512fd24f67b84",
+      "ast": "PASS"
+    },
+    {
+      "path": "tests/test_v4_memory.py",
+      "sha256": "e16d561cc50b739e6656565e3647ab5a8fb72ab8a265fc152cd17e36385922cf",
+      "ast": "PASS"
+    },
+    {
+      "path": "tests/phase04_memory_benchmark.py",
+      "sha256": "4392ecba22ba1a61d086259cf9633e4bd060c8d505f4acef1dc1308c0bbb39f3",
+      "ast": "PASS"
+    },
+    {
+      "path": "tests/phase04_memory_probe.py",
+      "sha256": "29e2d79505c66fee745a129873280a972d653f8ae95f3eaa33a2b27c9d5f7ca2",
+      "ast": "PASS"
+    },
+    {
+      "path": "tests/test_v4_backends.py",
+      "sha256": "e9ea304f72762af2164868091281bc9d2da562636ff4f8235d9e760d45d31a25",
+      "ast": "PASS"
+    }
+  ],
+  "dependencies_changed": false,
+  "production_defaults_changed": false,
+  "training": false,
+  "download": false,
+  "production_read_only_inventory": {
+    "path": "D:\\Projects\\Shalini\\S.H.A.L.I.N.I\\brain\\data\\db\\brain.db",
+    "v4_private_tables": [],
+    "journal_mode": "wal"
+  }
+}

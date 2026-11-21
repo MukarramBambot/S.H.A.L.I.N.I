@@ -31,7 +31,7 @@ _EDGES = {
     RequestState.CONTEXT_READY: {RequestState.GENERATING, RequestState.EXECUTING, RequestState.VERIFYING, RequestState.COMPLETED},
     RequestState.GENERATING: {RequestState.AWAITING_CONSENT, RequestState.EXECUTING, RequestState.VERIFYING},
     RequestState.AWAITING_CONSENT: {RequestState.EXECUTING, RequestState.VERIFYING},
-    RequestState.EXECUTING: {RequestState.AWAITING_CONSENT, RequestState.VERIFYING},
+    RequestState.EXECUTING: {RequestState.AWAITING_CONSENT, RequestState.GENERATING, RequestState.VERIFYING},
     RequestState.VERIFYING: {RequestState.AWAITING_CONSENT, RequestState.EXECUTING, RequestState.COMPLETED},
 }
 

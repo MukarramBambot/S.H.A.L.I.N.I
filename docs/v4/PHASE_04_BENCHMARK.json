@@ -1,0 +1,105 @@
+{
+  "fixture": "nonprivate1000row SQLite fixture; deterministic fake model, no neural/semantic claim",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.14.4 (tags/v3.14.4:23116f9, Apr  7 2026, 14:10:54) [MSC v.1944 64 bit (AMD64)]",
+  "cpu": "Intel Core 5 210H",
+  "logical_cpus": 12,
+  "ram_bytes": 16788951040,
+  "dataset_rows": 1000,
+  "startup_seconds": 0.09740549995331094,
+  "database_bytes_before_seed": 155648,
+  "fts5_supported": true,
+  "seed_content_bytes": {
+    "min": 43,
+    "max": 46,
+    "total": 45390
+  },
+  "database_bytes_after_seed": 1015808,
+  "insert": {
+    "n": 20,
+    "median_seconds": 0.19399925001198426,
+    "min_seconds": 0.08233830000972375,
+    "p95_seconds": 0.4634041999815963
+  },
+  "update": {
+    "n": 20,
+    "median_seconds": 0.20459669997217134,
+    "min_seconds": 0.17494320002151653,
+    "p95_seconds": 0.2802398999920115
+  },
+  "keyword": {
+    "n": 20,
+    "median_seconds": 0.1435899999924004,
+    "min_seconds": 0.09746429999358952,
+    "p95_seconds": 0.22102459997404367
+  },
+  "fts": {
+    "n": 20,
+    "median_seconds": 0.1259612500143703,
+    "min_seconds": 0.1054467000067234,
+    "p95_seconds": 0.26558440004009753
+  },
+  "context_build": {
+    "n": 20,
+    "median_seconds": 0.12648500001523644,
+    "min_seconds": 0.09260859998175874,
+    "p95_seconds": 0.17395619995659217
+  },
+  "model_free_pipeline": {
+    "n": 20,
+    "median_seconds": 0.3579557500197552,
+    "min_seconds": 0.27587599999969825,
+    "p95_seconds": 0.5352281999657862
+  },
+  "concurrent": {
+    "threads": 4,
+    "attempts": 40,
+    "completed": 20,
+    "errors": [
+      "memory_storage_busy",
+      "memory_storage_busy",
+      "memory_storage_busy",
+      "memory_storage_busy",
+      "memory_storage_busy",
+      "memory_storage_busy",
+      "memory_storage_busy",
+      "memory_storage_busy",
+      "memory_storage_busy",
+      "memory_storage_busy",
+      "memory_storage_busy",
+      "memory_storage_busy",
+      "memory_storage_busy",
+      "memory_storage_busy",
+      "memory_storage_busy",
+      "memory_storage_busy",
+      "memory_storage_busy",
+      "memory_storage_busy",
+      "memory_storage_busy",
+      "memory_storage_busy"
+    ],
+    "elapsed_seconds": 0.8822860999498516,
+    "successful_latency": {
+      "n": 20,
+      "median_seconds": 0.08920144999865443,
+      "min_seconds": 0.026062100019771606,
+      "p95_seconds": 0.12324200000148267
+    }
+  },
+  "database_bytes_after": 1073152,
+  "runtime_metrics": {
+    "active": 0,
+    "pending": 0,
+    "model_generations": 0,
+    "tool_operations": 0,
+    "retained_requests": 100,
+    "pending_interrupts": 0,
+    "interrupting_request": null,
+    "live_threads": 3
+  },
+  "restart_integrity_seconds": 0.061824600037653,
+  "memory": {
+    "idle_rss_before": 46907392,
+    "rss_after": 52981760,
+    "peak_working_set": 53964800
+  }
+}

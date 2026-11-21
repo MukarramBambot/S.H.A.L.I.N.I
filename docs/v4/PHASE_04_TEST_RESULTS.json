@@ -1,0 +1,272 @@
+{
+  "baseline_commit": "1cd4ee4c005aca427c35dce0b83627aab82bee4b",
+  "qa_directory": "C:\\Users\\Mukarram\\AppData\\Local\\Temp\\shalini-v4-phase04-7067ddaffd2e41a293de268784690326",
+  "profiles": {
+    "baseline": {
+      "suites": [
+        {
+          "name": "pytest",
+          "errors": "0",
+          "failures": "0",
+          "skipped": "1",
+          "tests": "447",
+          "time": "47.662",
+          "timestamp": "2026-11-21T01:50:12.590466+05:30",
+          "hostname": "LAPTOP-477SRGP5"
+        }
+      ],
+      "failures": []
+    },
+    "full-resource-constrained": {
+      "suites": [
+        {
+          "name": "pytest",
+          "errors": "0",
+          "failures": "10",
+          "skipped": "1",
+          "tests": "493",
+          "time": "202.770",
+          "timestamp": "2026-11-21T09:27:00.777191+05:30",
+          "hostname": "LAPTOP-477SRGP5"
+        }
+      ],
+      "failures": [
+        {
+          "test": "tests.test_llama_backend.TestLlamaBackend::test_brain_retrieves_project_code_and_memory_for_advisory_generation",
+          "traceback": "self = <test_llama_backend.TestLlamaBackend testMethod=test_brain_retrieves_project_code_and_memory_for_advisory_generation>\n\n    def test_brain_retrieves_project_code_and_memory_for_advisory_generation(self):\n        with TemporaryDirectory() as directory, patch.object(LlamaBackend, \"load\", return_value=True):\n            repo = Path(directory)\n            source = repo / \"price.py\"\n            source.write_text(\"def subtotal(price, quantity):\\n    return price + quantity\\n\", encoding=\"utf-8\")\n            store = BrainSQLiteStore(str(repo / \"isolated.db\"))\n>           core = ShaliniBrainCore(project_id=\"shop\", model_path=\"fixture.gguf\", store=store)\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\ntests\\test_llama_backend.py:151: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _\nbrain\\core.py:87: in __init__\n    self._activate_model(startup_cancelled)\nbrain\\core.py:99: in _activate_model\n    self._load_backend(t1_checkpoint if prefer_t1 else qwen_path, prefer_t1=prefer_t1,\nbrain\\core.py:149: in _load_backend\n    self.budget.admit_model(\"t1\" if prefer_t1 else \"qwen\", model_path)\nbrain\\resources\\budget.py:79: in admit_model\n    self.check_memory(estimate, loading=True)\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _\n\nself = <brain.resources.budget.ResourceBudget object at 0x000001C92A27DF90>\nadditional_ram_mb = 128\n\n    def check_memory(self, additional_ram_mb: float = 0.0, *, loading=False):\n        stats = self.monitor.snapshot()\n        ram_mb = stats.get(\"process_ram_mb\", 0) + additional_ram_mb\n        if stats.get(\"available\") and ram_mb > self.profile.max_ram_mb:\n            raise BudgetExceededError(\n                f\"RAM budget exceeded: {ram_mb:.1f} MB > limit {self.profile.max_ram_mb} MB\"\n            )\n        if stats.get(\"available\") and stats[\"system_available_ram_mb\"] < 256 + (additional_ram_mb if loading else 0):\n>           raise BudgetExceededError(\"System memory pressure: insufficient RAM for the operation and 256 MiB reserve.\")\nE           brain.resources.budget.BudgetExceededError: System memory pressure: insufficient RAM for the operation and 256 MiB reserve.\n\nbrain\\resources\\budget.py:117: BudgetExceededError"
+        },
+        {
+          "test": "tests.test_llama_backend.TestLlamaBackend::test_configured_native_failure_stays_unavailable",
+          "traceback": "self = <test_llama_backend.TestLlamaBackend testMethod=test_configured_native_failure_stays_unavailable>\n\n    def test_configured_native_failure_stays_unavailable(self):\n        with patch(\"brain.inference.llama_backend.shutil.which\", return_value=None):\n            with TemporaryDirectory() as directory:\n                store = BrainSQLiteStore(str(Path(directory) / \"brain-test.db\"))\n>               core = ShaliniBrainCore(model_path=\"missing.gguf\", store=store)\n                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\ntests\\test_llama_backend.py:123: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _\nbrain\\core.py:87: in __init__\n    self._activate_model(startup_cancelled)\nbrain\\core.py:99: in _activate_model\n    self._load_backend(t1_checkpoint if prefer_t1 else qwen_path, prefer_t1=prefer_t1,\nbrain\\core.py:149: in _load_backend\n    self.budget.admit_model(\"t1\" if prefer_t1 else \"qwen\", model_path)\nbrain\\resources\\budget.py:79: in admit_model\n    self.check_memory(estimate, loading=True)\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _\n\nself = <brain.resources.budget.ResourceBudget object at 0x000001C92A47CC30>\nadditional_ram_mb = 128\n\n    def check_memory(self, additional_ram_mb: float = 0.0, *, loading=False):\n        stats = self.monitor.snapshot()\n        ram_mb = stats.get(\"process_ram_mb\", 0) + additional_ram_mb\n        if stats.get(\"available\") and ram_mb > self.profile.max_ram_mb:\n            raise BudgetExceededError(\n                f\"RAM budget exceeded: {ram_mb:.1f} MB > limit {self.profile.max_ram_mb} MB\"\n            )\n        if stats.get(\"available\") and stats[\"system_available_ram_mb\"] < 256 + (additional_ram_mb if loading else 0):\n>           raise BudgetExceededError(\"System memory pressure: insufficient RAM for the operation and 256 MiB reserve.\")\nE           brain.resources.budget.BudgetExceededError: System memory pressure: insufficient RAM for the operation and 256 MiB reserve.\n\nbrain\\resources\\budget.py:117: BudgetExceededError"
+        },
+        {
+          "test": "tests.test_llama_backend.TestLlamaBackend::test_new_application_request_reloads_stopped_native_backend",
+          "traceback": "self = <test_llama_backend.TestLlamaBackend testMethod=test_new_application_request_reloads_stopped_native_backend>\n\n    def test_new_application_request_reloads_stopped_native_backend(self):\n        with TemporaryDirectory() as directory, patch.object(LlamaBackend, \"load\", return_value=True) as load:\n            store = BrainSQLiteStore(str(Path(directory) / \"qa.db\"))\n>           core = ShaliniBrainCore(model_path=\"fixture.gguf\", store=store)\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\ntests\\test_llama_backend.py:132: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _\nbrain\\core.py:87: in __init__\n    self._activate_model(startup_cancelled)\nbrain\\core.py:99: in _activate_model\n    self._load_backend(t1_checkpoint if prefer_t1 else qwen_path, prefer_t1=prefer_t1,\nbrain\\core.py:149: in _load_backend\n    self.budget.admit_model(\"t1\" if prefer_t1 else \"qwen\", model_path)\nbrain\\resources\\budget.py:79: in admit_model\n    self.check_memory(estimate, loading=True)\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _\n\nself = <brain.resources.budget.ResourceBudget object at 0x000001C92A47D6E0>\nadditional_ram_mb = 128\n\n    def check_memory(self, additional_ram_mb: float = 0.0, *, loading=False):\n        stats = self.monitor.snapshot()\n        ram_mb = stats.get(\"process_ram_mb\", 0) + additional_ram_mb\n        if stats.get(\"available\") and ram_mb > self.profile.max_ram_mb:\n            raise BudgetExceededError(\n                f\"RAM budget exceeded: {ram_mb:.1f} MB > limit {self.profile.max_ram_mb} MB\"\n            )\n        if stats.get(\"available\") and stats[\"system_available_ram_mb\"] < 256 + (additional_ram_mb if loading else 0):\n>           raise BudgetExceededError(\"System memory pressure: insufficient RAM for the operation and 256 MiB reserve.\")\nE           brain.resources.budget.BudgetExceededError: System memory pressure: insufficient RAM for the operation and 256 MiB reserve.\n\nbrain\\resources\\budget.py:117: BudgetExceededError"
+        },
+        {
+          "test": "tests.test_llama_backend.TestLlamaBackend::test_reviewed_replacement_verifies_rolls_back_and_records",
+          "traceback": "self = <test_llama_backend.TestLlamaBackend testMethod=test_reviewed_replacement_verifies_rolls_back_and_records>\n\n    def test_reviewed_replacement_verifies_rolls_back_and_records(self):\n        with TemporaryDirectory() as directory, patch.object(LlamaBackend, \"load\", return_value=True):\n            repo = Path(directory)\n            source = repo / \"price.py\"\n            original = \"def subtotal(price, quantity):\\n    return price + quantity\\n\"\n            source.write_text(original, encoding=\"utf-8\")\n            store = BrainSQLiteStore(str(repo / \"isolated.db\"))\n>           core = ShaliniBrainCore(project_id=\"shop\", model_path=\"fixture.gguf\", store=store)\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\ntests\\test_llama_backend.py:191: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _\nbrain\\core.py:87: in __init__\n    self._activate_model(startup_cancelled)\nbrain\\core.py:99: in _activate_model\n    self._load_backend(t1_checkpoint if prefer_t1 else qwen_path, prefer_t1=prefer_t1,\nbrain\\core.py:149: in _load_backend\n    self.budget.admit_model(\"t1\" if prefer_t1 else \"qwen\", model_path)\nbrain\\resources\\budget.py:79: in admit_model\n    self.check_memory(estimate, loading=True)\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _\n\nself = <brain.resources.budget.ResourceBudget object at 0x000001C92A451EB0>\nadditional_ram_mb = 128\n\n    def check_memory(self, additional_ram_mb: float = 0.0, *, loading=False):\n        stats = self.monitor.snapshot()\n        ram_mb = stats.get(\"process_ram_mb\", 0) + additional_ram_mb\n        if stats.get(\"available\") and ram_mb > self.profile.max_ram_mb:\n            raise BudgetExceededError(\n                f\"RAM budget exceeded: {ram_mb:.1f} MB > limit {self.profile.max_ram_mb} MB\"\n            )\n        if stats.get(\"available\") and stats[\"system_available_ram_mb\"] < 256 + (additional_ram_mb if loading else 0):\n>           raise BudgetExceededError(\"System memory pressure: insufficient RAM for the operation and 256 MiB reserve.\")\nE           brain.resources.budget.BudgetExceededError: System memory pressure: insufficient RAM for the operation and 256 MiB reserve.\n\nbrain\\resources\\budget.py:117: BudgetExceededError"
+        },
+        {
+          "test": "tests.test_brain_task_state.TaskStateTests::test_cancel_and_deadline",
+          "traceback": "self = <test_brain_task_state.TaskStateTests testMethod=test_cancel_and_deadline>\n\n    def test_cancel_and_deadline(self):\n        started, release = Event(), Event()\n        generated = GenerationResult(\"answer\", 10, 1, 11, 0.1, 10)\n        results = []\n    \n        def wait(*args, **kwargs):\n            started.set()\n            release.wait(2)\n            return generated\n    \n        with patch.object(self.core.backend, \"generate\", side_effect=wait):\n            worker = Thread(target=lambda: results.append(self.core.ask(\"hello\")))\n            worker.start()\n            try:\n>               self.assertTrue(started.wait(2))\nE               AssertionError: False is not true\n\ntests\\test_brain_task_state.py:57: AssertionError"
+        },
+        {
+          "test": "tests.test_brain_task_state.TaskStateTests::test_stages_and_tool_budget",
+          "traceback": "self = <test_brain_task_state.TaskStateTests testMethod=test_stages_and_tool_budget>\n\n    def test_stages_and_tool_budget(self):\n        generated = GenerationResult(\"answer\", 10, 1, 11, 0.1, 10)\n        with patch.object(self.core.backend, \"generate\", return_value=generated) as generate:\n>           result = self.core.ask(\"hello\", max_tokens=17)\n                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\ntests\\test_brain_task_state.py:23: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _\nbrain\\core.py:178: in ask\n    result = self._ask(prompt, authorized_tool, task, _request)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nbrain\\core.py:691: in _ask\n    check_resources()\nbrain\\core.py:690: in check_resources\n    self.budget.check_memory(inference_resources.get(\"process_ram_mb\", 0.0))\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _\n\nself = <brain.resources.budget.ResourceBudget object at 0x000001C92A4969C0>\nadditional_ram_mb = 0.0\n\n    def check_memory(self, additional_ram_mb: float = 0.0, *, loading=False):\n        stats = self.monitor.snapshot()\n        ram_mb = stats.get(\"process_ram_mb\", 0) + additional_ram_mb\n        if stats.get(\"available\") and ram_mb > self.profile.max_ram_mb:\n            raise BudgetExceededError(\n                f\"RAM budget exceeded: {ram_mb:.1f} MB > limit {self.profile.max_ram_mb} MB\"\n            )\n        if stats.get(\"available\") and stats[\"system_available_ram_mb\"] < 256 + (additional_ram_mb if loading else 0):\n>           raise BudgetExceededError(\"System memory pressure: insufficient RAM for the operation and 256 MiB reserve.\")\nE           brain.resources.budget.BudgetExceededError: System memory pressure: insufficient RAM for the operation and 256 MiB reserve.\n\nbrain\\resources\\budget.py:117: BudgetExceededError"
+        },
+        {
+          "test": "tests.test_v4_worker_supervision::test_real_worker_execution_timeout_reaps",
+          "traceback": "def test_real_worker_execution_timeout_reaps():\n        s=ReadWorkerSupervisor(_entry=faults.stalled)\n>       with pytest.raises(ContractError,match='deadline_exceeded|worker_unresponsive'): invoke(s,seconds=.3)\n                                                                                         ^^^^^^^^^^^^^^^^^^^^\n\ntests\\test_v4_worker_supervision.py:100: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _\ntests\\test_v4_worker_supervision.py:28: in invoke\n    return s.read(path, rid, check_until(token, deadline), lambda: max(.001, deadline - monotonic()))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _\n\nself = <brain.worker_supervisor.ReadWorkerSupervisor object at 0x000001C92A9F3A50>\npath = 'unused', request_id = 'r'\ncheck = <function check_until.<locals>.check at 0x000001C92A689FE0>\nremaining = <function invoke.<locals>.<lambda> at 0x000001C92A68A090>\n\n    def read(self, path, request_id, check, remaining):\n        if type(path) is not str or len(path) > 4096 or '\\x00' in path:\n            raise ContractError('invalid_worker_request')\n        check()\n        payload = json.dumps({'operation': 'read_text_file', 'path': path}).encode('utf-8')\n        if len(payload) > MAX_IPC:\n            raise ContractError('invalid_worker_request')\n        if not self.slots.acquire(blocking=False):\n            raise ContractError('worker_capacity')\n        owner = None; child = None; job = None; parent = None\n        try:\n            try:\n                job = WindowsJob()\n                parent, child = self.context.Pipe(duplex=True)\n                stop = self.context.Event()\n                process = self.context.Process(target=self.entry, args=(child, stop), daemon=True)\n            except ContractError:\n                raise\n            except Exception:\n                raise ContractError('worker_start_failed') from None\n            owner = _Owned(request_id, process, parent, stop, job)\n            with self.lock:\n                if self.closing:\n                    raise ContractError('shutdown_incomplete')\n                if request_id in self.owned:\n                    raise ContractError('busy')\n                self.owned[request_id] = owner\n            # Overall deadline includes startup; no fallback resets it.\n            deadline = monotonic() + remaining()\n            check()\n            try:\n                process.start()\n                child.close(); child = None\n                job.assign(process.pid); owner.assigned = True\n            except Exception:\n                raise ContractError('worker_start_failed') from None\n            if self._receive(owner, check, min(deadline, monotonic() + 5)) != b'READY/1':\n                raise ContractError('ipc_failure')\n            check()\n            if stop.is_set():\n                raise ContractError('cancelled')\n            parent.send_bytes(payload)\n            response = json.loads(self._receive(owner, check, deadline))\n            check()\n            if (type(response) is not dict or len(response) != 1\n                    or not (set(response) == {'text'} and type(response['text']) is str\n                            and len(response['text']) <= 2000\n                            or set(response) == {'error'} and response['error'] in\n                            ('invalid_worker_request', 'read_transport_failure', 'ipc_failure'))):\n                raise ContractError('ipc_failure')\n            if 'error' in response:\n                raise ContractError(response['error'])\n            return response['text']\n        except (ValueError, TypeError, OSError, EOFError):\n            raise ContractError('ipc_failure') from None\n        finally:\n            if child is not None: child.close()\n            if owner is None:\n                if parent is not None: parent.close()\n                if job is not None: job.close()\n                self.slots.release()\n            elif not self._cleanup(owner):\n                # Never publish successful result when cleanup has not been verified.\n>               raise ContractError('shutdown_incomplete') from None\nE               brain.contracts.api.ContractError: shutdown_incomplete\n\nbrain\\worker_supervisor.py:164: ContractError\n\nDuring handling of the above exception, another exception occurred:\n\n    def test_real_worker_execution_timeout_reaps():\n        s=ReadWorkerSupervisor(_entry=faults.stalled)\n>       with pytest.raises(ContractError,match='deadline_exceeded|worker_unresponsive'): invoke(s,seconds=.3)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE       AssertionError: Regex pattern did not match.\nE         Expected regex: 'deadline_exceeded|worker_unresponsive'\nE         Actual message: 'shutdown_incomplete'\n\ntests\\test_v4_worker_supervision.py:100: AssertionError"
+        },
+        {
+          "test": "tests.test_v4_worker_supervision::test_real_job_kills_descendant_after_worker_parent_exits",
+          "traceback": "def test_real_job_kills_descendant_after_worker_parent_exits():\n        s=ReadWorkerSupervisor(_entry=faults.descendant)\n>       child=int(invoke(s))\n                  ^^^^^^^^^\n\ntests\\test_v4_worker_supervision.py:106: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _\ntests\\test_v4_worker_supervision.py:28: in invoke\n    return s.read(path, rid, check_until(token, deadline), lambda: max(.001, deadline - monotonic()))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _\n\nself = <brain.worker_supervisor.ReadWorkerSupervisor object at 0x000001C92CA60C50>\npath = 'unused', request_id = 'r'\ncheck = <function check_until.<locals>.check at 0x000001C92A8F1C70>\nremaining = <function invoke.<locals>.<lambda> at 0x000001C92A8F1590>\n\n    def read(self, path, request_id, check, remaining):\n        if type(path) is not str or len(path) > 4096 or '\\x00' in path:\n            raise ContractError('invalid_worker_request')\n        check()\n        payload = json.dumps({'operation': 'read_text_file', 'path': path}).encode('utf-8')\n        if len(payload) > MAX_IPC:\n            raise ContractError('invalid_worker_request')\n        if not self.slots.acquire(blocking=False):\n            raise ContractError('worker_capacity')\n        owner = None; child = None; job = None; parent = None\n        try:\n            try:\n                job = WindowsJob()\n                parent, child = self.context.Pipe(duplex=True)\n                stop = self.context.Event()\n                process = self.context.Process(target=self.entry, args=(child, stop), daemon=True)\n            except ContractError:\n                raise\n            except Exception:\n                raise ContractError('worker_start_failed') from None\n            owner = _Owned(request_id, process, parent, stop, job)\n            with self.lock:\n                if self.closing:\n                    raise ContractError('shutdown_incomplete')\n                if request_id in self.owned:\n                    raise ContractError('busy')\n                self.owned[request_id] = owner\n            # Overall deadline includes startup; no fallback resets it.\n            deadline = monotonic() + remaining()\n            check()\n            try:\n                process.start()\n                child.close(); child = None\n                job.assign(process.pid); owner.assigned = True\n            except Exception:\n                raise ContractError('worker_start_failed') from None\n            if self._receive(owner, check, min(deadline, monotonic() + 5)) != b'READY/1':\n                raise ContractError('ipc_failure')\n            check()\n            if stop.is_set():\n                raise ContractError('cancelled')\n            parent.send_bytes(payload)\n            response = json.loads(self._receive(owner, check, deadline))\n            check()\n            if (type(response) is not dict or len(response) != 1\n                    or not (set(response) == {'text'} and type(response['text']) is str\n                            and len(response['text']) <= 2000\n                            or set(response) == {'error'} and response['error'] in\n                            ('invalid_worker_request', 'read_transport_failure', 'ipc_failure'))):\n                raise ContractError('ipc_failure')\n            if 'error' in response:\n                raise ContractError(response['error'])\n            return response['text']\n        except (ValueError, TypeError, OSError, EOFError):\n            raise ContractError('ipc_failure') from None\n        finally:\n            if child is not None: child.close()\n            if owner is None:\n                if parent is not None: parent.close()\n                if job is not None: job.close()\n                self.slots.release()\n            elif not self._cleanup(owner):\n                # Never publish successful result when cleanup has not been verified.\n>               raise ContractError('shutdown_incomplete') from None\nE               brain.contracts.api.ContractError: shutdown_incomplete\n\nbrain\\worker_supervisor.py:164: ContractError"
+        },
+        {
+          "test": "tests.test_v4_backends::test_context_and_explicit_selection_fail_before_model[req0-context_limit_exceeded]",
+          "traceback": "setup = <function setup.<locals>.create at 0x000001C92CC5A2A0>\nreq = BrainRequest(metadata=RequestMetadata(request_id='r', session_id='s', project_id='p', user_id='u', trace_id='r'), cont...=ContextLimits(context_tokens=128, output_tokens=127), source='text', project_root=None, api_version='shalini.brain/1')\ncode = 'context_limit_exceeded'\n\n    @pytest.mark.parametrize('req,code',[(request(output=127,context=128,text='abc'), 'context_limit_exceeded'),\n                                      (request(selection=ModelSelection('qwen')), 'backend_not_allowed')])\n    def test_context_and_explicit_selection_fail_before_model(setup,req,code):\n>       runtime,manager=setup();assert complete(runtime,req).response.error.code==code\n                                       ^^^^^^^^^^^^^^^^^^^^^\n\ntests\\test_v4_backends.py:154: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _\ntests\\test_v4_backends.py:75: in complete\n    def complete(runtime,req=None):return runtime.submit(req or request(),route='model').result(4)\n                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nbrain\\contracts\\lifecycle_runtime.py:155: in submit\n    remaining = request.remaining(self.clock)\n                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _\n\nself = BrainRequest(metadata=RequestMetadata(request_id='r', session_id='s', project_id='p', user_id='u', trace_id='r'), cont...=ContextLimits(context_tokens=128, output_tokens=127), source='text', project_root=None, api_version='shalini.brain/1')\nclock = <brain.contracts.adapters.MonotonicClock object at 0x000001C92BB816D0>\n\n    def remaining(self, clock: Clock) -> float:\n        if self.cancellation.cancelled:\n            raise ContractError(\"cancelled\")\n        remaining = self.deadline - clock.now()\n        if remaining <= 0:\n>           raise ContractError(\"deadline_exceeded\")\nE           brain.contracts.api.ContractError: deadline_exceeded\n\nbrain\\contracts\\api.py:114: ContractError"
+        },
+        {
+          "test": "tests.test_v4_backends::test_context_and_explicit_selection_fail_before_model[req1-backend_not_allowed]",
+          "traceback": "setup = <function setup.<locals>.create at 0x000001C92CC5A8D0>\nreq = BrainRequest(metadata=RequestMetadata(request_id='r', session_id='s', project_id='p', user_id='u', trace_id='r'), cont...=ContextLimits(context_tokens=1024, output_tokens=16), source='text', project_root=None, api_version='shalini.brain/1')\ncode = 'backend_not_allowed'\n\n    @pytest.mark.parametrize('req,code',[(request(output=127,context=128,text='abc'), 'context_limit_exceeded'),\n                                      (request(selection=ModelSelection('qwen')), 'backend_not_allowed')])\n    def test_context_and_explicit_selection_fail_before_model(setup,req,code):\n>       runtime,manager=setup();assert complete(runtime,req).response.error.code==code\n                                       ^^^^^^^^^^^^^^^^^^^^^\n\ntests\\test_v4_backends.py:154: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _\ntests\\test_v4_backends.py:75: in complete\n    def complete(runtime,req=None):return runtime.submit(req or request(),route='model').result(4)\n                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nbrain\\contracts\\lifecycle_runtime.py:155: in submit\n    remaining = request.remaining(self.clock)\n                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _\n\nself = BrainRequest(metadata=RequestMetadata(request_id='r', session_id='s', project_id='p', user_id='u', trace_id='r'), cont...=ContextLimits(context_tokens=1024, output_tokens=16), source='text', project_root=None, api_version='shalini.brain/1')\nclock = <brain.contracts.adapters.MonotonicClock object at 0x000001C92CA31900>\n\n    def remaining(self, clock: Clock) -> float:\n        if self.cancellation.cancelled:\n            raise ContractError(\"cancelled\")\n        remaining = self.deadline - clock.now()\n        if remaining <= 0:\n>           raise ContractError(\"deadline_exceeded\")\nE           brain.contracts.api.ContractError: deadline_exceeded\n\nbrain\\contracts\\api.py:114: ContractError"
+        }
+      ]
+    },
+    "full-deterministic": {
+      "suites": [
+        {
+          "name": "pytest",
+          "errors": "0",
+          "failures": "0",
+          "skipped": "1",
+          "tests": "494",
+          "time": "157.416",
+          "timestamp": "2026-11-21T09:34:27.361690+05:30",
+          "hostname": "LAPTOP-477SRGP5"
+        }
+      ],
+      "failures": []
+    },
+    "targeted-final": {
+      "suites": [
+        {
+          "name": "pytest",
+          "errors": "0",
+          "failures": "0",
+          "skipped": "0",
+          "tests": "131",
+          "time": "11.947",
+          "timestamp": "2026-11-21T23:54:21.873659+05:30",
+          "hostname": "LAPTOP-477SRGP5"
+        }
+      ],
+      "failures": []
+    },
+    "full-final": {
+      "suites": [
+        {
+          "name": "pytest",
+          "errors": "0",
+          "failures": "0",
+          "skipped": "1",
+          "tests": "494",
+          "time": "25.314",
+          "timestamp": "2026-11-21T23:54:56.141798+05:30",
+          "hostname": "LAPTOP-477SRGP5"
+        }
+      ],
+      "command": {
+        "args": [
+          "C:\\Users\\Mukarram\\AppData\\Local\\Temp\\shalini-v4-phase006-738d218dd52f4dc4a75b7bb7be43fd35\\test-venv\\Scripts\\python.exe",
+          "-m",
+          "pytest",
+          "-p",
+          "tests.execution_plugin",
+          "-q",
+          "test_brain_v1.py",
+          "tests/test_llama_backend.py",
+          "tests/test_brain_task_state.py",
+          "tests/test_brain_memory_manager.py",
+          "tests/test_shalini_t1.py",
+          "tests/test_brain_computer.py",
+          "tests/test_brain_resources.py",
+          "tests/test_strict_write.py",
+          "tests/test_unified_application.py",
+          "tests/test_phase04_workflow.py",
+          "tests/test_phase05_memory.py",
+          "tests/test_phase07_resources.py",
+          "tests/test_legacy_authorization.py",
+          "tests/test_v4_contracts.py",
+          "tests/test_v4_lifecycle.py",
+          "tests/test_v4_lifecycle_hardening.py",
+          "tests/test_v4_replay_retention.py",
+          "tests/test_v4_closure.py",
+          "tests/test_v4_execution_paths.py",
+          "tests/test_v4_worker_supervision.py",
+          "tests/test_v4_backends.py",
+          "tests/test_v4_memory.py",
+          "-k",
+          "not ShaliniT1Tests and not test_tensorflow_transformer_architecture",
+          "--junitxml=C:\\Users\\Mukarram\\AppData\\Local\\Temp\\shalini-v4-phase04-7067ddaffd2e41a293de268784690326\\full-final.xml"
+        ],
+        "returncode": 0
+      },
+      "summary": "448 passed, 1 skipped, 6 deselected, 45 subtests passed in25.32s; no budget plugin"
+    }
+  },
+  "baseline-command": {
+    "args": [
+      "C:\\Users\\Mukarram\\AppData\\Local\\Temp\\shalini-v4-phase006-738d218dd52f4dc4a75b7bb7be43fd35\\test-venv\\Scripts\\python.exe",
+      "-m",
+      "pytest",
+      "-p",
+      "tests.execution_plugin",
+      "-q",
+      "test_brain_v1.py",
+      "tests/test_llama_backend.py",
+      "tests/test_brain_task_state.py",
+      "tests/test_brain_memory_manager.py",
+      "tests/test_shalini_t1.py",
+      "tests/test_brain_computer.py",
+      "tests/test_brain_resources.py",
+      "tests/test_strict_write.py",
+      "tests/test_unified_application.py",
+      "tests/test_phase04_workflow.py",
+      "tests/test_phase05_memory.py",
+      "tests/test_phase07_resources.py",
+      "tests/test_legacy_authorization.py",
+      "tests/test_v4_contracts.py",
+      "tests/test_v4_lifecycle.py",
+      "tests/test_v4_lifecycle_hardening.py",
+      "tests/test_v4_replay_retention.py",
+      "tests/test_v4_closure.py",
+      "tests/test_v4_execution_paths.py",
+      "tests/test_v4_worker_supervision.py",
+      "tests/test_v4_backends.py",
+      "-k",
+      "not ShaliniT1Tests and not test_tensorflow_transformer_architecture",
+      "--junitxml=C:\\Users\\Mukarram\\AppData\\Local\\Temp\\shalini-v4-phase04-7067ddaffd2e41a293de268784690326\\baseline.xml"
+    ],
+    "returncode": 0
+  },
+  "full-command": {
+    "args": [
+      "C:\\Users\\Mukarram\\AppData\\Local\\Temp\\shalini-v4-phase006-738d218dd52f4dc4a75b7bb7be43fd35\\test-venv\\Scripts\\python.exe",
+      "-m",
+      "pytest",
+      "-p",
+      "tests.execution_plugin",
+      "-q",
+      "test_brain_v1.py",
+      "tests/test_llama_backend.py",
+      "tests/test_brain_task_state.py",
+      "tests/test_brain_memory_manager.py",
+      "tests/test_shalini_t1.py",
+      "tests/test_brain_computer.py",
+      "tests/test_brain_resources.py",
+      "tests/test_strict_write.py",
+      "tests/test_unified_application.py",
+      "tests/test_phase04_workflow.py",
+      "tests/test_phase05_memory.py",
+      "tests/test_phase07_resources.py",
+      "tests/test_legacy_authorization.py",
+      "tests/test_v4_contracts.py",
+      "tests/test_v4_lifecycle.py",
+      "tests/test_v4_lifecycle_hardening.py",
+      "tests/test_v4_replay_retention.py",
+      "tests/test_v4_closure.py",
+      "tests/test_v4_execution_paths.py",
+      "tests/test_v4_worker_supervision.py",
+      "tests/test_v4_backends.py",
+      "tests/test_v4_memory.py",
+      "-k",
+      "not ShaliniT1Tests and not test_tensorflow_transformer_architecture",
+      "--junitxml=C:\\Users\\Mukarram\\AppData\\Local\\Temp\\shalini-v4-phase04-7067ddaffd2e41a293de268784690326\\full.xml"
+    ],
+    "returncode": 1
+  },
+  "full-deterministic-command": {
+    "args": [
+      "C:\\Users\\Mukarram\\AppData\\Local\\Temp\\shalini-v4-phase006-738d218dd52f4dc4a75b7bb7be43fd35\\test-venv\\Scripts\\python.exe",
+      "-m",
+      "pytest",
+      "-p",
+      "tests.execution_plugin",
+      "-p",
+      "tests.v4_budget_plugin",
+      "-q",
+      "test_brain_v1.py",
+      "tests/test_llama_backend.py",
+      "tests/test_brain_task_state.py",
+      "tests/test_brain_memory_manager.py",
+      "tests/test_shalini_t1.py",
+      "tests/test_brain_computer.py",
+      "tests/test_brain_resources.py",
+      "tests/test_strict_write.py",
+      "tests/test_unified_application.py",
+      "tests/test_phase04_workflow.py",
+      "tests/test_phase05_memory.py",
+      "tests/test_phase07_resources.py",
+      "tests/test_legacy_authorization.py",
+      "tests/test_v4_contracts.py",
+      "tests/test_v4_lifecycle.py",
+      "tests/test_v4_lifecycle_hardening.py",
+      "tests/test_v4_replay_retention.py",
+      "tests/test_v4_closure.py",
+      "tests/test_v4_execution_paths.py",
+      "tests/test_v4_worker_supervision.py",
+      "tests/test_v4_backends.py",
+      "tests/test_v4_memory.py",
+      "-k",
+      "not ShaliniT1Tests and not test_tensorflow_transformer_architecture",
+      "--junitxml=C:\\Users\\Mukarram\\AppData\\Local\\Temp\\shalini-v4-phase04-7067ddaffd2e41a293de268784690326\\full-deterministic.xml"
+    ],
+    "returncode": 0
+  },
+  "notes": [
+    "Synthetic headroom is test-only, not hardware admission evidence.",
+    "Earlier ordinary run444passed/3RAM failures retained in full-development-low-memory.log.",
+    "Final ordinary suite passed after unchanged-budget fixture correction."
+  ]
+}
