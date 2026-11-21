@@ -66,6 +66,7 @@ class _Owned:
     cleanup_lock: Lock = field(default_factory=Lock)
     assigned: bool = False
     cleaned: bool = False
+    cleanup_diagnostic: tuple = ()  # stage, elapsed seconds, safe native error number
 
 
 class ReadWorkerSupervisor:
@@ -166,38 +167,54 @@ class ReadWorkerSupervisor:
     def _cleanup(self, owner):
         if not owner.cleanup_lock.acquire(blocking=False):
             return False
+        started = monotonic()
+        stage = "begin"
+        native_error = None
         try:
             if owner.cleaned: return True
+            stage = "signal"
             owner.stop.set()
             p = owner.process
             if p.pid is not None:
+                stage = "initial_join"
                 p.join(.05)
                 # Kill the job even if the parent already exited: descendants may remain.
                 if owner.assigned:
+                    stage = "member_handles"
                     handles = owner.job.member_handles()
                     try:
+                        stage = "terminate_job"
                         owner.job.terminate()
                     except BaseException:
                         owner.job.wait_members(handles, 0)
                         raise
+                    stage = "wait_members"
                     if not owner.job.wait_members(handles): return False
                 elif p.is_alive():
                     p.terminate()  # Before READY release; no reviewed operation started.
+                stage = "parent_join"
                 p.join(.5)
+                stage = "active_members"
                 until = monotonic() + .5
                 while owner.assigned and owner.job.active() and monotonic() < until:
                     sleep(.01)
                 if p.is_alive() or owner.assigned and owner.job.active(): return False
+                stage = "close_process"
                 p.close()
+            stage = "close_handles"
             owner.channel.close(); owner.job.close(); owner.cleaned = True
             with self.lock:
                 if self.owned.get(owner.request_id) is owner:
                     self.owned.pop(owner.request_id)
             self.slots.release()
+            stage = "complete"
             return True
-        except Exception:
+        except Exception as exc:
+            value = getattr(exc, "winerror", None)
+            native_error = value if type(value) is int else None
             return False  # Retained in owned; caller gets SHUTDOWN_INCOMPLETE.
         finally:
+            owner.cleanup_diagnostic = (stage, monotonic() - started, native_error)
             owner.cleanup_lock.release()
 
     def shutdown(self, timeout=.25):

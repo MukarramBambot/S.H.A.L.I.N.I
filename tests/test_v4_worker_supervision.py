@@ -136,7 +136,10 @@ def test_failed_cleanup_retains_owner_and_capacity_until_reconciled(monkeypatch)
     monkeypatch.setattr(WindowsJob,'terminate',lambda self: (_ for _ in ()).throw(OSError('fault')))
     with pytest.raises(ContractError,match='shutdown_incomplete'): invoke(s,path=__file__)
     assert s.shutdown(0)==('r',)
-    owner=s.owned['r']; monkeypatch.setattr(WindowsJob,'terminate',original)
+    owner=s.owned['r']
+    assert owner.cleanup_diagnostic[0]=='terminate_job'
+    assert owner.cleanup_diagnostic[1]>=0 and owner.cleanup_diagnostic[2] is None
+    monkeypatch.setattr(WindowsJob,'terminate',original)
     assert s._cleanup(owner) and not s.shutdown()
 
 

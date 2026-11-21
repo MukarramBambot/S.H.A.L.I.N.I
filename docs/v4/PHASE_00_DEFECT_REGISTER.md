@@ -98,3 +98,5 @@ The table above records the historical Phase00 findings; it is not rewritten as 
 
 
 2026-11-21 — V4 Phase04 PARTIAL checkpoint: scoped durable memory/context/real T1 implemented and verified; final ordinary448pass/1skip/6deselected/45subtests25.32s. Earlier10failures retained; deadline fixture corrected without budget inflation, RAM refusal preserved, two intermittent native worker cleanup causes remain undiagnosed (V4-007 P2 containment diagnostic follow-up). Production defaults/DB untouched; G6/optional/legacy release gates remain. Phase05 CONDITIONAL and NOT STARTED. See docs/v4/PHASE_04_FINAL_ACCEPTANCE.md and .planning/V4-PHASE-04-CHECKPOINT.md.
+
+2026-11-22 — Phase04 closure PARTIAL: bounded per-owner cleanup diagnostics added/tested; ordinary448pass/1skip/6deselected/45subtests23.10s, worker29pass, finite5pairs pass. Original native failure cause remains unknown; V4-007 P2 contained diagnostic follow-up OPEN. Phase02 latest contained PASS supersedes historical partial entries; formal02.5unresolved. Phase05 planning only, implementation NOT approved. See PHASE_04_CLOSURE_ACCEPTANCE.md and V4-CURRENT-STATE.md.

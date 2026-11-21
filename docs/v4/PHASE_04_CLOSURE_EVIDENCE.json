@@ -1,0 +1,81 @@
+{
+  "command": {
+    "args": [
+      "C:\\Users\\Mukarram\\AppData\\Local\\Temp\\shalini-v4-phase006-738d218dd52f4dc4a75b7bb7be43fd35\\test-venv\\Scripts\\python.exe",
+      "-m",
+      "pytest",
+      "-p",
+      "tests.execution_plugin",
+      "-q",
+      "test_brain_v1.py",
+      "tests/test_llama_backend.py",
+      "tests/test_brain_task_state.py",
+      "tests/test_brain_memory_manager.py",
+      "tests/test_shalini_t1.py",
+      "tests/test_brain_computer.py",
+      "tests/test_brain_resources.py",
+      "tests/test_strict_write.py",
+      "tests/test_unified_application.py",
+      "tests/test_phase04_workflow.py",
+      "tests/test_phase05_memory.py",
+      "tests/test_phase07_resources.py",
+      "tests/test_legacy_authorization.py",
+      "tests/test_v4_contracts.py",
+      "tests/test_v4_lifecycle.py",
+      "tests/test_v4_lifecycle_hardening.py",
+      "tests/test_v4_replay_retention.py",
+      "tests/test_v4_closure.py",
+      "tests/test_v4_execution_paths.py",
+      "tests/test_v4_worker_supervision.py",
+      "tests/test_v4_backends.py",
+      "tests/test_v4_memory.py",
+      "-k",
+      "not ShaliniT1Tests and not test_tensorflow_transformer_architecture",
+      "--junitxml=C:\\Users\\Mukarram\\AppData\\Local\\Temp\\shalini-v4-phase04-7067ddaffd2e41a293de268784690326\\closure-full.xml"
+    ],
+    "returncode": 0
+  },
+  "full_log": ".........................................................s......................................... [ 22%]\n........................................................................ [ 38%]\n........................................................................ [ 54%]\n........................................................................ [ 70%]\n........................................................................ [ 86%]\n..............................................................           [100%]\n448 passed, 1 skipped, 6 deselected, 45 subtests passed in 23.10s\n",
+  "worker_log": ".............................                                            [100%]\n29 passed in 3.63s\n",
+  "stress": {
+    "args": [
+      "C:\\Users\\Mukarram\\AppData\\Local\\Temp\\shalini-v4-phase006-738d218dd52f4dc4a75b7bb7be43fd35\\test-venv\\Scripts\\python.exe",
+      "-m",
+      "pytest",
+      "-p",
+      "tests.execution_plugin",
+      "-q",
+      "tests/test_v4_worker_supervision.py::test_real_worker_execution_timeout_reaps",
+      "tests/test_v4_worker_supervision.py::test_real_job_kills_descendant_after_worker_parent_exits"
+    ],
+    "runs": [
+      {
+        "iteration": 1,
+        "returncode": 0,
+        "output": "..                                                                       [100%]\n2 passed in 0.75s\n"
+      },
+      {
+        "iteration": 2,
+        "returncode": 0,
+        "output": "..                                                                       [100%]\n2 passed in 0.73s\n"
+      },
+      {
+        "iteration": 3,
+        "returncode": 0,
+        "output": "..                                                                       [100%]\n2 passed in 0.71s\n"
+      },
+      {
+        "iteration": 4,
+        "returncode": 0,
+        "output": "..                                                                       [100%]\n2 passed in 0.78s\n"
+      },
+      {
+        "iteration": 5,
+        "returncode": 0,
+        "output": "..                                                                       [100%]\n2 passed in 0.74s\n"
+      }
+    ]
+  },
+  "prior_evidence": "PHASE_04_TEST_RESULTS.json; PHASE_04_REAL_T1_RESULTS.json; PHASE_04_BENCHMARK.json",
+  "prior_model_memory_code_changed": false
+}
