@@ -168,3 +168,8 @@ paid datasets, no cloud bills. Details in [docs/BUDGET.md](docs/BUDGET.md).
 - [docs/CODE_OVERVIEW.md](docs/CODE_OVERVIEW.md) — a map of the code
 - [docs/VOICE.md](docs/VOICE.md) · [docs/MODELS_AND_DATASETS.md](docs/MODELS_AND_DATASETS.md) ·
   [docs/ROADMAP.md](docs/ROADMAP.md) · [docs/BUDGET.md](docs/BUDGET.md)
+
+
+## Engineering workflow
+
+Use `.planning/STATE.md` as the authoritative execution checkpoint and `.planning/ROADMAP.md` for phase gates. Inspect briefly, implement coherent source changes, run relevant tests, and report results concisely in chat. Default: do not create new Markdown files or duplicate plans/reports. Update existing authoritative documents when GSD, tooling, security, acceptance, explicit user requests or material recovery needs require durable records. Preserve historical acceptance, licensing, unresolved defect evidence and user-owned files. Never weaken tests or security to reduce effort. Phase05 implementation requires separate approval; consult current state before work.
