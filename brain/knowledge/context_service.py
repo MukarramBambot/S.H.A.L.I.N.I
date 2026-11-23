@@ -209,12 +209,17 @@ class MemoryCore:
         return health
 
 
-def memory_runtime(config,store,claims,permissions,*,model=None,governor=None,on_context=None,priority=('recent','memory')):
+def memory_runtime(config,store,claims,permissions,*,model=None,governor=None,on_context=None,priority=('recent','memory'),reasoning=False):
     from brain.backends.manager import BackendManager
     from brain.contracts.lifecycle_runtime import RequestCoordinator,ProjectServices
     from brain.contracts.lifecycle import LifecycleLimits
     model=model or BackendManager(config,governor=governor,clock=permissions.clock)
-    service=MemoryCore(store,model,permissions,on_context=on_context,priority=priority)
+    if type(reasoning) is not bool:raise ContractError('memory_validation_failed')
+    core_type=MemoryCore
+    if reasoning:
+        from brain.cognition.verified_reasoning import ReasoningCore
+        core_type=ReasoningCore
+    service=core_type(store,model,permissions,on_context=on_context,priority=priority)
     runtime=RequestCoordinator({store.scope.project:ProjectServices(core=service)},claims,permissions.clock,
         LifecycleLimits(active_requests=1,pending_requests=config.pending_requests,model_generations=1,
                         buffered_events=config.buffered_events,context_tokens=config.context_tokens))

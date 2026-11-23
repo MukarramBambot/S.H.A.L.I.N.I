@@ -28,7 +28,7 @@ def request(root,text,output=16):
                         ContextLimits(1024,output),project_root=str(root))
 
 
-def probe(checkpoint):
+def probe(checkpoint, *, reasoning=False):
     checkpoint=checkpoint.absolute();hashes={n:sha256((checkpoint/n).read_bytes()).hexdigest() for n in ('manifest.json','tokenizer.json','model.npz')}
     proc=psutil.Process();rss=proc.memory_info().rss;latest=[None]
     result={'environment':{'platform':platform.platform(),'python':sys.version,'cpu':'Intel Core 5 210H','logical_cpus':psutil.cpu_count(),
@@ -43,7 +43,7 @@ def probe(checkpoint):
         cfg=BackendConfig(checkpoint.parent,checkpoint.name,hashes['manifest.json'])
         governor=ResourceBudget(get_profile('LOW-END'));governor.lease=ModelLease(root/'model.lock')
         def context(a):latest[0]=a
-        runtime,core=memory_runtime(cfg,store,claims,permission,governor=governor,on_context=context,priority=('memory','recent'))
+        runtime,core=memory_runtime(cfg,store,claims,permission,governor=governor,on_context=context,priority=('memory','recent'),reasoning=reasoning)
         def call(op=None,text='planet abc',output=16):
             message='/memory '+json.dumps(op) if op is not None else text
             h=runtime.submit(request(root,message,output),route='core');outcome=h.result(120)
@@ -51,6 +51,10 @@ def probe(checkpoint):
             return outcome
         try:
             call({'action':'create','id':'planet','content':'planet note supplied by user','origin':'user'})
+            if reasoning:
+                response=call(text='/reason '+json.dumps({'version':'shalini.reasoning/1','steps':[{'op':'quote','id':'planet'}]}))
+                assert json.loads(response.response.text)['results'][0]['status']=='grounded'
+                result['reasoning_grounding']=True
             call({'action':'session','enabled':True,'revision':0})
             before=perf_counter();first=call();result['cold_context_generation_seconds']=perf_counter()-before
             assembly=latest[0];native=core.model._adapter.native
@@ -90,7 +94,7 @@ def probe(checkpoint):
             # Restart same DB and scope; session policy/history/facts survive, buffered mode explicit.
             reopened=ContextStore(base,MemoryScope('p','qa','s'));reopened.initialize(root/'unused-restart-backup.db')
             runtime,core=memory_runtime(replace(cfg,streaming=False),reopened,claims,permission,
-                                       governor=governor,on_context=context,priority=('memory','recent'))
+                                       governor=governor,on_context=context,priority=('memory','recent'),reasoning=reasoning)
             saved=call({'action':'get','id':'planet'});assert json.loads(saved.response.text)['content']=='planet note supplied by user'
             assert json.loads(call({'action':'session_get'}).response.text)['enabled']
             at=perf_counter();buffered=call();result['restart_buffered_context_seconds']=perf_counter()-at

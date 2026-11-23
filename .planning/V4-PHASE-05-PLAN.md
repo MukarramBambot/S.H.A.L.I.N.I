@@ -12,3 +12,6 @@ Capability baseline: existing25824parameter synthetic T1, UTF8byte+BOS tokenizer
 05-F tests: missing/conflicting/stale evidence, injection, unsupported category, overflow, cancellation, original deadline, RAM denial, actual T1 prompt transport, held-out accuracy baseline. Maintain ordinary regression/security/real model distinction. Reuse benchmark harness with explicit dataset/capability scope.
 
 Implementation gate: review Phase04 unresolved cleanup diagnostics and approve Phase05 separately. First approved work unit should be capability/evidence contract tests against existing APIs, before adding a routing path. No new dependencies, training, weights, framework or production default change proposed.
+
+
+2026-11-24 authorization supersedes prior NOT-granted status: explicit complete directive permits opt-in development with Phase04PARTIAL/V4-007OPEN/containment active/production blocked. First implemented milestone: versioned bounded contracts, four independent allowlisted steps, exact rational calculation/equality, authorized quotation/lookup, conservative conflict/uncertainty and unchanged realT1 delegation.478ordinary passes,30new cases; real probe passed. Remaining full-plan work: dependency-aware reuse of existing workflow execution and broader structured claim verification with independent held-out evaluation. Current05PARTIAL; no06.
