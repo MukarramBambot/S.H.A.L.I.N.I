@@ -22,9 +22,9 @@ class VerificationResult:
     version: str = VERSION
     def __post_init__(self):
         if (self.version != VERSION or self.status not in
-                ('verified', 'grounded', 'unverified', 'conflicted', 'unsupported', 'missing', 'clarification_required')
+                ('verified', 'grounded', 'unverified', 'conflicted', 'unsupported', 'missing', 'clarification_required', 'failed', 'blocked')
                 or type(self.value) is not str or len(self.value.encode('utf-8')) > 8192
-                or self.check not in ('rational_arithmetic', 'typed_equality', 'source_match', 'none')
-                or self.status == 'verified' and self.check not in ('rational_arithmetic', 'typed_equality')
+                or self.check not in ('rational_arithmetic', 'typed_equality', 'source_match', 'structured_check', 'none')
+                or self.status == 'verified' and self.check not in ('rational_arithmetic', 'typed_equality', 'structured_check')
                 or self.status == 'grounded' and self.check != 'source_match'):
             raise ContractError('invalid_request')

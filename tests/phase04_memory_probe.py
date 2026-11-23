@@ -55,6 +55,26 @@ def probe(checkpoint, *, reasoning=False):
                 response=call(text='/reason '+json.dumps({'version':'shalini.reasoning/1','steps':[{'op':'quote','id':'planet'}]}))
                 assert json.loads(response.response.text)['results'][0]['status']=='grounded'
                 result['reasoning_grounding']=True
+                import statistics
+                call({'action':'create','id':'structured','content':'{"attempts":3}'})
+                workflows={
+                    'arithmetic':[{'op':'calculate','expression':'123.125 / 7'}],
+                    'dependent':[{'step_id':'a','op':'calculate','expression':'6+4'},
+                                 {'step_id':'b','op':'calculate','operator':'*','left':{'ref':'a'},'right':3},
+                                 {'op':'compare','operator':'eq','left':{'ref':'b'},'right':30}],
+                    'structured':[{'step_id':'a','op':'field','id':'structured','field':'attempts'},
+                                  {'op':'compare','operator':'eq','left':{'ref':'a'},'right':3}],
+                    'quotation':[{'op':'quote','id':'planet'}]}
+                result['reasoning_benchmark']={}
+                for name,steps in workflows.items():
+                    samples=[]
+                    for _ in range(20):
+                        at=perf_counter()
+                        verified=call(text='/reason '+json.dumps({'version':'shalini.reasoning/1','steps':steps}))
+                        samples.append(perf_counter()-at)
+                        assert all(x['status'] in ('verified','grounded') for x in json.loads(verified.response.text)['results'])
+                    result['reasoning_benchmark'][name]={'n':20,'p50_seconds':statistics.median(samples),'p95_seconds':sorted(samples)[18]}
+
             call({'action':'session','enabled':True,'revision':0})
             before=perf_counter();first=call();result['cold_context_generation_seconds']=perf_counter()-before
             assembly=latest[0];native=core.model._adapter.native
