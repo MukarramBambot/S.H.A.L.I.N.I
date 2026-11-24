@@ -209,7 +209,7 @@ class MemoryCore:
         return health
 
 
-def memory_runtime(config,store,claims,permissions,*,model=None,governor=None,on_context=None,priority=('recent','memory'),reasoning=False):
+def memory_runtime(config,store,claims,permissions,*,model=None,governor=None,on_context=None,priority=('recent','memory'),reasoning=False,capabilities=None):
     from brain.backends.manager import BackendManager
     from brain.contracts.lifecycle_runtime import RequestCoordinator,ProjectServices
     from brain.contracts.lifecycle import LifecycleLimits
@@ -220,6 +220,10 @@ def memory_runtime(config,store,claims,permissions,*,model=None,governor=None,on
         from brain.cognition.verified_reasoning import ReasoningCore
         core_type=ReasoningCore
     service=core_type(store,model,permissions,on_context=on_context,priority=priority)
+    if capabilities is not None:
+        from tools.capabilities import CapabilityRegistry
+        if not reasoning or type(capabilities) is not CapabilityRegistry:raise ContractError('invalid_tool_arguments')
+        service.capabilities=capabilities
     runtime=RequestCoordinator({store.scope.project:ProjectServices(core=service)},claims,permissions.clock,
         LifecycleLimits(active_requests=1,pending_requests=config.pending_requests,model_generations=1,
                         buffered_events=config.buffered_events,context_tokens=config.context_tokens))

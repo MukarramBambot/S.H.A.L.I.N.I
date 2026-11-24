@@ -133,6 +133,8 @@ class StrictPermissionAdapter:
             result = execute_strict_write(dict(call.arguments), context, confirm)
             if result["status"] != "verified":
                 request.remaining(self.clock)
+            if result.get("observation_error"):
+                return ToolResult("unknown", error=ErrorInfo("commit_outcome_unknown"))
             error = ErrorInfo(result["error"]) if result.get("error") else None
             return ToolResult(result["status"], error=error)
         except Exception as exc:

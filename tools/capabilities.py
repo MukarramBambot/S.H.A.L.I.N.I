@@ -1,0 +1,67 @@
+"""Static opt-in capabilities; existing authority, Windows handles and journal.
+
+No executable/plugin loading. Class E native filesystem calls stay owned by the
+existing Core worker; cancellation fences publication, never kills a thread.
+"""
+from dataclasses import asdict
+from types import MappingProxyType
+from hashlib import sha256
+from brain.contracts import ContractError, ToolCall
+from brain.contracts.tools import ToolSpec
+from brain.contracts.memory import require_memory_admission
+from tools.strict_write import WriteContext, prepare_request, _writer, WriteRejected, _filesystem_error
+
+_SPECS=(ToolSpec('read_text_file',('path',),'read'),ToolSpec('file_metadata',('path',),'read'),
+        ToolSpec('write_text_file',('path','content'),'write'))
+
+class CapabilityRegistry:
+    def __init__(self, specs=_SPECS, *, enabled=None):
+        entries={}
+        for spec in specs:
+            if type(spec) is not ToolSpec or spec not in _SPECS or spec.name in entries:raise ContractError('invalid_tool_arguments')
+            entries[spec.name]=spec
+        allowed=frozenset(entries if enabled is None else enabled)
+        if not allowed<=entries.keys():raise ContractError('tool_not_authorized')
+        self._entries=MappingProxyType(entries);self._enabled=allowed
+    def lookup(self,name):
+        if type(name) is not str or name not in self._enabled:raise ContractError('tool_not_authorized')
+        return self._entries[name]
+    def discover(self,core,request):
+        require_memory_admission(request);core._check(request)
+        return tuple(asdict(self._entries[x]) for x in sorted(self._enabled))
+    def execute(self,core,request,name,arguments):
+        require_memory_admission(request);core._check(request);core.model._check(request)
+        spec=self.lookup(name)
+        if type(arguments) is not dict or set(arguments)!=set(spec.arguments) or any(type(x) is not str for x in arguments.values()):
+            raise ContractError('invalid_tool_arguments')
+        permission=core.permissions
+        if spec.effect=='write':
+            result=permission.authorize_and_execute(ToolCall(name,arguments),request)
+            if result.status!='verified':raise ContractError(result.error.code if result.error else 'tool_execution_failed')
+            # strict writer independently checked bytes before reporting COMMITTED.
+            return {'effect':'verified','sha256':sha256(arguments['content'].encode()).hexdigest()}
+        root,confirm=permission.root,permission.confirm
+        if not callable(confirm):raise ContractError('authorization_required')
+        expires=min(request.deadline,core.clock.now()+60)
+        def check():
+            core._check(request);core.model._check(request)
+            if permission.root!=root or permission.confirm is not confirm or core.clock.now()>=expires:
+                raise ContractError('authorization_required')
+        context=WriteContext(root,request.metadata.request_id,request.metadata.user_id,request.cancellation.event,permission.scope_current)
+        try:
+            target=prepare_request({'path':arguments['path'],'content':''},context).target
+            check()
+            if confirm(name,{'target':str(target),'effect':'read','request_id':request.metadata.request_id,
+                             'session':request.metadata.session_id},request.metadata.user_id) is not True:
+                raise ContractError('authorization_required')
+            check();writer=_writer();before=writer.snapshot(target)
+            if before[1] is None:raise ContractError('file_not_found')
+            text=writer.read_text(target)
+            after=writer.snapshot(target);check()
+            if before!=after:raise ContractError('stale_target')
+            if len(text.encode('utf-8'))>4096:raise ContractError('output_limit')
+            return ({'text':text,'sha256':sha256(text.encode()).hexdigest()} if name=='read_text_file'
+                    else {'bytes':len(text.encode()),'sha256':sha256(text.encode()).hexdigest()})
+        except WriteRejected as exc:raise ContractError(exc.category) from exc
+        except UnicodeError as exc:raise ContractError('invalid_encoding') from exc
+        except OSError as exc:raise ContractError(_filesystem_error(exc)) from exc

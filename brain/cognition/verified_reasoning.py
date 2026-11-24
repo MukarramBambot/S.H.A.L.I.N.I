@@ -58,7 +58,13 @@ class ReasoningCore(MemoryCore):
             else:
                 op = step['op']; actual = None
                 try:
-                    if op == 'calculate':
+                    if op in ('tool','discover_tools'):
+                        registry=getattr(self,'capabilities',None)
+                        if registry is None:raise ContractError('tool_not_authorized')
+                        if op=='discover_tools': actual=registry.discover(self,request)
+                        else: actual=registry.execute(self,request,step['name'],step['arguments'])
+                        result=VerificationResult('verified',canonical(actual),'structured_check')
+                    elif op == 'calculate':
                         if 'expression' in step: actual = number(calculate(step['expression']))
                         else:
                             left, right = number(resolve(step['left'])), number(resolve(step['right']))
@@ -133,7 +139,7 @@ class ReasoningCore(MemoryCore):
         yield StreamEvent(request.metadata, 0, 'started')
         try: response = self._reason(request)
         except Exception as exc:
-            code = exc.code if isinstance(exc, ContractError) and exc.code in ERRORS | {'invalid_request','resource_limit','backend_shutdown_incomplete','generation_timeout'} else 'backend_failure'
+            code = exc.code if isinstance(exc, ContractError) and exc.code in ERRORS | {'invalid_request','resource_limit','backend_shutdown_incomplete','generation_timeout','tool_not_authorized','invalid_tool_arguments','tool_execution_failed','file_not_found','stale_target','output_limit','invalid_encoding','file_access_failed','approval_denied','approval_expired','unsafe_target','unsupported_filesystem','commit_outcome_unknown','disk_full','access_denied','filesystem_error','destination_too_large','write_failed'} else 'backend_failure'
             status = code if code in ('cancelled', 'deadline_exceeded') else 'failed'
             response = BrainResponse(request.metadata, status, error=ErrorInfo(code))
         yield StreamEvent(request.metadata, 1, response.status if response.status != 'failed' else 'failed', response=response)
@@ -177,7 +183,7 @@ def typed_equal(left,right):
     return canonical(left)==canonical(right)
 
 def order_steps(steps):
-    fields={'calculate':[{'op','expression'},{'op','operator','left','right'}],
+    fields={'tool':[{'op','name','arguments'}],'discover_tools':[{'op'}],'calculate':[{'op','expression'},{'op','operator','left','right'}],
             'equal':[{'op','left','right'}],'compare':[{'op','operator','left','right'}],
             'all':[{'op','values'}],'any':[{'op','values'}],'contains':[{'op','collection','value'}],
             'quote':[{'op','id'}],'lookup':[{'op','query'}],'field':[{'op','id','field'}],
