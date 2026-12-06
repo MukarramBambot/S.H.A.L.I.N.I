@@ -37,7 +37,7 @@ class CoreHost:
         from .core import ShaliniBrainCore
 
         settings = {}
-        if self.mode == "tools":
+        if self.mode in ("tools", "independent"):
             settings["tool_only"] = True
         elif self.mode == "qwen":
             settings["model_path"] = os.environ.get("SHALINI_GGUF_MODEL")
@@ -51,7 +51,7 @@ class CoreHost:
             if self.mode == "t1" and not settings["t1_checkpoint"]:
                 raise ValueError("Configure BRAIN_CORE_T1_CHECKPOINT for the T1 backend.")
         else:
-            raise ValueError("Select tools, qwen, t1 or auto.")
+            raise ValueError("Select tools, independent, qwen, t1 or auto.")
         settings["defer_model"] = True
         return ShaliniBrainCore(project_id=self.project_id, **settings)
 

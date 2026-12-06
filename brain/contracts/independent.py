@@ -1,5 +1,6 @@
 """Model-free execution contract and resource-only adapter for Independent Brain Core V1."""
 from dataclasses import dataclass
+from enum import Enum
 
 from brain.contracts.adapters import MonotonicClock
 from brain.contracts.api import Clock, ContractError
@@ -8,6 +9,38 @@ from brain.resources.budget import BudgetExceededError, ResourceBudget
 from brain.resources.profiles import get_profile
 
 VERSION = "shalini.independent/1"
+
+
+class OptionalNeuralStatus(str, Enum):
+    """Explicit provider states distinguishing model-free operation from optional neural inference."""
+
+    NO_MODEL_CONFIGURED = "no_model_configured"
+    MODEL_AVAILABLE = "model_available"
+    MODEL_LOADING = "model_loading"
+    MODEL_READY = "model_ready"
+    MODEL_UNAVAILABLE = "model_unavailable"
+    MODEL_FAILED = "model_failed"
+    MODEL_CANCELLED = "model_cancelled"
+    RESOURCE_DENIED = "resource_denied"
+
+
+def classify_neural_status(manager=None, *, available: bool = False, cancelled: bool = False, resource_denied: bool = False) -> OptionalNeuralStatus:
+    if resource_denied:
+        return OptionalNeuralStatus.RESOURCE_DENIED
+    if cancelled:
+        return OptionalNeuralStatus.MODEL_CANCELLED
+    if manager is None:
+        return OptionalNeuralStatus.MODEL_AVAILABLE if available else OptionalNeuralStatus.NO_MODEL_CONFIGURED
+    health = manager.health()
+    if not health.resources_available:
+        return OptionalNeuralStatus.RESOURCE_DENIED
+    if health.last_error:
+        return OptionalNeuralStatus.MODEL_FAILED
+    if health.state == HealthState.INITIALIZING:
+        return OptionalNeuralStatus.MODEL_LOADING
+    if health.state == HealthState.READY:
+        return OptionalNeuralStatus.MODEL_READY
+    return OptionalNeuralStatus.MODEL_UNAVAILABLE
 
 
 @dataclass(frozen=True)
@@ -58,6 +91,11 @@ class CoreResourceAdapter:
             self._health = BackendHealth(state=self._health.state, resources_available=False)
             raise ContractError("resource_limit") from exc
         self._health = BackendHealth(state=self._health.state, resources_available=True)
+
+    def neural_status(self) -> OptionalNeuralStatus:
+        if not self._health.resources_available:
+            return OptionalNeuralStatus.RESOURCE_DENIED
+        return OptionalNeuralStatus.NO_MODEL_CONFIGURED
 
     def stream(self, request, messages):
         raise ContractError("model_not_configured")

@@ -139,10 +139,11 @@ Remaining06gates: directory listing/creation and supervised application executio
 
 ## Milestone Independent Brain Core V1
 
-- Active Phase: IB-03 (Model-free task execution, coding capabilities, and CPU optimization) — **PASS** from `ceaf816`.
-- Phases: IB-01 (PASS), IB-02 (PASS), IB-03 (PASS), IB-04 (not started).
+- Active Phase: IB-04 (Optional neural integration, system hardening, and final acceptance) — **RESTRICTED PASS** from `9fc178a`.
+- Phases: IB-01 (PASS), IB-02 (PASS), IB-03 (PASS), IB-04 (RESTRICTED PASS — physical i3-1215U / 8 GB target & symlink privilege 1314 pending).
 - IB-01 Implementation: `CORE-ONLY` profile & `ResourceBudget.admit_core()`, `ModelFreeConfig` & `CoreResourceAdapter` (`brain/contracts/independent.py`), `CommandRegistry` (`brain/cognition/intent.py`), `DeterministicResponseFormatter` (`brain/cognition/response_formatter.py`), `IndependentCore` & `independent_runtime` (`brain/independent_core.py`).
 - IB-02 Implementation: `SymbolicEngine` (`brain/cognition/symbolic_engine.py`), `GoalPlanner` (`brain/cognition/planner.py`), `SkillRegistry` (`brain/cognition/skill_registry.py`), `KnowledgeGraph` (`brain/knowledge/knowledge_graph.py`), integrated into `IndependentCore` + `CommandRegistry` (`skills`).
 - IB-03 Implementation: `BoundedASTCache`, `analyze_python_source`, `build_dependency_graph`, `inspect_project_via_capabilities` (`brain/coding/project_inspector.py`), `IndependentTaskExecutor` (`brain/cognition/task_executor.py`), `inspect_project` command (`brain/cognition/intent.py`, `brain/independent_core.py`).
-- Verification: `tests/test_ib03_task_execution.py` (3 passed in 0.49s) + combined IB-01/02/03/Core/Reasoning/Capabilities/Memory/Resources regressions (`234 passed in 16.16s`). Benchmark (Core5 210H/15.64 GiB): AST parse median `0.02 ms`, e2e `inspect project .` median `33.51 ms` (`p95 39.16 ms`), 10-run CPU `0.2188 s`, peak working set `~34.8 MiB`.
+- IB-04 Implementation & Acceptance: `OptionalNeuralStatus` & `classify_neural_status` (`brain/contracts/independent.py`), natural phrasing support (`brain/cognition/intent.py`), opt-in `CoreHost(mode="independent")` (`brain/application.py`).
+- Verification: `tests/test_ib01..ib04` (`19 passed in 1.66s`); full ordinary regression (`python -m pytest -q -rs tests`): `669 passed, 0 failed, 1 skipped (symlink 1314), 48 subtests in 68.36s` (earlier run under transient host RAM pressure had 14 `ResourceBudget` refusals). Optional SHALINI-T1 probe PASS (`7.56s` cold, `292.12 ms` warm median, `54.45 ms` cancel median, hashes preserved). Dev-host benchmarks (Core 5 210H / 15.64 GiB): startup `37.08 ms`, idle RSS `33.65 MiB`, peak working set `34.91 MiB`, full workflow median `57.18 ms`.
 - Preserved V4 gates: Phase 04 PARTIAL, Phase 06 RESTRICTED PASS, V4-007 OPEN/contained, Production release BLOCKED, Phase 07 NOT STARTED.

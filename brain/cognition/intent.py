@@ -74,7 +74,7 @@ DEFAULT_SPECS: Tuple[CommandSpec, ...] = (
     CommandSpec("skills", ("skills", "list skills"), (), (), "List reviewed deterministic skills in SkillRegistry."),
     CommandSpec("file_metadata", ("file info", "file metadata", "metadata", "stat"), ("path",), (), "Inspect approved file metadata (requires trusted consent)."),
     CommandSpec("list_directory", ("list directory", "list dir", "ls", "dir"), (), ("path",), "List approved directory entries (requires trusted consent)."),
-    CommandSpec("inspect_project", ("inspect project", "analyze project", "inspect repo"), (), ("path",), "Inspect approved Python project via AST and store verified findings."),
+    CommandSpec("inspect_project", ("inspect my python project", "inspect my project", "inspect project", "analyze project", "inspect repo"), (), ("path",), "Inspect approved Python project via AST and store verified findings."),
     CommandSpec("memory_lookup", ("recall", "search memory", "memory search", "memory lookup"), ("query",), (), "Search explicit scoped project memory."),
 )
 
@@ -140,7 +140,7 @@ class CommandRegistry:
         matched_alias = None
         matched_intent = None
         for alias, intent_name in self._aliases:
-            if lower == alias or lower.startswith(alias + " "):
+            if lower == alias or lower.startswith((alias + " ", alias + ",", alias + ":", alias + ";")):
                 matched_alias = alias
                 matched_intent = intent_name
                 break
@@ -165,14 +165,21 @@ class CommandRegistry:
             return ParsedIntent(COMMAND_CONTRACT_VERSION, "matched", matched_intent, {}, normalized_input=norm)
 
         if matched_intent == "inspect_project":
-            if " save " in remainder:
-                p_part, s_part = remainder.split(" save ", 1)
+            clean_rem = remainder.lstrip(",:; ").strip()
+            if matched_alias in ("inspect my python project", "inspect my project"):
+                save_path = "summary.json" if "save" in clean_rem.lower() else None
+                args = {"path": "."}
+                if save_path is not None:
+                    args["save_summary_path"] = save_path
+                return ParsedIntent(COMMAND_CONTRACT_VERSION, "matched", matched_intent, args, normalized_input=norm)
+            if " save " in clean_rem:
+                p_part, s_part = clean_rem.split(" save ", 1)
                 return ParsedIntent(
                     COMMAND_CONTRACT_VERSION, "matched", matched_intent,
                     {"path": p_part.strip("\"'") or ".", "save_summary_path": s_part.strip("\"'")},
                     normalized_input=norm,
                 )
-            path = remainder.strip("\"'") if remainder else "."
+            path = clean_rem.strip("\"'") if clean_rem else "."
             return ParsedIntent(
                 COMMAND_CONTRACT_VERSION, "matched", matched_intent,
                 {"path": path}, normalized_input=norm,
