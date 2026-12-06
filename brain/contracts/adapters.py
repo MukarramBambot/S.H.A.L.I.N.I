@@ -130,7 +130,8 @@ class StrictPermissionAdapter:
                                    request.cancellation.event, lambda: self.root == root and self.project_id == project
                                    and self.confirm is confirm and self.scope_current()
                                    and (check_active is None or check_active() is None)
-                                   and self.clock.now() < request.deadline)
+                                   and self.clock.now() < request.deadline,
+                                   expires_at=monotonic()+request.remaining(self.clock))
             if call.name == 'create_directory':
                 result = execute_strict_directory(dict(call.arguments), context, confirm,
                                                  remaining=request.remaining(self.clock))

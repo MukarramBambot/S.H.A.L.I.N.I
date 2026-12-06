@@ -61,6 +61,7 @@ class WriteContext:
     caller: str
     cancelled: Event
     scope_current: Callable[[], bool] | None = field(default=None, repr=False)
+    expires_at: float | None = None
 
 
 @dataclass(frozen=True)
@@ -181,12 +182,16 @@ def _check_active(preview):
 
 
 def authorize(preview, confirm):
-    from brain.request_events import report_stage
+    from brain.request_events import report_stage, bind_operation, operation_matches
 
     _check_active(preview)
+    summary = preview.summary()
+    fingerprint = bind_operation(TOOL, summary)
     report_stage("AWAITING_CONSENT")
-    if confirm is None or confirm(TOOL, preview.summary(), preview.context.caller) is not True:
+    if confirm is None or confirm(TOOL, {**summary,'fingerprint':fingerprint}, preview.context.caller) is not True:
         raise WriteRejected("approval_denied")
+    if not operation_matches(TOOL, fingerprint):
+        raise WriteRejected('approval_mismatch')
     _check_active(preview)
     return _Approval(preview)
 
@@ -207,6 +212,8 @@ def commit_approved(writer, approval, context, request):
 
 def execute_strict_write(raw, context, confirm):
     """Return a redacted, structured result. This function never calls the legacy writer."""
+    from brain.contracts import ContractError
+    from brain.request_events import clear_operation
     if type(context) is not WriteContext:
         return {"status": "authorization_required", "error": "authorization_required", "operation": None}
     event = {"tool": TOOL, "task_id": context.task_id, "operation": None,
@@ -217,7 +224,8 @@ def execute_strict_write(raw, context, confirm):
             raise WriteRejected("cancelled")
         request = prepare_request(raw, context)
         writer = _writer()
-        preview = WritePreview(context, request, writer.snapshot(request.target), monotonic() + APPROVAL_SECONDS)
+        expires = min(monotonic() + APPROVAL_SECONDS, context.expires_at or float('inf'))
+        preview = WritePreview(context, request, writer.snapshot(request.target), expires)
         event.update(operation=preview.operation, validation="passed")
         approval = authorize(preview, confirm)
         event.update(authorization="granted", execution="attempted")
@@ -233,6 +241,8 @@ def execute_strict_write(raw, context, confirm):
         return result
     except WriteRejected as exc:
         category = exc.category
+    except ContractError as exc:
+        category = exc.code
     except EOFError:
         context.cancelled.set()
         category = "cancelled"
@@ -244,6 +254,7 @@ def execute_strict_write(raw, context, confirm):
     except Exception:
         category = "internal_error"
     finally:
+        clear_operation()
         if event["execution"] == "committed":
             _record(event)
     if event["validation"] == "pending" and category != "cancelled":
@@ -274,7 +285,7 @@ def _filesystem_error(exc, *, directory=False):
 
 def execute_strict_directory(raw, context, confirm, *, remaining=APPROVAL_SECONDS):
     """One consent-bound leaf creation using existing request journal observations."""
-    from brain.request_events import report_stage, report_committed
+    from brain.request_events import report_stage, report_committed, bind_operation, operation_matches, clear_operation
     from brain.contracts import ContractError
     expires_at = monotonic() + min(APPROVAL_SECONDS, remaining)
     try:
@@ -285,9 +296,13 @@ def execute_strict_directory(raw, context, confirm, *, remaining=APPROVAL_SECOND
         parent = writer.directory_snapshot(request.target.parent)
         preview = WritePreview(context, request, (parent, None), expires_at)
         _check_active(preview)
+        summary = preview.summary()
+        fingerprint = bind_operation('create_directory', summary)
         report_stage('AWAITING_CONSENT')
-        if not callable(confirm) or confirm('create_directory', preview.summary(), context.caller) is not True:
+        if not callable(confirm) or confirm('create_directory', {**summary,'fingerprint':fingerprint}, context.caller) is not True:
             raise WriteRejected('approval_denied')
+        if not operation_matches('create_directory', fingerprint):
+            raise WriteRejected('approval_mismatch')
         _check_active(preview)
         report_stage('EXECUTING')
         writer.create_directory(request.target, parent,
@@ -305,4 +320,6 @@ def execute_strict_directory(raw, context, confirm, *, remaining=APPROVAL_SECOND
         code = 'commit_outcome_unknown'
     except Exception:
         code = 'internal_error'
+    finally:
+        clear_operation()
     return {'status': 'unknown' if code == 'commit_outcome_unknown' else 'rejected', 'error': code}

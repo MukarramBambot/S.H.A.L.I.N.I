@@ -42,19 +42,21 @@ class CapabilityRegistry:
         spec=self.lookup(name)
         if type(arguments) is not dict or set(arguments)!=set(spec.arguments) or any(type(x) is not str for x in arguments.values()):
             raise ContractError('invalid_tool_arguments')
+        arguments=dict(arguments)
+        def check_registry():
+            self.lookup(name)
+            if getattr(core,'capabilities',None) is not self:raise ContractError('tool_not_authorized')
         permission=core.permissions
         if name=='run_approved_program':
             from tools.programs import execute_hostname
             if arguments['program']!='hostname' or self._program is None:raise ContractError('tool_not_authorized')
             policy=self._program
-            return execute_hostname(core,request,policy,lambda:self._program is policy)
+            return execute_hostname(core,request,policy,
+                lambda:self._program is policy and name in self._enabled and getattr(core,'capabilities',None) is self)
         if spec.effect=='write':
-            if name == 'create_directory':
-                def check_mutation():
-                    core._check(request);core.model._check(request)
-                result=permission.authorize_and_execute(ToolCall(name,arguments),request,check_active=check_mutation)
-            else:
-                result=permission.authorize_and_execute(ToolCall(name,arguments),request)
+            def check_mutation():
+                core._check(request);core.model._check(request);check_registry()
+            result=permission.authorize_and_execute(ToolCall(name,arguments),request,check_active=check_mutation)
             if result.status!='verified':raise ContractError(result.error.code if result.error else 'tool_execution_failed')
             # strict writer independently checked bytes before reporting COMMITTED.
             return ({'effect':'verified','type':'directory'} if name == 'create_directory' else
@@ -63,7 +65,7 @@ class CapabilityRegistry:
         if not callable(confirm):raise ContractError('authorization_required')
         expires=min(request.deadline,core.clock.now()+60)
         def check():
-            core._check(request);core.model._check(request)
+            core._check(request);core.model._check(request);check_registry()
             if permission.root!=root or permission.confirm is not confirm or core.clock.now()>=expires:
                 raise ContractError('authorization_required')
         context=WriteContext(root,request.metadata.request_id,request.metadata.user_id,request.cancellation.event,permission.scope_current)

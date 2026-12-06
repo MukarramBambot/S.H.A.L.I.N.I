@@ -245,6 +245,12 @@ class RequestCoordinator:
             h._lifecycle.transition(target)
 
     def _notify(self, h, stage):
+        from brain.request_events import current_operation, clear_operation
+        if stage.startswith('MEMORY_'):
+            clear_operation()
+        binding = current_operation()
+        if binding is not None and not stage.startswith('MEMORY_'):
+            h.current_tool = binding[0]
         if stage in ('MEMORY_AWAITING_CONSENT','MEMORY_CAPTURE','MEMORY_GENERATING') and h.route!='core':
             raise ContractError('invalid_tool_plan')
         if stage=='MEMORY_GENERATING':
@@ -284,6 +290,8 @@ class RequestCoordinator:
                     h.uncertain_effect = True
                     h._diagnostics.append("execution_journal_failure")
                 raise
+            finally:
+                clear_operation()
             if h.route == "core":
                 self._move(h, RequestState.VERIFYING, check=False)
                 h._emit(EventType.TOOL_COMPLETED, status="verified", step=h.step)

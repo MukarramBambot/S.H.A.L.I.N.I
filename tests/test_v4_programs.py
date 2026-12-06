@@ -228,3 +228,19 @@ def test_worker_launch_failure_is_not_identity_success(tmp_path,monkeypatch):
     result=programs.hostname_worker({'operation':'hostname','digest':sha256(executable().read_bytes()).hexdigest(),
         'cwd':str(tmp_path),'observed':json.loads(json.dumps(_writer().directory_snapshot(tmp_path)))},Event())
     assert result=={'error':'program_failed'}
+
+
+def test_program_journal_matches_approved_fingerprint(program_world):
+    make,_=program_world;prompts=[];root,_,_,runtime,_=make(confirm=lambda *a:(prompts.append(a),True)[1])
+    request=req(root,'/reason '+json.dumps({'version':VERSION,'steps':[tool('run_approved_program',program='hostname')]}))
+    assert runtime.submit(request,route='core').result(4).response.error is None
+    row=runtime.claims.inspect(request.metadata.request_id,'p','u')['execution'][0]
+    assert row['tool']=='run_approved_program'
+    assert row['operation_fingerprint']==prompts[0][1]['fingerprint']
+
+
+def test_program_changed_binding_denied_before_launch(program_world,monkeypatch):
+    from brain.request_events import bind_operation
+    make,supervisor=program_world;root,_,_,runtime,_=make(confirm=lambda *a:(bind_operation('create_directory',{}),True)[1])
+    monkeypatch.setattr(supervisor,'hostname',lambda *a:pytest.fail('launched'))
+    assert execute(runtime,root,[tool('run_approved_program',program='hostname')]).response.error.code=='approval_mismatch'

@@ -91,7 +91,7 @@ def hostname_worker(data, stop):
 
 def execute_hostname(core, request, policy, policy_current):
     """Same admission, consent and journal as existing capabilities; no new authority."""
-    from brain.request_events import report_stage, report_committed
+    from brain.request_events import report_stage, report_committed, bind_operation, operation_matches, clear_operation
     from brain.worker_supervisor import supervisor
     permission=core.permissions;root=permission.root;confirm=permission.confirm
     if not callable(confirm):raise ContractError('authorization_required')
@@ -116,16 +116,21 @@ def execute_hostname(core, request, policy, policy_current):
              'project':request.metadata.project_id,'user':request.metadata.user_id,
              'deadline':request.deadline,'approval_expires':expires,'executable':str(executable()),
              'arguments':[],'environment':'SystemRoot/WINDIR only','stdin':'null','output_limit':4096}
-    fingerprint=sha256(json.dumps(binding,sort_keys=True).encode()).hexdigest()
-    report_stage('AWAITING_CONSENT')
-    if confirm('run_approved_program',{**binding,'fingerprint':fingerprint},request.metadata.user_id) is not True:
-        raise ContractError('approval_denied')
-    check();report_stage('EXECUTING')
-    text=supervisor.hostname({'operation':'hostname','digest':policy.sha256,'cwd':str(cwd),
-                             'observed':observed},request.metadata.request_id,check,
-                            lambda:min(request.remaining(core.clock),expires-core.clock.now()))
-    check()
-    if text.casefold()!=socket.gethostname().casefold():raise ContractError('program_verification_failed')
-    if report_committed():raise ContractError('commit_outcome_unknown')
-    return {'program':'hostname','hostname':text,'process':'completed','worker':'settled',
-            'verification':'local_hostname_api','external_effect':'none','fingerprint':fingerprint}
+    fingerprint=bind_operation('run_approved_program',binding)
+    try:
+        report_stage('AWAITING_CONSENT')
+        if confirm('run_approved_program',{**binding,'fingerprint':fingerprint},request.metadata.user_id) is not True:
+            raise ContractError('approval_denied')
+        if not operation_matches('run_approved_program', fingerprint):
+            raise ContractError('approval_mismatch')
+        check();report_stage('EXECUTING')
+        text=supervisor.hostname({'operation':'hostname','digest':policy.sha256,'cwd':str(cwd),
+                                 'observed':observed},request.metadata.request_id,check,
+                                lambda:min(request.remaining(core.clock),expires-core.clock.now()))
+        check()
+        if text.casefold()!=socket.gethostname().casefold():raise ContractError('program_verification_failed')
+        if report_committed():raise ContractError('commit_outcome_unknown')
+        return {'program':'hostname','hostname':text,'process':'completed','worker':'settled',
+                'verification':'local_hostname_api','external_effect':'none','fingerprint':fingerprint}
+    finally:
+        clear_operation()

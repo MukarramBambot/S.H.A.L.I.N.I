@@ -311,7 +311,9 @@ class StrictWriteTests(unittest.TestCase):
 
         with patch.object(writer, "write_exact", side_effect=expire), \
                 patch("tools.strict_write._writer", return_value=writer):
-            self.assert_denied("filesystem_error")
+            # A failed commit acknowledgement is conservatively unknown even
+            # when this fixture independently confirms no bytes were published.
+            self.assert_denied("commit_outcome_unknown")
         self.assertFalse(self.target.exists())
 
     def test_failed_write_cleans_transaction(self):

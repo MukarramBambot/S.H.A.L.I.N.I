@@ -144,6 +144,8 @@ class SQLiteRequestClaims:
                 intent_at REAL NOT NULL,start_at REAL,outcome_at REAL,
                 reconciliation TEXT NOT NULL CHECK(reconciliation IN ('INTENT','STARTED','COMMITTED','UNCERTAIN')),
                 PRIMARY KEY(project_id,user_id,request_id,step))''')
+            if 'operation_fingerprint' not in {r['name'] for r in conn.execute('PRAGMA table_info(v4_request_execution)')}:
+                conn.execute('ALTER TABLE v4_request_execution ADD COLUMN operation_fingerprint TEXT')
             conn.execute('''CREATE TRIGGER IF NOT EXISTS v4_claim_tombstone_guard
                 BEFORE INSERT ON v4_request_claims WHEN EXISTS(
                     SELECT 1 FROM v4_request_tombstones WHERE project_id=NEW.project_id
@@ -353,7 +355,7 @@ class SQLiteRequestClaims:
                     raise ContractError('ledger_integrity')
                 row=json.loads(archived['payload'])
                 if row.get('reconciliation_version')!=1:raise ContractError('ledger_integrity')
-            execution=[dict(r) for r in conn.execute('''SELECT step,tool,intent_at,start_at,outcome_at,reconciliation
+            execution=[dict(r) for r in conn.execute('''SELECT step,tool,intent_at,start_at,outcome_at,reconciliation,operation_fingerprint
                 FROM v4_request_execution WHERE request_id=? AND project_id=? AND user_id=? ORDER BY step''',
                 (request_id,project_id,user_id))]
         result=dict(row)
@@ -367,6 +369,8 @@ class SQLiteRequestClaims:
         if type(step) is not int or not 1<=step<=8 or stage not in ('STARTED','COMMITTED'):
             raise ContractError('invalid_execution_stage')
         m=request.metadata; key=(m.project_id,m.user_id,m.request_id)
+        from brain.request_events import current_operation
+        tool, fingerprint = current_operation() or ('write_text_file', None)
         with self._transaction() as conn:
             self._meta(conn)
             row=conn.execute('SELECT session_id,trace_id,terminal FROM v4_request_claims WHERE project_id=? AND user_id=? AND request_id=?',key).fetchone()
@@ -374,12 +378,15 @@ class SQLiteRequestClaims:
                 raise ContractError('claim_conflict')
             now=time()
             if stage=='STARTED':
-                conn.execute('''INSERT INTO v4_request_execution VALUES(?,?,?,?,?,?,?,?,?)''',
-                             (*key,step,'write_text_file',now,now,None,'STARTED'))
+                conn.execute('''INSERT INTO v4_request_execution
+                    (project_id,user_id,request_id,step,tool,intent_at,start_at,outcome_at,reconciliation,operation_fingerprint)
+                    VALUES(?,?,?,?,?,?,?,?,?,?)''',
+                             (*key,step,tool,now,now,None,'STARTED',fingerprint))
             else:
                 changed=conn.execute('''UPDATE v4_request_execution SET outcome_at=?,reconciliation='COMMITTED'
-                    WHERE project_id=? AND user_id=? AND request_id=? AND step=? AND reconciliation='STARTED' ''',
-                    (now,*key,step))
+                    WHERE project_id=? AND user_id=? AND request_id=? AND step=? AND reconciliation='STARTED'
+                    AND tool=? AND operation_fingerprint IS ? ''',
+                    (now,*key,step,tool,fingerprint))
                 if changed.rowcount!=1:raise ContractError('execution_journal_conflict')
 
     def legacy_inventory(self) -> dict[str,int]:

@@ -303,7 +303,10 @@ class WindowsWriter:
                 finally:
                     self._check(self.close(handle))
                 check_active()
-                self._check(self.commit(transaction))
+                try:
+                    self._check(self.commit(transaction))
+                except BaseException as exc:
+                    raise WriteRejected('commit_outcome_unknown') from exc
                 committed = True
             finally:
                 if not committed:
