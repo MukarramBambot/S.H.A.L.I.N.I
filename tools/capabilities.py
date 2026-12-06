@@ -13,15 +13,22 @@ from tools.strict_write import WriteContext, prepare_request, _writer, WriteReje
 
 _SPECS=(ToolSpec('read_text_file',('path',),'read'),ToolSpec('file_metadata',('path',),'read'),
         ToolSpec('write_text_file',('path','content'),'write'),
-        ToolSpec('list_directory',('path',),'read'), ToolSpec('create_directory',('path',),'write'))
+        ToolSpec('list_directory',('path',),'read'), ToolSpec('create_directory',('path',),'write'),
+        ToolSpec('run_approved_program',('program',),'read'))
 
 class CapabilityRegistry:
-    def __init__(self, specs=_SPECS, *, enabled=None):
+    def __init__(self, specs=_SPECS, *, enabled=None, program=None):
+        from tools.programs import HostnameProgram
+        if program is not None and type(program) is not HostnameProgram:
+            raise ContractError('program_identity_invalid')
+        self._program=program
         entries={}
         for spec in specs:
             if type(spec) is not ToolSpec or spec not in _SPECS or spec.name in entries:raise ContractError('invalid_tool_arguments')
             entries[spec.name]=spec
-        allowed=frozenset(entries if enabled is None else enabled)
+        allowed=frozenset((name for name in entries if name!='run_approved_program' or program is not None)
+                          if enabled is None else enabled)
+        if 'run_approved_program' in allowed and program is None:raise ContractError('tool_not_authorized')
         if not allowed<=entries.keys():raise ContractError('tool_not_authorized')
         self._entries=MappingProxyType(entries);self._enabled=allowed
     def lookup(self,name):
@@ -36,6 +43,11 @@ class CapabilityRegistry:
         if type(arguments) is not dict or set(arguments)!=set(spec.arguments) or any(type(x) is not str for x in arguments.values()):
             raise ContractError('invalid_tool_arguments')
         permission=core.permissions
+        if name=='run_approved_program':
+            from tools.programs import execute_hostname
+            if arguments['program']!='hostname' or self._program is None:raise ContractError('tool_not_authorized')
+            policy=self._program
+            return execute_hostname(core,request,policy,lambda:self._program is policy)
         if spec.effect=='write':
             if name == 'create_directory':
                 def check_mutation():

@@ -99,12 +99,12 @@ class WindowsWriter:
             raise c.WinError(c.get_last_error())
         return value
 
-    def _metadata(self, handle, expected_path, *, directory=False):
+    def _metadata(self, handle, expected_path, *, directory=False, allow_links=False):
         info = _FileInfo()
         self._check(self.info(handle, c.byref(info)))
         if info.attributes & _REPARSE or bool(info.attributes & _DIRECTORY) != directory:
             raise WriteRejected("unsafe_target")
-        if not directory and info.links != 1:
+        if not directory and not allow_links and info.links != 1:
             raise WriteRejected("unsafe_target")
         expected = str(expected_path)
         guid = expected.startswith("\\\\?\\Volume{")

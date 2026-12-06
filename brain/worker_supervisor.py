@@ -1,6 +1,6 @@
-"""Disposable read workers. No scheduler, authorization, model or replay service.
+"""Disposable read/probe workers. No scheduler, authority, model or replay service.
 
-Only trusted Python supplies an entry point. IPC selects a closed read operation,
+Only trusted Python supplies an entry point. IPC selects a closed read/probe operation,
 never a callable/module/command. Windows jobs contain and reap descendants.
 """
 import atexit
@@ -51,6 +51,11 @@ def _read_worker(channel, stop):
         channel.send_bytes(b'READY/1')
         payload = channel.recv_bytes(MAX_IPC)
         data = json.loads(payload)
+        if type(data) is dict and data.get('operation') == 'hostname':
+            from tools.programs import hostname_worker
+            response = hostname_worker(data, stop)
+            channel.send_bytes(json.dumps(response).encode('utf-8'))
+            return
         if (type(data) is not dict or set(data) != {'operation', 'path'}
                 or data['operation'] != 'read_text_file'
                 or type(data['path']) is not str or len(data['path']) > 4096):
@@ -122,6 +127,13 @@ class ReadWorkerSupervisor:
     def read(self, path, request_id, check, remaining):
         if type(path) is not str or len(path) > 4096 or '\x00' in path:
             raise ContractError('invalid_worker_request')
+        return self._exchange({'operation': 'read_text_file', 'path': path}, request_id, check, remaining)
+
+    def hostname(self, payload, request_id, check, remaining):
+        # Trusted adapter only. Child independently validates the closed schema.
+        return self._exchange(payload, request_id, check, remaining)
+
+    def _exchange(self, data, request_id, check, remaining):
         check()
         seconds = remaining()
         if type(seconds) not in (int, float) or not math.isfinite(seconds) or not 0 < seconds <= 300:
@@ -132,7 +144,7 @@ class ReadWorkerSupervisor:
             admitted_check()
             if monotonic() >= deadline:
                 raise ContractError('deadline_exceeded')
-        payload = json.dumps({'operation': 'read_text_file', 'path': path}).encode('utf-8')
+        payload = json.dumps(data).encode('utf-8')
         if len(payload) > MAX_IPC:
             raise ContractError('invalid_worker_request')
         if not self.slots.acquire(blocking=False):
@@ -189,7 +201,8 @@ class ReadWorkerSupervisor:
                     or not (set(response) == {'text'} and type(response['text']) is str
                             and len(response['text']) <= 2000
                             or set(response) == {'error'} and response['error'] in
-                            ('invalid_worker_request', 'read_transport_failure', 'ipc_failure'))):
+                            ('invalid_worker_request', 'read_transport_failure', 'ipc_failure',
+                             'program_identity_invalid', 'program_failed', 'output_limit', 'stale_target'))):
                 raise ContractError('ipc_failure')
             if 'error' in response:
                 raise ContractError(response['error'])
