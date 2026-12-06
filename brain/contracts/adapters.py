@@ -114,12 +114,12 @@ class StrictPermissionAdapter:
         self.project_id, self.root, self.clock = project_id, root, clock
         self.confirm, self.scope_current = confirm, scope_current
 
-    def authorize_and_execute(self, call: ToolCall, request: BrainRequest) -> ToolResult:
-        from tools.strict_write import WriteContext, execute_strict_write
+    def authorize_and_execute(self, call: ToolCall, request: BrainRequest, *, check_active=None) -> ToolResult:
+        from tools.strict_write import WriteContext, execute_strict_write, execute_strict_directory
 
         try:
             request.remaining(self.clock)
-            if call.name != "write_text_file":
+            if call.name not in ("write_text_file", "create_directory"):
                 raise ContractError("tool_isolated")
             if request.metadata.project_id != self.project_id or request.project_root != self.root:
                 raise ContractError("project_mismatch")
@@ -129,8 +129,13 @@ class StrictPermissionAdapter:
             context = WriteContext(root, request.metadata.request_id, request.metadata.user_id,
                                    request.cancellation.event, lambda: self.root == root and self.project_id == project
                                    and self.confirm is confirm and self.scope_current()
+                                   and (check_active is None or check_active() is None)
                                    and self.clock.now() < request.deadline)
-            result = execute_strict_write(dict(call.arguments), context, confirm)
+            if call.name == 'create_directory':
+                result = execute_strict_directory(dict(call.arguments), context, confirm,
+                                                 remaining=request.remaining(self.clock))
+            else:
+                result = execute_strict_write(dict(call.arguments), context, confirm)
             if result["status"] != "verified":
                 request.remaining(self.clock)
             if result.get("observation_error"):

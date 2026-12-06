@@ -256,9 +256,13 @@ def execute_strict_write(raw, context, confirm):
     return {"status": status, "error": category, "operation": event["operation"]}
 
 
-def _filesystem_error(exc):
+def _filesystem_error(exc, *, directory=False):
     """Stable redacted categories; never retry a failed/uncertain mutation."""
     code = getattr(exc, "winerror", None)
+    if directory and (code in (80, 183) or exc.errno == errno.EEXIST):
+        return "target_exists"
+    if directory and (code in (2, 3) or exc.errno == errno.ENOENT):
+        return "file_not_found"
     if exc.errno == errno.ENOSPC or code in (39, 112):
         return "disk_full"
     if exc.errno in (errno.EACCES, errno.EPERM) or code == 5:
@@ -266,3 +270,39 @@ def _filesystem_error(exc):
     if exc.errno == errno.EINTR or code == 995:
         return "commit_outcome_unknown"
     return "filesystem_error"
+
+
+def execute_strict_directory(raw, context, confirm, *, remaining=APPROVAL_SECONDS):
+    """One consent-bound leaf creation using existing request journal observations."""
+    from brain.request_events import report_stage, report_committed
+    from brain.contracts import ContractError
+    expires_at = monotonic() + min(APPROVAL_SECONDS, remaining)
+    try:
+        if type(context) is not WriteContext or type(raw) is not dict or set(raw) != {'path'}:
+            raise WriteRejected('invalid_arguments')
+        request = prepare_request({'path': raw['path'], 'content': ''}, context)
+        writer = _writer()
+        parent = writer.directory_snapshot(request.target.parent)
+        preview = WritePreview(context, request, (parent, None), expires_at)
+        _check_active(preview)
+        report_stage('AWAITING_CONSENT')
+        if not callable(confirm) or confirm('create_directory', preview.summary(), context.caller) is not True:
+            raise WriteRejected('approval_denied')
+        _check_active(preview)
+        report_stage('EXECUTING')
+        writer.create_directory(request.target, parent,
+            min(TRANSACTION_MS, max(1, int((preview.expires_at - monotonic()) * 1000))),
+            lambda: _check_active(preview))
+        observation_error = report_committed()
+        return {'status': 'verified', 'observation_error': observation_error}
+    except WriteRejected as exc:
+        code = exc.category
+    except ContractError as exc:
+        code = exc.code
+    except OSError as exc:
+        code = _filesystem_error(exc, directory=True)
+    except (KeyboardInterrupt, EOFError):
+        code = 'commit_outcome_unknown'
+    except Exception:
+        code = 'internal_error'
+    return {'status': 'unknown' if code == 'commit_outcome_unknown' else 'rejected', 'error': code}

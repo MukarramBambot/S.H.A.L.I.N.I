@@ -6,6 +6,8 @@ from ctypes import wintypes as w
 from hashlib import sha256
 import ntpath
 import os
+import json
+import stat
 
 
 _INVALID = c.c_void_p(-1).value
@@ -73,6 +75,8 @@ class WindowsWriter:
                                    w.DWORD, w.DWORD, w.DWORD, w.DWORD, w.LPCWSTR)
             self.commit = self._api(ktm, "CommitTransaction", w.BOOL, w.HANDLE)
             self.rollback = self._api(ktm, "RollbackTransaction", w.BOOL, w.HANDLE)
+            self.mkdir_tx = self._api(kernel, "CreateDirectoryTransactedW", w.BOOL,
+                                      w.LPCWSTR, w.LPCWSTR, w.LPVOID, w.HANDLE)
         except (OSError, AttributeError) as exc:
             raise WriteRejected("unsupported_filesystem") from exc
 
@@ -193,6 +197,73 @@ class WindowsWriter:
                 return self._bytes(handle).decode("utf-8")
             finally:
                 self.close(handle)
+
+    def directory_snapshot(self, target):
+        with self._pin(target) as pinned:
+            return pinned
+
+    def list_directory(self, target, observed, check_active):
+        """No recursive traversal; held no-delete handles prevent ancestor replacement."""
+        with self._pin(target) as pinned:
+            if pinned != observed:
+                raise WriteRejected("stale_target")
+            path = pinned[0] + str(target)[len(target.anchor):]
+            entries = []
+            with os.scandir(path) as iterator:
+                for entry in iterator:
+                    check_active()
+                    if len(entries) >= 64:
+                        raise WriteRejected("output_limit")
+                    try:
+                        info = entry.stat(follow_symlinks=False)
+                    except FileNotFoundError:
+                        kind = "disappeared"
+                    except PermissionError:
+                        kind = "inaccessible"
+                    else:
+                        kind = ("reparse" if getattr(info, "st_file_attributes", 0) & _REPARSE
+                                else "directory" if stat.S_ISDIR(info.st_mode)
+                                else "file" if stat.S_ISREG(info.st_mode) else "other")
+                    entries.append({"name": entry.name, "type": kind})
+                    if len(json.dumps({"entries": entries}, ensure_ascii=True).encode()) > 4096:
+                        raise WriteRejected("output_limit")
+            check_active()
+            return {"entries": sorted(entries, key=lambda row: (row["name"].casefold(), row["name"]))}
+
+    def create_directory(self, target, observed_parent, timeout_ms, check_active):
+        """Create exactly one leaf transactionally; no exist_ok and no parents."""
+        with self._pin(target.parent) as pinned:
+            if pinned != observed_parent:
+                raise WriteRejected("stale_target")
+            path = pinned[0] + str(target)[len(target.anchor):]
+            transaction = self._handle(self.begin(None, None, 0, 0, 0, timeout_ms, None))
+            committed = False
+            try:
+                check_active()
+                self._check(self.mkdir_tx(None, path, None, transaction))
+                handle = self._handle(self.open_tx(path, _READ, _SHARE_READ, None, _EXISTING,
+                    _DIRECTORY_HANDLE | _OPEN_REPARSE, None, transaction, None, None))
+                try:
+                    identity = self._identity(self._metadata(handle, path, directory=True))
+                finally:
+                    self.close(handle)
+                check_active()
+                # A failed/interrupting commit has no safe automatic retry.
+                try:
+                    self._check(self.commit(transaction))
+                except BaseException as exc:
+                    raise WriteRejected("commit_outcome_unknown") from exc
+                committed = True
+                try:
+                    with self._pin(target) as created:
+                        if created[1][-1] != identity:
+                            raise WriteRejected("stale_target")
+                except BaseException as exc:
+                    raise WriteRejected("commit_outcome_unknown") from exc
+            finally:
+                if not committed:
+                    self.rollback(transaction)
+                self.close(transaction)
 
     def write_exact(self, target, payload, observed, timeout_ms, check_active):
         with self._pin(target.parent) as ancestors:

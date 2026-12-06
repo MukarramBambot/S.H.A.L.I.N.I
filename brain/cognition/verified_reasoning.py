@@ -139,7 +139,7 @@ class ReasoningCore(MemoryCore):
         yield StreamEvent(request.metadata, 0, 'started')
         try: response = self._reason(request)
         except Exception as exc:
-            code = exc.code if isinstance(exc, ContractError) and exc.code in ERRORS | {'invalid_request','resource_limit','backend_shutdown_incomplete','generation_timeout','tool_not_authorized','invalid_tool_arguments','tool_execution_failed','file_not_found','stale_target','output_limit','invalid_encoding','file_access_failed','approval_denied','approval_expired','unsafe_target','unsupported_filesystem','commit_outcome_unknown','disk_full','access_denied','filesystem_error','destination_too_large','write_failed'} else 'backend_failure'
+            code = exc.code if isinstance(exc, ContractError) and exc.code in ERRORS | {'invalid_request','resource_limit','backend_shutdown_incomplete','generation_timeout','tool_not_authorized','invalid_tool_arguments','tool_execution_failed','file_not_found','stale_target','output_limit','invalid_encoding','file_access_failed','approval_denied','approval_expired','unsafe_target','unsupported_filesystem','commit_outcome_unknown','disk_full','access_denied','filesystem_error','destination_too_large','write_failed','target_exists'} else 'backend_failure'
             status = code if code in ('cancelled', 'deadline_exceeded') else 'failed'
             response = BrainResponse(request.metadata, status, error=ErrorInfo(code))
         yield StreamEvent(request.metadata, 1, response.status if response.status != 'failed' else 'failed', response=response)

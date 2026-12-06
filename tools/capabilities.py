@@ -12,7 +12,8 @@ from brain.contracts.memory import require_memory_admission
 from tools.strict_write import WriteContext, prepare_request, _writer, WriteRejected, _filesystem_error
 
 _SPECS=(ToolSpec('read_text_file',('path',),'read'),ToolSpec('file_metadata',('path',),'read'),
-        ToolSpec('write_text_file',('path','content'),'write'))
+        ToolSpec('write_text_file',('path','content'),'write'),
+        ToolSpec('list_directory',('path',),'read'), ToolSpec('create_directory',('path',),'write'))
 
 class CapabilityRegistry:
     def __init__(self, specs=_SPECS, *, enabled=None):
@@ -36,10 +37,16 @@ class CapabilityRegistry:
             raise ContractError('invalid_tool_arguments')
         permission=core.permissions
         if spec.effect=='write':
-            result=permission.authorize_and_execute(ToolCall(name,arguments),request)
+            if name == 'create_directory':
+                def check_mutation():
+                    core._check(request);core.model._check(request)
+                result=permission.authorize_and_execute(ToolCall(name,arguments),request,check_active=check_mutation)
+            else:
+                result=permission.authorize_and_execute(ToolCall(name,arguments),request)
             if result.status!='verified':raise ContractError(result.error.code if result.error else 'tool_execution_failed')
             # strict writer independently checked bytes before reporting COMMITTED.
-            return {'effect':'verified','sha256':sha256(arguments['content'].encode()).hexdigest()}
+            return ({'effect':'verified','type':'directory'} if name == 'create_directory' else
+                    {'effect':'verified','sha256':sha256(arguments['content'].encode()).hexdigest()})
         root,confirm=permission.root,permission.confirm
         if not callable(confirm):raise ContractError('authorization_required')
         expires=min(request.deadline,core.clock.now()+60)
@@ -49,12 +56,18 @@ class CapabilityRegistry:
                 raise ContractError('authorization_required')
         context=WriteContext(root,request.metadata.request_id,request.metadata.user_id,request.cancellation.event,permission.scope_current)
         try:
-            target=prepare_request({'path':arguments['path'],'content':''},context).target
+            root_listing = name == 'list_directory' and arguments['path'] == '.'
+            target=prepare_request({'path':'directory-listing-anchor' if root_listing else arguments['path'],'content':''},context).target
+            if root_listing:target=target.parent
+            writer=_writer()
+            observed = writer.directory_snapshot(target) if name == 'list_directory' else None
             check()
             if confirm(name,{'target':str(target),'effect':'read','request_id':request.metadata.request_id,
                              'session':request.metadata.session_id},request.metadata.user_id) is not True:
                 raise ContractError('authorization_required')
-            check();writer=_writer();before=writer.snapshot(target)
+            check()
+            if name == 'list_directory':return writer.list_directory(target, observed, check)
+            before=writer.snapshot(target)
             if before[1] is None:raise ContractError('file_not_found')
             text=writer.read_text(target)
             after=writer.snapshot(target);check()
@@ -64,4 +77,4 @@ class CapabilityRegistry:
                     else {'bytes':len(text.encode()),'sha256':sha256(text.encode()).hexdigest()})
         except WriteRejected as exc:raise ContractError(exc.category) from exc
         except UnicodeError as exc:raise ContractError('invalid_encoding') from exc
-        except OSError as exc:raise ContractError(_filesystem_error(exc)) from exc
+        except OSError as exc:raise ContractError(_filesystem_error(exc, directory=name == 'list_directory')) from exc
