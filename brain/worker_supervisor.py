@@ -117,6 +117,8 @@ class ReadWorkerSupervisor:
                     return owner.channel.recv_bytes(MAX_IPC)
                 except EOFError:
                     owner.process.join(.05)
+                    if monotonic() >= deadline:
+                        raise ContractError('worker_unresponsive') from None
                     code = 'worker_crashed' if owner.process.exitcode else 'ipc_failure'
                     raise ContractError(code) from None
                 except OSError:
