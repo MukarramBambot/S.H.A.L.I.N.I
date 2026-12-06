@@ -20,6 +20,7 @@ class ResourceProfile:
 
 
 PROFILES = {
+    "CORE-ONLY": ResourceProfile("CORE-ONLY", 1024, 2, 1024, 0, False, 1, 60),
     "LOW-END": ResourceProfile("LOW-END", 1800, 2, 1024, 128, False, 1, 60),
     "DEVELOPMENT": ResourceProfile("DEVELOPMENT", 6000, 4, 2048, 256, False, 1, 60),
     "ECO": ResourceProfile(

@@ -106,6 +106,12 @@ class ResourceBudget:
             self._model_owner=None
         finally:self._model_guard.release()
 
+    def admit_core(self, additional_ram_mb: float = 0.0):
+        """Admit a model-free Core operation without reserving GPU or model-lease allocations."""
+        if self.profile.enable_gpu:
+            raise BudgetExceededError("Model-free core operation cannot use GPU profile.")
+        self.check_memory(additional_ram_mb, loading=False)
+
     def check_memory(self, additional_ram_mb: float = 0.0, *, loading=False):
         stats = self.monitor.snapshot()
         ram_mb = stats.get("process_ram_mb", 0) + additional_ram_mb
