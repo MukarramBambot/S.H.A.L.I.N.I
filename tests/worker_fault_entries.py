@@ -58,3 +58,12 @@ def crash_supervisor_owner(channel):
         os._exit(31)
     s._cleanup=crash_at_cleanup
     s.read('unused','owner-crash',lambda:None,lambda:10)
+
+
+def cooperative(channel, stop):
+    channel.send_bytes(b'READY/1');channel.recv_bytes(16384)
+    stop.wait(10)
+
+
+def before_ready_exit(channel, stop):
+    os._exit(19)

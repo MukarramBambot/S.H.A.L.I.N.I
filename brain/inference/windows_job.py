@@ -32,6 +32,8 @@ class KillOnCloseJob:
         assign = kernel.AssignProcessToJobObject
         assign.argtypes = (wintypes.HANDLE, wintypes.HANDLE)
         self._assign = assign
+        self._is_member = kernel.IsProcessInJob
+        self._is_member.argtypes = (wintypes.HANDLE, wintypes.HANDLE, ctypes.POINTER(wintypes.BOOL))
         self._open = kernel.OpenProcess
         self._open.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
         self._open.restype = wintypes.HANDLE
@@ -44,6 +46,7 @@ class KillOnCloseJob:
         self._wait.restype = wintypes.DWORD
         self._close = kernel.CloseHandle
         self._close.argtypes = (wintypes.HANDLE,)
+        self._pending_handles = set()
         self._handle = create(None, None)
         if not self._handle:
             raise ctypes.WinError(ctypes.get_last_error())
@@ -74,6 +77,11 @@ class KillOnCloseJob:
         finally:
             self._close(handle)
 
+    def assign_handle(self, handle):
+        """Assign the caller-owned process identity, without a PID reopen race."""
+        if not self._assign(self._handle, handle):
+            raise ctypes.WinError(ctypes.get_last_error())
+
     def active(self):
         data = (ctypes.c_byte * 48)()
         if not self._query(self._handle, 1, data, 48, None):
@@ -95,15 +103,34 @@ class KillOnCloseJob:
         handles = []
         try:
             for pid in members.pids[:members.count]:
-                handle = self._open(0x100000, False, pid)  # SYNCHRONIZE only.
+                handle = self._open(0x100000 | 0x1000, False, pid)
                 if handle:
                     handles.append(handle)
+                    member = wintypes.BOOL()
+                    if not self._is_member(handle, self._handle, ctypes.byref(member)):
+                        raise ctypes.WinError(ctypes.get_last_error())
+                    if not member.value:
+                        # PID recycled after membership snapshot; never wait on it.
+                        if not self._close(handle):
+                            raise ctypes.WinError(ctypes.get_last_error())
+                        handles.pop()
                 elif ctypes.get_last_error() != 87:  # Already exited/reaped is safe.
                     raise ctypes.WinError(ctypes.get_last_error())
             return handles
         except BaseException:
-            for handle in handles: self._close(handle)
+            self._release_members(handles)
             raise
+
+    def _release_members(self, handles):
+        """Retain failed handle closes for explicit cleanup, never forget ownership."""
+        self._pending_handles.update(handles)
+        settled = True
+        for handle in tuple(self._pending_handles):
+            if self._close(handle):
+                self._pending_handles.remove(handle)
+            else:
+                settled = False
+        return settled
 
     def wait_members(self, handles, timeout=.5):
         from time import monotonic
@@ -112,9 +139,13 @@ class KillOnCloseJob:
             return all(self._wait(handle, max(0, int((until - monotonic()) * 1000))) == 0
                        for handle in handles)
         finally:
-            for handle in handles: self._close(handle)
+            if not self._release_members(handles):
+                raise ctypes.WinError(ctypes.get_last_error())
 
     def close(self):
+        if not self._release_members(()):
+            raise ctypes.WinError(ctypes.get_last_error())
         if self._handle:
-            self._close(self._handle)
+            if not self._close(self._handle):
+                raise ctypes.WinError(ctypes.get_last_error())
             self._handle = None

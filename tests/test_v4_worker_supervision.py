@@ -345,3 +345,137 @@ def test_job_assignment_failure_never_releases_operation_and_reaps(monkeypatch):
     with pytest.raises(ContractError,match='worker_start_failed'):invoke(s,path=__file__)
     assert not s.owned
     assert {p.pid for p in psutil.Process().children(recursive=True)}<=before
+
+
+def test_cooperative_exit_still_checks_job_settlement(monkeypatch):
+    s=ReadWorkerSupervisor(_entry=faults.cooperative);token=Event();terminated=[]
+    original=WindowsJob.terminate
+    def terminate(job):terminated.append(True);return original(job)
+    monkeypatch.setattr(WindowsJob,'terminate',terminate)
+    thread,values=thread_call(lambda:invoke(s,token=token));wait_owned(s)
+    token.set();thread.join(4)
+    assert values[0].code=='cancelled' and terminated and not s.owned
+
+
+def test_exit_before_ready_is_owned_and_reaped():
+    s=ReadWorkerSupervisor(_entry=faults.before_ready_exit)
+    with pytest.raises(ContractError,match='worker_crashed'):invoke(s)
+    assert not s.owned
+
+
+def test_job_assignment_uses_owned_handle_not_pid(monkeypatch):
+    from brain.inference.windows_job import KillOnCloseJob
+    def refuse(*a):raise AssertionError('PID reopen forbidden')
+    monkeypatch.setattr(KillOnCloseJob,'assign_pid',refuse)
+    s=ReadWorkerSupervisor()
+    assert invoke(s,path=__file__)
+    assert not s.owned
+
+
+def test_close_failure_after_process_close_is_recoverable(monkeypatch):
+    s=ReadWorkerSupervisor();original=WindowsJob.close
+    def fail(job):raise OSError('close failed')
+    monkeypatch.setattr(WindowsJob,'close',fail)
+    with pytest.raises(ContractError,match='shutdown_incomplete'):invoke(s,path=__file__)
+    owner=s.owned['r']
+    assert owner.process_closed and owner.phase=='unsettled' and not owner.servicing
+    assert owner.cleanup_diagnostic[0]=='close_handles'
+    assert not s.reconcile('r')
+    monkeypatch.setattr(WindowsJob,'close',original)
+    assert s.reconcile('r') and not s.owned and owner.phase=='settled'
+    assert s.reconcile('r')
+    assert s.slots.acquire(False) and s.slots.acquire(False) and not s.slots.acquire(False)
+
+
+def test_reconcile_cannot_close_live_invocation():
+    s=ReadWorkerSupervisor(_entry=faults.stalled);token=Event()
+    thread,values=thread_call(lambda:invoke(s,token=token));wait_owned(s)
+    assert not s.reconcile('r')
+    token.set();thread.join(4)
+    assert values[0].code=='cancelled' and not s.owned
+
+
+def test_cancellation_during_assignment_never_releases_worker(monkeypatch):
+    s=ReadWorkerSupervisor(_entry=faults.bad_ready);token=Event();original=WindowsJob.assign
+    def assign(job,process):original(job,process);token.set()
+    monkeypatch.setattr(WindowsJob,'assign',assign)
+    with pytest.raises(ContractError,match='cancelled'):invoke(s,token=token)
+    assert not s.owned
+
+
+@pytest.mark.parametrize('seconds',[float('nan'),float('inf'),0,-1,301,True])
+def test_invalid_deadline_never_starts_worker(seconds):
+    s=ReadWorkerSupervisor()
+    with patch.object(s.context,'Process') as start:
+        with pytest.raises(ContractError,match='invalid_worker_request'):
+            s.read('x','r',lambda:None,lambda:seconds)
+    assert not start.called and not s.owned
+
+
+def test_resource_admission_refusal_never_starts_worker():
+    s=ReadWorkerSupervisor()
+    def deny():raise ContractError('resource_limit')
+    with patch.object(s.context,'Process') as start:
+        with pytest.raises(ContractError,match='resource_limit'):s.read('x','r',deny,lambda:5)
+    assert not start.called and not s.owned
+
+
+def test_native_job_close_failure_preserves_handle(monkeypatch):
+    job=WindowsJob();handle=job._handle;original=job._close
+    monkeypatch.setattr(job,'_close',lambda h:0)
+    with pytest.raises(OSError):job.close()
+    assert job._handle==handle
+    monkeypatch.setattr(job,'_close',original);job.close()
+    assert job._handle is None
+
+
+def test_member_handle_close_failure_is_retained(monkeypatch):
+    job=WindowsJob();other=WindowsJob();handle=other._handle;other._handle=None
+    original=job._close
+    monkeypatch.setattr(job,'_close',lambda h:0 if h==handle else original(h))
+    assert not job._release_members([handle]) and handle in job._pending_handles
+    with pytest.raises(OSError):job.close()
+    monkeypatch.setattr(job,'_close',original);job.close()
+    assert not job._pending_handles and job._handle is None
+
+
+def test_partial_start_failure_retains_unclosed_job(monkeypatch):
+    s=ReadWorkerSupervisor();original=WindowsJob.close
+    monkeypatch.setattr(s.context,'Pipe',lambda **kw:(_ for _ in ()).throw(OSError('pipe failed')))
+    monkeypatch.setattr(WindowsJob,'close',lambda self:(_ for _ in ()).throw(OSError('close failed')))
+    with pytest.raises(ContractError,match='shutdown_incomplete'):invoke(s)
+    assert s.owned['r'].process is None and s.owned['r'].phase=='unsettled'
+    monkeypatch.setattr(WindowsJob,'close',original)
+    assert s.reconcile('r') and not s.owned
+
+
+def test_original_budget_enforced_without_caller_clock():
+    s=ReadWorkerSupervisor(_entry=faults.stalled);calls=[];started=monotonic()
+    def remaining():calls.append(1);return .2
+    with pytest.raises(ContractError,match='deadline_exceeded|worker_unresponsive'):
+        s.read('unused','r',lambda:None,remaining)
+    assert calls==[1] and monotonic()-started<3 and not s.owned
+
+
+def test_shutdown_during_stop_handle_creation_is_not_lost(monkeypatch):
+    s=ReadWorkerSupervisor();entered,release=Event(),Event();original=s.context.Event
+    def paused():
+        value=original();entered.set();assert release.wait(3);return value
+    monkeypatch.setattr(s.context,'Event',paused)
+    thread,values=thread_call(lambda:invoke(s,path=__file__))
+    try:
+        assert entered.wait(3)
+        assert s.shutdown(0)==('r',)
+    finally:release.set();thread.join(4)
+    assert not thread.is_alive() and values[0].code=='cancelled' and not s.owned
+
+
+def test_failed_member_settlement_retains_slot_for_reconciliation(monkeypatch):
+    s=ReadWorkerSupervisor();original=WindowsJob.wait_members
+    def uncertain(job,handles,timeout=.5):original(job,handles,timeout);return False
+    monkeypatch.setattr(WindowsJob,'wait_members',uncertain)
+    with pytest.raises(ContractError,match='shutdown_incomplete'):invoke(s,path=__file__)
+    assert s.owned['r'].phase=='unsettled'
+    assert s.owned['r'].cleanup_diagnostic[0]=='wait_members'
+    monkeypatch.setattr(WindowsJob,'wait_members',original)
+    assert s.reconcile('r') and not s.owned

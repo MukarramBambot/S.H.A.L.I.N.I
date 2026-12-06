@@ -7,8 +7,9 @@ import atexit
 import json
 import multiprocessing as mp
 import os
+import math
 from dataclasses import dataclass, field
-from threading import BoundedSemaphore, Lock
+from threading import BoundedSemaphore, Lock, Event
 from time import monotonic, sleep
 
 from .contracts.api import ContractError
@@ -25,8 +26,23 @@ class WindowsJob(KillOnCloseJob):
             raise ContractError('worker_platform_unsupported')
         super().__init__(process_memory=256 * 1024**2, job_memory=384 * 1024**2, active_limit=4)
 
-    def assign(self, pid):
-        self.assign_pid(pid)
+    def assign(self, process):
+        self.assign_handle(process.sentinel)
+
+
+def _gated_worker(entry, channel, stop, release, deadline):
+    """Trusted bootstrap only; reviewed entry runs after assignment, never before."""
+    try:
+        with open(os.devnull, 'r+b', buffering=0) as null:
+            for descriptor in (0, 1, 2):
+                os.dup2(null.fileno(), descriptor)
+        while not release.wait(.01):
+            if stop.is_set() or monotonic() >= deadline:
+                return
+        if not stop.is_set() and monotonic() < deadline:
+            entry(channel, stop)
+    finally:
+        channel.close()
 
 
 def _read_worker(channel, stop):
@@ -66,6 +82,10 @@ class _Owned:
     cleanup_lock: Lock = field(default_factory=Lock)
     assigned: bool = False
     cleaned: bool = False
+    process_closed: bool = False
+    servicing: bool = True
+    phase: str = 'reserved'
+    child_channel: object = None
     cleanup_diagnostic: tuple = ()  # stage, elapsed seconds, safe native error number
 
 
@@ -103,6 +123,15 @@ class ReadWorkerSupervisor:
         if type(path) is not str or len(path) > 4096 or '\x00' in path:
             raise ContractError('invalid_worker_request')
         check()
+        seconds = remaining()
+        if type(seconds) not in (int, float) or not math.isfinite(seconds) or not 0 < seconds <= 300:
+            raise ContractError('invalid_worker_request')
+        deadline = monotonic() + seconds
+        admitted_check = check
+        def check():
+            admitted_check()
+            if monotonic() >= deadline:
+                raise ContractError('deadline_exceeded')
         payload = json.dumps({'operation': 'read_text_file', 'path': path}).encode('utf-8')
         if len(payload) > MAX_IPC:
             raise ContractError('invalid_worker_request')
@@ -110,37 +139,50 @@ class ReadWorkerSupervisor:
             raise ContractError('worker_capacity')
         owner = None; child = None; job = None; parent = None
         try:
-            try:
-                job = WindowsJob()
-                parent, child = self.context.Pipe(duplex=True)
-                stop = self.context.Event()
-                process = self.context.Process(target=self.entry, args=(child, stop), daemon=True)
-            except ContractError:
-                raise
-            except Exception:
-                raise ContractError('worker_start_failed') from None
-            owner = _Owned(request_id, process, parent, stop, job)
+            owner = _Owned(request_id, None, None, Event(), None)
             with self.lock:
                 if self.closing:
                     raise ContractError('shutdown_incomplete')
                 if request_id in self.owned:
                     raise ContractError('busy')
                 self.owned[request_id] = owner
-            # Overall deadline includes startup; no fallback resets it.
-            deadline = monotonic() + remaining()
-            check()
             try:
-                process.start()
-                child.close(); child = None
-                job.assign(process.pid); owner.assigned = True
+                job = owner.job = WindowsJob()
+                parent, child = self.context.Pipe(duplex=True)
+                owner.channel = parent
+                owner.child_channel = child
+                stop = self.context.Event()
+                with self.lock:
+                    if owner.stop.is_set(): stop.set()
+                    owner.stop = stop
+                release = self.context.Event()
+                process = owner.process = self.context.Process(target=_gated_worker,
+                    args=(self.entry, child, stop, release, deadline), daemon=True)
+            except ContractError:
+                raise
             except Exception:
                 raise ContractError('worker_start_failed') from None
+            # Overall deadline includes startup; no fallback resets it.
+            check()
+            try:
+                owner.phase = 'starting'
+                process.start()
+                child.close(); child = None; owner.child_channel = None
+                job.assign(process); owner.assigned = True
+                owner.phase = 'contained'
+            except Exception:
+                raise ContractError('worker_start_failed') from None
+            check()
+            if stop.is_set() or monotonic() >= deadline:
+                raise ContractError('cancelled' if stop.is_set() else 'deadline_exceeded')
+            release.set()
             if self._receive(owner, check, min(deadline, monotonic() + 5)) != b'READY/1':
                 raise ContractError('ipc_failure')
             check()
             if stop.is_set():
                 raise ContractError('cancelled')
             parent.send_bytes(payload)
+            owner.phase = 'executing'
             response = json.loads(self._receive(owner, check, deadline))
             check()
             if (type(response) is not dict or len(response) != 1
@@ -155,14 +197,17 @@ class ReadWorkerSupervisor:
         except (ValueError, TypeError, OSError, EOFError):
             raise ContractError('ipc_failure') from None
         finally:
-            if child is not None: child.close()
             if owner is None:
+                if child is not None: child.close()
                 if parent is not None: parent.close()
                 if job is not None: job.close()
                 self.slots.release()
-            elif not self._cleanup(owner):
-                # Never publish successful result when cleanup has not been verified.
-                raise ContractError('shutdown_incomplete') from None
+            else:
+                try:
+                    if not self._cleanup(owner):
+                        raise ContractError('shutdown_incomplete') from None
+                finally:
+                    owner.servicing = False
 
     def _cleanup(self, owner):
         if not owner.cleanup_lock.acquire(blocking=False):
@@ -172,10 +217,11 @@ class ReadWorkerSupervisor:
         native_error = None
         try:
             if owner.cleaned: return True
+            owner.phase = 'cancelling'
             stage = "signal"
             owner.stop.set()
             p = owner.process
-            if p.pid is not None:
+            if p is not None and not owner.process_closed and p.pid is not None:
                 stage = "initial_join"
                 p.join(.05)
                 # Kill the job even if the parent already exited: descendants may remain.
@@ -201,12 +247,19 @@ class ReadWorkerSupervisor:
                 if p.is_alive() or owner.assigned and owner.job.active(): return False
                 stage = "close_process"
                 p.close()
+                owner.process_closed = True
             stage = "close_handles"
-            owner.channel.close(); owner.job.close(); owner.cleaned = True
+            if owner.child_channel is not None:
+                owner.child_channel.close()
+                owner.child_channel = None
+            if owner.channel is not None: owner.channel.close()
+            if owner.job is not None: owner.job.close()
+            owner.cleaned = True
             with self.lock:
                 if self.owned.get(owner.request_id) is owner:
                     self.owned.pop(owner.request_id)
             self.slots.release()
+            owner.phase = 'settled'
             stage = "complete"
             return True
         except Exception as exc:
@@ -214,14 +267,26 @@ class ReadWorkerSupervisor:
             native_error = value if type(value) is int else None
             return False  # Retained in owned; caller gets SHUTDOWN_INCOMPLETE.
         finally:
+            if not owner.cleaned:
+                owner.phase = 'unsettled'
             owner.cleanup_diagnostic = (stage, monotonic() - started, native_error)
             owner.cleanup_lock.release()
+
+    def reconcile(self, request_id):
+        """Retry only cleanup of a retained owner; never replay an operation or PID."""
+        with self.lock:
+            owner = self.owned.get(request_id)
+        if owner is None:
+            return True
+        if owner.servicing:
+            return False
+        return self._cleanup(owner)
 
     def shutdown(self, timeout=.25):
         with self.lock:
             self.closing = True
             owners = tuple(self.owned.values())
-        for owner in owners: owner.stop.set()
+            for owner in owners: owner.stop.set()
         until = monotonic() + max(0, timeout)
         while monotonic() < until:
             with self.lock:
