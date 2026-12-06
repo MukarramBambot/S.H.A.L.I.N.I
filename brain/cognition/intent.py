@@ -71,6 +71,7 @@ DEFAULT_SPECS: Tuple[CommandSpec, ...] = (
     CommandSpec("help", ("help", "capabilities", "commands", "what can you do", "list capabilities"), (), (), "List supported deterministic commands and discovered capabilities."),
     CommandSpec("calculate", ("calculate", "calc", "compute"), ("expression",), (), "Evaluate exact rational binary arithmetic."),
     CommandSpec("project_metadata", ("project info", "project metadata", "project status", "status"), (), (), "Inspect current project scope metadata."),
+    CommandSpec("skills", ("skills", "list skills"), (), (), "List reviewed deterministic skills in SkillRegistry."),
     CommandSpec("file_metadata", ("file info", "file metadata", "metadata", "stat"), ("path",), (), "Inspect approved file metadata (requires trusted consent)."),
     CommandSpec("list_directory", ("list directory", "list dir", "ls", "dir"), (), ("path",), "List approved directory entries (requires trusted consent)."),
     CommandSpec("memory_lookup", ("recall", "search memory", "memory search", "memory lookup"), ("query",), (), "Search explicit scoped project memory."),
@@ -153,7 +154,7 @@ class CommandRegistry:
         spec = self._specs[matched_intent]
         remainder = norm[len(matched_alias):].strip()
 
-        if matched_intent in ("help", "project_metadata"):
+        if matched_intent in ("help", "project_metadata", "skills"):
             if remainder:
                 return ParsedIntent(
                     COMMAND_CONTRACT_VERSION, "unsupported", None, {},

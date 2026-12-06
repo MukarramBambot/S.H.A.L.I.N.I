@@ -2,7 +2,10 @@
 from dataclasses import asdict
 
 from brain.cognition.intent import CommandRegistry
+from brain.cognition.planner import ActionSpec, GoalPlanner, GoalSpec
 from brain.cognition.response_formatter import DeterministicResponseFormatter
+from brain.cognition.skill_registry import SkillRegistry
+from brain.cognition.symbolic_engine import Rule, SymbolicEngine
 from brain.cognition.verified_reasoning import ReasoningCore, calculate
 from brain.contracts import BrainResponse, ContractError, ErrorInfo, StreamEvent
 from brain.contracts.adapters import StrictPermissionAdapter
@@ -11,6 +14,7 @@ from brain.contracts.lifecycle import LifecycleLimits, SQLiteRequestClaims
 from brain.contracts.lifecycle_runtime import ProjectServices, RequestCoordinator
 from brain.contracts.memory import ERRORS, MemoryQuery, require_memory_admission
 from brain.knowledge.context_store import ContextStore
+from brain.knowledge.knowledge_graph import KnowledgeGraph
 
 _INDEPENDENT_ERRORS = ERRORS | {
     "invalid_request",
@@ -48,6 +52,23 @@ class IndependentCore(ReasoningCore):
         super().__init__(store, model, permissions, priority=priority, on_context=on_context)
         self.commands = CommandRegistry()
         self.formatter = DeterministicResponseFormatter()
+        self.skills = SkillRegistry()
+        self.knowledge = KnowledgeGraph(store.store, store.scope.project, store.scope.owner)
+
+    def query_symbolic(self, subject: str, predicate: str, expected=True, *, rules=()):
+        engine = SymbolicEngine()
+        engine.add_facts(self.knowledge.to_symbolic_facts())
+        for rule in rules:
+            engine.add_rule(rule)
+        return engine.query(subject, predicate, expected)
+
+    def plan_goal(self, goal: GoalSpec, actions=()):
+        if not actions:
+            actions = tuple(
+                ActionSpec(s.skill_id, s.skill_id, s.preconditions, s.postconditions, s.ram_budget_mb, bool(s.allowed_tools), s.effect)
+                for s in self.skills.list_skills()
+            )
+        return GoalPlanner(actions).plan(goal)
 
     def _dispatch_command(self, request) -> BrainResponse:
         self._check(request)
@@ -89,6 +110,15 @@ class IndependentCore(ReasoningCore):
                 self.formatter.format_success("calculate", {"expression": args["expression"], "value": value}, verified=True),
                 "verified",
             )
+
+        if intent == "skills":
+            data = {
+                "skills": [
+                    {"skill_id": s.skill_id, "version": s.version, "effect": s.effect, "allowed_tools": list(s.allowed_tools)}
+                    for s in self.skills.list_skills()
+                ]
+            }
+            return BrainResponse(request.metadata, "completed", self.formatter.format_success("skills", data, verified=True), "verified")
 
         if intent == "project_metadata":
             scope = self.store.scope

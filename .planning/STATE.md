@@ -139,8 +139,9 @@ Remaining06gates: directory listing/creation and supervised application executio
 
 ## Milestone Independent Brain Core V1
 
-- Active Phase: IB-01 (Model-free foundation, intent understanding, and Core decoupling) — **PASS** from `34203aa`.
-- Phases: IB-01 (PASS), IB-02 (not started), IB-03 (not started), IB-04 (not started).
-- Implementation: `CORE-ONLY` profile & `ResourceBudget.admit_core()`, `ModelFreeConfig` & `CoreResourceAdapter` (`brain/contracts/independent.py`), `CommandRegistry` (`brain/cognition/intent.py`), `DeterministicResponseFormatter` (`brain/cognition/response_formatter.py`), `IndependentCore` & `independent_runtime` (`brain/independent_core.py`).
-- Verification: `tests/test_ib01_independent_core.py` (8 passed) + Core/Reasoning/Capabilities/Memory/Resources regressions (`225 passed in 16.17s`).
+- Active Phase: IB-02 (Symbolic reasoning, goal planning, persistent knowledge, and verified skills) — **PASS** from `3d6dad4`.
+- Phases: IB-01 (PASS), IB-02 (PASS), IB-03 (not started), IB-04 (not started).
+- IB-01 Implementation: `CORE-ONLY` profile & `ResourceBudget.admit_core()`, `ModelFreeConfig` & `CoreResourceAdapter` (`brain/contracts/independent.py`), `CommandRegistry` (`brain/cognition/intent.py`), `DeterministicResponseFormatter` (`brain/cognition/response_formatter.py`), `IndependentCore` & `independent_runtime` (`brain/independent_core.py`).
+- IB-02 Implementation: `SymbolicEngine` (`brain/cognition/symbolic_engine.py`), `GoalPlanner` (`brain/cognition/planner.py`), `SkillRegistry` (`brain/cognition/skill_registry.py`), `KnowledgeGraph` (`brain/knowledge/knowledge_graph.py`), integrated into `IndependentCore` + `CommandRegistry` (`skills`).
+- Verification: `tests/test_ib02_cognitive_engine.py` (6 passed) + combined IB-01/IB-02/Core/Reasoning/Capabilities/Memory/Resources regressions (`231 passed in 16.57s`).
 - Preserved V4 gates: Phase 04 PARTIAL, Phase 06 RESTRICTED PASS, V4-007 OPEN/contained, Production release BLOCKED, Phase 07 NOT STARTED.
