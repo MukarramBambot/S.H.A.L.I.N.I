@@ -74,6 +74,7 @@ DEFAULT_SPECS: Tuple[CommandSpec, ...] = (
     CommandSpec("skills", ("skills", "list skills"), (), (), "List reviewed deterministic skills in SkillRegistry."),
     CommandSpec("file_metadata", ("file info", "file metadata", "metadata", "stat"), ("path",), (), "Inspect approved file metadata (requires trusted consent)."),
     CommandSpec("list_directory", ("list directory", "list dir", "ls", "dir"), (), ("path",), "List approved directory entries (requires trusted consent)."),
+    CommandSpec("inspect_project", ("inspect project", "analyze project", "inspect repo"), (), ("path",), "Inspect approved Python project via AST and store verified findings."),
     CommandSpec("memory_lookup", ("recall", "search memory", "memory search", "memory lookup"), ("query",), (), "Search explicit scoped project memory."),
 )
 
@@ -162,6 +163,20 @@ class CommandRegistry:
                     clarification=f"'{matched_alias}' does not accept extra arguments.",
                 )
             return ParsedIntent(COMMAND_CONTRACT_VERSION, "matched", matched_intent, {}, normalized_input=norm)
+
+        if matched_intent == "inspect_project":
+            if " save " in remainder:
+                p_part, s_part = remainder.split(" save ", 1)
+                return ParsedIntent(
+                    COMMAND_CONTRACT_VERSION, "matched", matched_intent,
+                    {"path": p_part.strip("\"'") or ".", "save_summary_path": s_part.strip("\"'")},
+                    normalized_input=norm,
+                )
+            path = remainder.strip("\"'") if remainder else "."
+            return ParsedIntent(
+                COMMAND_CONTRACT_VERSION, "matched", matched_intent,
+                {"path": path}, normalized_input=norm,
+            )
 
         if matched_intent == "list_directory":
             path = remainder.strip("\"'") if remainder else "."

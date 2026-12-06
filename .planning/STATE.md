@@ -139,9 +139,10 @@ Remaining06gates: directory listing/creation and supervised application executio
 
 ## Milestone Independent Brain Core V1
 
-- Active Phase: IB-02 (Symbolic reasoning, goal planning, persistent knowledge, and verified skills) — **PASS** from `3d6dad4`.
-- Phases: IB-01 (PASS), IB-02 (PASS), IB-03 (not started), IB-04 (not started).
+- Active Phase: IB-03 (Model-free task execution, coding capabilities, and CPU optimization) — **PASS** from `ceaf816`.
+- Phases: IB-01 (PASS), IB-02 (PASS), IB-03 (PASS), IB-04 (not started).
 - IB-01 Implementation: `CORE-ONLY` profile & `ResourceBudget.admit_core()`, `ModelFreeConfig` & `CoreResourceAdapter` (`brain/contracts/independent.py`), `CommandRegistry` (`brain/cognition/intent.py`), `DeterministicResponseFormatter` (`brain/cognition/response_formatter.py`), `IndependentCore` & `independent_runtime` (`brain/independent_core.py`).
 - IB-02 Implementation: `SymbolicEngine` (`brain/cognition/symbolic_engine.py`), `GoalPlanner` (`brain/cognition/planner.py`), `SkillRegistry` (`brain/cognition/skill_registry.py`), `KnowledgeGraph` (`brain/knowledge/knowledge_graph.py`), integrated into `IndependentCore` + `CommandRegistry` (`skills`).
-- Verification: `tests/test_ib02_cognitive_engine.py` (6 passed) + combined IB-01/IB-02/Core/Reasoning/Capabilities/Memory/Resources regressions (`231 passed in 16.57s`).
+- IB-03 Implementation: `BoundedASTCache`, `analyze_python_source`, `build_dependency_graph`, `inspect_project_via_capabilities` (`brain/coding/project_inspector.py`), `IndependentTaskExecutor` (`brain/cognition/task_executor.py`), `inspect_project` command (`brain/cognition/intent.py`, `brain/independent_core.py`).
+- Verification: `tests/test_ib03_task_execution.py` (3 passed in 0.49s) + combined IB-01/02/03/Core/Reasoning/Capabilities/Memory/Resources regressions (`234 passed in 16.16s`). Benchmark (Core5 210H/15.64 GiB): AST parse median `0.02 ms`, e2e `inspect project .` median `33.51 ms` (`p95 39.16 ms`), 10-run CPU `0.2188 s`, peak working set `~34.8 MiB`.
 - Preserved V4 gates: Phase 04 PARTIAL, Phase 06 RESTRICTED PASS, V4-007 OPEN/contained, Production release BLOCKED, Phase 07 NOT STARTED.

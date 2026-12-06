@@ -75,5 +75,5 @@ V4 audit completion does not close V3.1 Phase07 G6 or start Phase08. Existing ro
 
 - [x] **Phase IB-01:** Model-free foundation, deterministic intent understanding, response formatting, and Core decoupling.
 - [x] **Phase IB-02:** Deterministic coding, project inspection, and structured local workflow capabilities.
-- [ ] **Phase IB-03:** Offline knowledge synthesis, bounded retrieval, and verification hardening.
+- [x] **Phase IB-03:** Offline knowledge synthesis, bounded retrieval, and verification hardening.
 - [ ] **Phase IB-04:** Target hardware (i3-1215U / 8 GB) validation, integration, and acceptance.

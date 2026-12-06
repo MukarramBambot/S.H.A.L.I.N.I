@@ -6,6 +6,7 @@ from brain.cognition.planner import ActionSpec, GoalPlanner, GoalSpec
 from brain.cognition.response_formatter import DeterministicResponseFormatter
 from brain.cognition.skill_registry import SkillRegistry
 from brain.cognition.symbolic_engine import Rule, SymbolicEngine
+from brain.cognition.task_executor import IndependentTaskExecutor
 from brain.cognition.verified_reasoning import ReasoningCore, calculate
 from brain.contracts import BrainResponse, ContractError, ErrorInfo, StreamEvent
 from brain.contracts.adapters import StrictPermissionAdapter
@@ -54,6 +55,7 @@ class IndependentCore(ReasoningCore):
         self.formatter = DeterministicResponseFormatter()
         self.skills = SkillRegistry()
         self.knowledge = KnowledgeGraph(store.store, store.scope.project, store.scope.owner)
+        self.executor = IndependentTaskExecutor()
 
     def query_symbolic(self, subject: str, predicate: str, expected=True, *, rules=()):
         engine = SymbolicEngine()
@@ -132,6 +134,12 @@ class IndependentCore(ReasoningCore):
                 "capabilities_attached": registry is not None,
             }
             return BrainResponse(request.metadata, "completed", self.formatter.format_success("project_metadata", data, verified=True), "verified")
+
+        if intent == "inspect_project":
+            result = self.executor.execute_inspect_and_save(
+                self, request, args["path"], save_summary_path=args.get("save_summary_path")
+            )
+            return BrainResponse(request.metadata, "completed", self.formatter.format_success("inspect_project", result, verified=True), "verified")
 
         if intent in ("file_metadata", "list_directory"):
             registry = getattr(self, "capabilities", None)
