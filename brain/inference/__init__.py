@@ -1,19 +1,20 @@
-"""SHALINI Brain V1 — Inference package."""
-from .interface import InferenceBackend, ModelConfig, GenerationResult, ExecutionMode
-from .cpu_runtime import CPURuntimeAdapter
-from .benchmark import BrainBenchmark
-from .model_manager import GGUFModelManager, GGUFMetadata
-from .llama_backend import LlamaBackend, LlamaBackendError
+"""Inference exports are lazy so model-free callers need no optional backend."""
+from importlib import import_module
 
-__all__ = [
-    "InferenceBackend",
-    "ModelConfig",
-    "GenerationResult",
-    "ExecutionMode",
-    "CPURuntimeAdapter",
-    "BrainBenchmark",
-    "GGUFModelManager",
-    "GGUFMetadata",
-    "LlamaBackend",
-    "LlamaBackendError",
-]
+_EXPORTS = {
+    'InferenceBackend': 'interface', 'ModelConfig': 'interface',
+    'GenerationResult': 'interface', 'ExecutionMode': 'interface',
+    'CPURuntimeAdapter': 'cpu_runtime', 'BrainBenchmark': 'benchmark',
+    'GGUFModelManager': 'model_manager', 'GGUFMetadata': 'model_manager',
+    'LlamaBackend': 'llama_backend', 'LlamaBackendError': 'llama_backend',
+}
+__all__ = list(_EXPORTS)
+
+
+def __getattr__(name):
+    module = _EXPORTS.get(name)
+    if module is None:
+        raise AttributeError(name)
+    value = getattr(import_module('.' + module, __name__), name)
+    globals()[name] = value
+    return value

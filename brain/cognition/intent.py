@@ -88,10 +88,10 @@ _AMBIGUOUS_TOKENS = {
 
 
 def normalize_input(raw: str) -> str:
-    """Normalize whitespace without altering case inside paths or expressions."""
+    """Trim the command envelope without rewriting argument whitespace."""
     if not isinstance(raw, str):
         return ""
-    return " ".join(raw.strip().split())
+    return raw.strip()
 
 
 class CommandRegistry:
@@ -119,6 +119,14 @@ class CommandRegistry:
             )
 
         lower = norm.lower()
+        # Only exact argument-free aliases may lose sentence punctuation.
+        # Paths, expressions, quoted content and parameterized commands retain bytes.
+        sentence = lower.rstrip(".!?")
+        bare = {alias: name for alias, name in self._aliases
+                if not self._specs[name].required_args}
+        if sentence != lower and sentence in bare:
+            norm = norm[:len(sentence)]
+            lower = sentence
 
         if lower in _AMBIGUOUS_TOKENS:
             cands = _AMBIGUOUS_TOKENS[lower]
@@ -167,7 +175,11 @@ class CommandRegistry:
         if matched_intent == "inspect_project":
             clean_rem = remainder.lstrip(",:; ").strip()
             if matched_alias in ("inspect my python project", "inspect my project"):
-                save_path = "summary.json" if "save" in clean_rem.lower() else None
+                reviewed = "identify its functions and classes, save the findings and summarize them."
+                if clean_rem and clean_rem.lower() != reviewed:
+                    return ParsedIntent(COMMAND_CONTRACT_VERSION, "unsupported", None, {},
+                        normalized_input=norm, clarification="Unsupported inspection suffix; use typed inspect project arguments.")
+                save_path = "summary.json" if clean_rem else None
                 args = {"path": "."}
                 if save_path is not None:
                     args["save_summary_path"] = save_path

@@ -72,7 +72,7 @@ class MemoryCore:
         preview=MemoryPreview(operation['action'],operation.get('id','session'),self.store.scope,
                               operation.get('revision',0),sha256(canonical(operation).encode()).hexdigest(),
                               operation.get('days',0),preview_content)
-        accepted=confirm(preview)
+        accepted=permission.confirm_memory(preview)
         self._check(request)
         if accepted is not True or not current() or self.clock.now()>=expires:
             raise ContractError('memory_access_denied')

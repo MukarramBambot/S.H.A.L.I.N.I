@@ -114,6 +114,30 @@ class StrictPermissionAdapter:
         self.project_id, self.root, self.clock = project_id, root, clock
         self.confirm, self.scope_current = confirm, scope_current
 
+    def confirm_memory(self, preview):
+        """Canonical three-argument consent; bounded legacy one-preview adaptation.
+
+        Choose by signature before invocation, never retry after callback failure.
+        Legacy MemoryPreview retains the operation, owner/project/session and hash.
+        """
+        from dataclasses import asdict
+        from inspect import signature
+        callback = self.confirm
+        if not callable(callback):
+            raise ContractError('authorization_required')
+        if preview.scope.owner == '' or preview.scope.project != self.project_id or not self.scope_current():
+            raise ContractError('authorization_required')
+        try:
+            parameters = signature(callback)
+            try:
+                parameters.bind('memory', asdict(preview), preview.scope.owner)
+            except TypeError:
+                parameters.bind(preview)
+                return callback(preview) is True
+            return callback('memory', asdict(preview), preview.scope.owner) is True
+        except Exception as exc:
+            raise ContractError('memory_storage_failed') from exc
+
     def authorize_and_execute(self, call: ToolCall, request: BrainRequest, *, check_active=None) -> ToolResult:
         from tools.strict_write import WriteContext, execute_strict_write, execute_strict_directory
 

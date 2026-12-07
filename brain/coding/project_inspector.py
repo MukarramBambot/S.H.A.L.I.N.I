@@ -182,7 +182,9 @@ def inspect_project_via_capabilities(
     entries = listing.get("entries", [])
     py_files = sorted(
         e["name"] for e in entries if e.get("type") == "file" and e.get("name", "").endswith(".py")
-    )[:max_files]
+    )
+    truncated = len(py_files) > max_files
+    py_files = py_files[:max_files]
 
     modules: List[Dict[str, Any]] = []
     for fname in py_files:
@@ -193,6 +195,9 @@ def inspect_project_via_capabilities(
     deps = build_dependency_graph(modules)
     summary = {
         "directory": rel_dir,
+        "recursive": False,
+        "file_limit": max_files,
+        "truncated": truncated,
         "module_count": len(modules),
         "function_count": sum(len(m["functions"]) for m in modules),
         "class_count": sum(len(m["classes"]) for m in modules),

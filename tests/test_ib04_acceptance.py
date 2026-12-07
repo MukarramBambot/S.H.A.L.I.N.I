@@ -96,7 +96,7 @@ def test_full_natural_project_workflow_offline_without_neural_model(tmp_path, mo
         core2.close()
 
 
-def test_optional_neural_status_distinction_and_core_host_independent_mode():
+def test_optional_neural_status_distinction_and_core_host_independent_mode(tmp_path, monkeypatch):
     assert classify_neural_status() == OptionalNeuralStatus.NO_MODEL_CONFIGURED
     assert classify_neural_status(available=True) == OptionalNeuralStatus.MODEL_AVAILABLE
     assert classify_neural_status(cancelled=True) == OptionalNeuralStatus.MODEL_CANCELLED
@@ -111,6 +111,10 @@ def test_optional_neural_status_distinction_and_core_host_independent_mode():
     assert classify_neural_status(mgr(HealthState.UNSETTLED, err="load_failed")) == OptionalNeuralStatus.MODEL_FAILED
     assert classify_neural_status(mgr(HealthState.READY, res=False)) == OptionalNeuralStatus.RESOURCE_DENIED
 
+    # The compatibility host still builds the tool-only Core. Keep this real
+    # construction isolated from the user's default memory database.
+    monkeypatch.setattr('brain.core.BrainSQLiteStore',
+                        lambda: BrainSQLiteStore(str(tmp_path / 'host.db')))
     host = CoreHost(mode="independent")
     core = host._build()
     try:
